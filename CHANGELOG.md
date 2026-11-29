@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Move the Vue.js theme to cast-vue `v0.0.29` (Git tag, not on PyPI; from
+  `3f27333`). The blog's header link and feed page now say "Feeds" instead of
+  "Subscribe", and the lead post's cover image no longer appears twice.
+  Rollback in `docs/deploy.rst` (2026-11-29 Blog feeds label and single cover).
+
 - Move the React theme to cast-react `v0.0.12` and the Vue.js theme to cast-vue
   `3f27333` (Git tag/commit, not on PyPI). The two themes get their own
   post-list layouts (React: show column and episode cards; Vue.js: centred

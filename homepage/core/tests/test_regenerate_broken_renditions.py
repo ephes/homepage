@@ -810,6 +810,43 @@ def test_command_reports_completed_image_when_interrupted_in_the_same_post(site_
     )
 
 
+def test_command_reports_committed_rendition_when_interrupted_within_an_image(site_root, monkeypatch):
+    blog = site_root.add_child(instance=Blog(title="Mid image", slug="mid-image"))
+    image = make_image("mid-image")
+    renditions = [make_rendition(image, "width-100"), make_rendition(image, "width-50")]
+    make_post(blog, "mid-image-post", images=[image])
+    for rendition in renditions:
+        remove_file(rendition)
+
+    image_model = get_image_model()
+    generate = image_model.generate_rendition_file
+    interruption = KeyboardInterrupt()
+    calls = []
+
+    def interrupt_second(self, *args, **kwargs):
+        calls.append(self.pk)
+        if len(calls) == 2:
+            raise interruption
+        return generate(self, *args, **kwargs)
+
+    def fail_purge(self):
+        raise RuntimeError("cache unavailable")
+
+    monkeypatch.setattr(image_model, "generate_rendition_file", interrupt_second)
+    monkeypatch.setattr(type(renditions[0]), "purge_from_cache", fail_purge)
+    stdout, stderr = io.StringIO(), io.StringIO()
+    with pytest.raises(KeyboardInterrupt) as error:
+        call_command("regenerate_broken_renditions", blog.slug, stdout=stdout, stderr=stderr)
+
+    assert error.value is interruption
+    assert not hasattr(error.value, "partial_repair_result")
+    [repaired] = [rendition for rendition in renditions if file_exists(rendition)]
+    assert f"--retry-cache-purge {repaired.pk} --database=default" in stderr.getvalue()
+    assert "Repair interrupted after checking 0 images: regenerated 1, unknown 0, failed 0, cache purge pending 1" in (
+        stderr.getvalue()
+    )
+
+
 def test_command_reports_each_post_before_releasing_its_repair_result(site_root, monkeypatch):
     blogs = []
     for slug in ("first-repairs", "second-repairs"):

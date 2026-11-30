@@ -93,6 +93,16 @@ def regenerate_renditions_for_image(image) -> RepairResult:
     """
     alias = _repair_alias(image.renditions.model, instance=image)
     result = RepairResult()
+    try:
+        _regenerate_missing_renditions(image, alias, result)
+    except KeyboardInterrupt as interrupt:
+        # Renditions committed before the interruption still need their receipt.
+        interrupt.partial_repair_result = result
+        raise
+    return result
+
+
+def _regenerate_missing_renditions(image, alias, result: RepairResult) -> None:
     for rendition in image.renditions.using(alias):
         stored_name = rendition.file.name
         observed = (
@@ -190,7 +200,6 @@ def regenerate_renditions_for_image(image) -> RepairResult:
             failures.append((rendition.pk, stored_name, reason))
             continue
         result.regenerated.append(rendition)
-    return result
 
 
 def _iter_post_repairs(post, seen_images):
@@ -351,18 +360,30 @@ class Command(BaseCommand):
 
     def _repair_and_report_post(self, post, seen_images, total: RepairCounts) -> RepairCounts:
         counts = RepairCounts()
-        for result in _iter_post_repairs(post, seen_images):
-            image_counts = RepairCounts(
-                len(result.regenerated), len(result.unknown), len(result.failed), len(result.cache_pending)
-            )
-            counts.add(image_counts)
-            total.add(image_counts)
-            self._report_repair_problems(result)
+        try:
+            for result in _iter_post_repairs(post, seen_images):
+                self._record_image_result(result, counts, total)
+        except KeyboardInterrupt as interrupt:
+            partial = getattr(interrupt, "partial_repair_result", None)
+            if partial is not None:
+                del interrupt.partial_repair_result
+                # A failed diagnostic must not mask the interruption.
+                with suppress(Exception):
+                    self._record_image_result(partial, counts, total)
+            raise
         self.stdout.write(
             f"  post {post.pk} {post}: regenerated {counts.regenerated}, "
             f"unknown {counts.unknown}, failed {counts.failed}"
         )
         return counts
+
+    def _record_image_result(self, result: RepairResult, counts: RepairCounts, total: RepairCounts) -> None:
+        image_counts = RepairCounts(
+            len(result.regenerated), len(result.unknown), len(result.failed), len(result.cache_pending)
+        )
+        counts.add(image_counts)
+        total.add(image_counts)
+        self._report_repair_problems(result)
 
     def _report_repair_problems(self, result: RepairResult) -> None:
         for pk, stored_name, reason in chain(result.unknown, result.failed):

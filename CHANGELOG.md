@@ -3,7 +3,8 @@
 ## Unreleased
 
 - Report completed rendition repairs and cache-purge retry IDs when Ctrl-C
-  interrupts a post partway through its images.
+  interrupts a post partway through its images, including renditions already
+  committed in the interrupted image.
 
 - Verify stored rendition bytes against the generated file before attaching a
   repair, including on storage backends without size metadata.

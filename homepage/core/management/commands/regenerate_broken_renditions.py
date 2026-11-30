@@ -96,7 +96,7 @@ def regenerate_renditions_for_image(image) -> RepairResult:
     If the storage cannot say (throttling, an outage, denied access, ...) the rendition
     is reported as unknown and left alone. A missing rendition keeps its database row:
     the new file is generated and verified in storage before attachment in a transaction.
-    Failed saves retain the old row and compensate only owned, unreferenced output.
+    Failed or interrupted attempts compensate only owned, unreferenced output.
     Repair requires autocommit on the rendition database so attachment commits
     independently. Cache invalidation follows that commit.
     """
@@ -194,19 +194,25 @@ def _regenerate_missing_renditions(image, alias, result: RepairResult) -> None:
                 current.save(using=alias, update_fields=["file", "width", "height"])
                 transaction.on_commit(partial(_record_committed_repair, current, alias, result), using=alias)
                 rendition = current
-        except Exception as error:  # noqa: BLE001 - report and keep going with the other renditions
-            reason = f"{failure_context}: {error!r}"
+        except (Exception, KeyboardInterrupt) as error:  # noqa: BLE001 - compensate before reporting or interrupting
+            cleanup_problem = ""
             if allocated_name:
                 if not owned_output:
-                    reason += f"; retained {allocated_name!r}: storage changed the name; ownership is uncertain"
+                    cleanup_problem = (
+                        f"; retained {allocated_name!r}: storage changed the name; ownership is uncertain"
+                    )
                 else:
                     try:
                         referenced = type(rendition).objects.using(alias).filter(file=allocated_name).exists()
                         if not referenced:
                             storage.delete(allocated_name)
                     except Exception as cleanup_error:  # noqa: BLE001 - preserve the primary failure
-                        reason += f"; cleanup failed for {allocated_name!r}: {cleanup_error!r}"
-            failures.append((rendition.pk, stored_name, reason))
+                        cleanup_problem = f"; cleanup failed for {allocated_name!r}: {cleanup_error!r}"
+            if isinstance(error, KeyboardInterrupt):
+                if cleanup_problem:
+                    failures.append((rendition.pk, stored_name, f"regeneration interrupted{cleanup_problem}"))
+                raise
+            failures.append((rendition.pk, stored_name, f"{failure_context}: {error!r}{cleanup_problem}"))
 
 
 def _iter_post_repairs(post, seen_images):

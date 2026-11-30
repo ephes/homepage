@@ -890,6 +890,51 @@ def test_command_reports_committed_rendition_when_interrupted_within_an_image(si
     )
 
 
+@pytest.mark.parametrize("phase", ["readback", "row-save"])
+def test_command_retires_owned_stage_on_precommit_interruption(site_root, monkeypatch, repair_storage, phase):
+    blog = site_root.add_child(instance=Blog(title="Staged repair", slug="staged-repair"))
+    image, rendition = missing_legacy_rendition()
+    make_post(blog, "staged-repair-post", images=[image])
+    original = rendition.file.name
+    interruption = KeyboardInterrupt()
+    allocated = []
+    store = repair_storage.save
+    save_row = type(rendition).save
+
+    def record_stage(*args, **kwargs):
+        name = store(*args, **kwargs)
+        allocated.append(name)
+        return name
+
+    def interrupt_readback(name, mode="rb"):
+        assert [name] == allocated
+        assert repair_storage.exists(name)
+        raise interruption
+
+    def interrupt_attachment(self, *args, **kwargs):
+        save_row(self, *args, **kwargs)
+        assert [self.file.name] == allocated
+        assert stored(rendition).file.name == self.file.name
+        raise interruption
+
+    monkeypatch.setattr(repair_storage, "save", record_stage)
+    if phase == "readback":
+        monkeypatch.setattr(repair_storage, "open", interrupt_readback)
+    else:
+        monkeypatch.setattr(type(rendition), "save", interrupt_attachment)
+    stdout, stderr = io.StringIO(), io.StringIO()
+    with pytest.raises(KeyboardInterrupt) as error:
+        call_command("regenerate_broken_renditions", blog.slug, stdout=stdout, stderr=stderr)
+
+    assert error.value is interruption
+    [replacement] = allocated
+    assert stored(rendition).file.name == original
+    assert not repair_storage.exists(replacement)
+    assert "Repair interrupted after checking 0 images: regenerated 0, unknown 0, failed 0, cache purge pending 0" in (
+        stderr.getvalue()
+    )
+
+
 def test_command_reports_committed_rendition_when_interrupted_during_cache_purge(site_root, monkeypatch):
     blog = site_root.add_child(instance=Blog(title="Purge interrupted", slug="purge-interrupted"))
     rendition = make_rendition(make_image("purge-interrupted"))

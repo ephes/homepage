@@ -52,14 +52,14 @@ leaves the row unchanged. Repairs use a distinct
 ``repair-<random-id>`` filename, preserving existing storage objects. The row save runs inside a top-level database transaction,
 so even a save hook that writes and then raises leaves the old row intact.
 
-If verification or attachment fails, the command deletes the newly allocated file
-only after establishing ownership and checking that no rendition row references it. A storage backend that returns a different name makes ownership
+If verification or attachment fails or receives Ctrl-C, the command deletes the
+acknowledged replacement only after establishing ownership and checking that no
+rendition row references it. A storage backend that returns a different name makes ownership
 uncertain: that object is retained and its name is reported for recovery. Failed
 reference checks or deletion also retain the primary error and report the cleanup
-name/error. Inspect those named objects before removing them manually. An interrupted
-process or a storage write that raises before returning a name can still leave an
-object behind; this is compensation for reported save failures, not a crash-atomic
-storage/database transaction. At attachment the rendition row is locked and its
+name/error. Inspect those named objects before removing them manually. A forced
+process exit or a storage write that raises before returning a name can still leave
+an object behind. At attachment the rendition row is locked and its
 observed file, image, filter, focal point and dimensions are compared with current
 values. A concurrent replacement wins; the losing repair reports a conflict and
 compensates its own unreferenced output. After the row comparison, the command

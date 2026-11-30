@@ -2026,6 +2026,62 @@ def test_recovery_refuses_mistyped_progress(complete_weeknote_journal, record, f
     assert journal.read_bytes() == original
 
 
+@pytest.mark.parametrize("terminated", [True, False], ids=["complete-frame", "torn-frame"])
+def test_recovery_handles_deep_extensions(complete_weeknote_journal, terminated):
+    journal, target, expected = complete_weeknote_journal
+    lines = journal.read_bytes().splitlines(keepends=True)
+    prefix = b"".join(lines[:-1])
+    outcome = lines[-1].rstrip()
+    # Mix object and array containers in an otherwise valid terminal frame.
+    extension = b'{"items":[' * 40 + b"null" + b"]}" * 40
+    original = prefix + outcome[:-1] + b', "extension": ' + extension + b"}"
+    if terminated:
+        original += b"\n"
+    journal.write_bytes(original)
+    stdout = io.StringIO()
+    options = dict(recover_receipt=str(journal), report=str(target), stdout=stdout)
+
+    if terminated:
+        with pytest.raises(DjangoCommandError, match="Cannot recover receipt: .*nesting"):
+            call_command("convert_weeknote_links", **options)
+        assert target.read_text() == "previous report"
+    else:
+        call_command("convert_weeknote_links", **options)
+        assert target.read_bytes() == expected
+        assert "status=partial" in stdout.getvalue()
+        assert "--after-pk 1 --through-pk 1" in stdout.getvalue()
+    assert journal.read_bytes() == original
+
+
+def test_recovery_controls_decoder_recursion_error(complete_weeknote_journal, monkeypatch):
+    journal, target, _ = complete_weeknote_journal
+    original = journal.read_bytes()
+    loads = json.loads
+
+    def refuse_outcome(line):
+        if isinstance(line, bytes) and line.startswith(b'{"outcome":'):
+            raise RecursionError("decoder refused deep containers")
+        return loads(line)
+
+    monkeypatch.setattr(json, "loads", refuse_outcome)
+    with pytest.raises(DjangoCommandError, match="Cannot recover receipt: .*nesting"):
+        call_command("convert_weeknote_links", recover_receipt=str(journal), report=str(target), stdout=io.StringIO())
+    assert target.read_text() == "previous report"
+    assert journal.read_bytes() == original
+
+
+def test_recovery_preserves_readable_entry_extensions(complete_weeknote_journal):
+    journal, target, _ = complete_weeknote_journal
+    frames = [json.loads(line) for line in journal.read_bytes().splitlines()]
+    entry = next(frame["entry"] for frame in frames if "entry" in frame)
+    entry["extension"] = {"details": [{"note": "[example]"}]}
+    journal.write_text("".join(json.dumps(frame) + "\n" for frame in frames))
+
+    call_command("convert_weeknote_links", recover_receipt=str(journal), report=str(target), stdout=io.StringIO())
+
+    assert json.loads(target.read_text()) == [entry]
+
+
 def test_warning_heavy_receipts_include_outer_json_indentation_in_budget(monkeypatch, tmp_path):
     ambiguous = '<h2>Podcasts / Videos</h2><ul><li><a href="https://example.test/a">A</a></li></ul>'
     post = FakePost(body=_overview(_paragraph(LEGACY_ARTICLES + ambiguous * 100)))

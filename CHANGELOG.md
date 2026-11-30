@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Reject excessively nested weeknote journal frames with a recovery error and
+  preserve the original journal and report. A torn final frame before the
+  outcome can still be skipped to recover the completed prefix.
+
 - Refuse weeknote receipt recovery when a completed record has incorrectly
   typed progress fields. Preserve the journal and any existing report.
 

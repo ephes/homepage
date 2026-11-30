@@ -44,6 +44,17 @@ LOCK_NOT_AVAILABLE = "55P03"
 RECEIPT_FORMAT = "homepage-weeknote-receipt-v1"
 # Header/outcome frames are not part of the per-page receipt budget a run admits.
 RECEIPT_FRAME_ALLOWANCE = 64 * 1024
+RECEIPT_MAX_NESTING = 64
+
+
+def _check_receipt_nesting(value: Any, depth: int = 1) -> None:
+    if not isinstance(value, (dict, list)):
+        return
+    if depth > RECEIPT_MAX_NESTING:
+        raise ValueError(f"Receipt frame nesting exceeds {RECEIPT_MAX_NESTING} levels")
+    children = value.values() if isinstance(value, dict) else value
+    for child in children:
+        _check_receipt_nesting(child, depth + 1)
 
 
 class Command(BaseCommand):
@@ -337,7 +348,11 @@ class Command(BaseCommand):
                     if finished:
                         raise ValueError("Unexpected bytes after outcome")
                     break  # Stable EOF is checked below before publishing the validated prefix.
-                frame = json.loads(line)
+                try:
+                    frame = json.loads(line)
+                    _check_receipt_nesting(frame)
+                except RecursionError as error:
+                    raise ValueError("Receipt frame nesting is too deep to read") from error
                 if not isinstance(frame, dict):
                     raise ValueError("Receipt frame must be an object")
                 if header is None:

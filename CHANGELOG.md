@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Publish a validated JPEG atomically so an encoder failure leaves the previous
+  destination intact, including in overwrite mode. Abort the search when a
+  comparison tool fails or DSSIM returns no valid score.
+
 - Use a measured JPEG quality at DSSIM convergence or at the seven-trial limit,
   and reuse a single private reference PNG throughout the search.
 

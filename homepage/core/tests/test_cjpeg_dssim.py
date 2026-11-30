@@ -24,20 +24,36 @@ def jpeg_tools(tmp_path, monkeypatch):
         "mozjpeg",
         """
 printf '%s\n' "$2" >> qualities
+if [ -f final_failure ] && [ "$(wc -l < qualities)" -gt 1 ]; then
+    case "$(cat final_failure)" in
+        partial) printf partial; exit 17;;
+        invalid) printf partial; exit 0;;
+        empty) exit 0;;
+    esac
+fi
 printf 'encoded at %s' "$2"
+if [ -f encoder_failure ]; then exit 17; fi
 """,
     )
     install(
         "convert",
         """
-if [ "$1" = - ]; then
+if [ "$1" = -regard-warnings ]; then shift; fi
+if [ "$2" = null: ]; then
+    case "$1" in
+        jpeg:*) grep -q '^encoded at [0-9][0-9]*$' "${1#jpeg:}";;
+    esac
+elif [ "$1" = - ]; then
     cat
+    if [ -f converter_failure ]; then exit 18; fi
 else
     printf '%s\n' "$1" >> decodes
     case "$2" in
         png:-) cat "$1";;
         png:*) cat "$1" > "${2#png:}";;
     esac
+    if [ -f reference_failure ]; then exit 18; fi
+    if [ -f interrupt_reference ]; then kill -TERM "$PPID"; fi
 fi
 """,
     )
@@ -47,7 +63,8 @@ fi
 cat "$1" > /dev/null
 cat >> /dev/null
 printf '%s\n' "$1" >> references
-sed -n "$(wc -l < references | tr -d ' ')p" scores
+if [ -f all_scores ]; then cat scores; else sed -n "$(wc -l < references | tr -d ' ')p" scores; fi
+if [ -f scorer_failure ]; then exit 19; fi
 """,
     )
     temporary = tmp_path / "temporary"
@@ -64,9 +81,9 @@ def prepare(directory, scores):
     return directory
 
 
-def optimize(directory):
+def optimize(directory, script=SCRIPT):
     return subprocess.run(
-        ["bash", str(SCRIPT), "mozjpeg", "clip.jpg"],
+        ["bash", str(script), "mozjpeg", "clip.jpg"],
         cwd=directory,
         capture_output=True,
         text=True,
@@ -78,6 +95,7 @@ def optimize(directory):
     ("scores", "trials", "chosen"),
     [
         (["0.014250"], [80], 80),
+        (["1.5e-2\t/dev/stdin"], [80], 80),
         (["0.010", "0.016500", "0.015"], [80, 70, 75], 75),
         (["0.020", "0.017"] + ["0.018"] * 5, [80, 90, 95, 97, 98, 99, 100], 90),
     ],
@@ -108,3 +126,105 @@ def test_reference_is_decoded_once_and_private_to_each_search(jpeg_tools, tmp_pa
     assert len(set(reference_paths)) == 2
     assert all(path.is_relative_to(jpeg_tools) for path in reference_paths)
     assert not list(jpeg_tools.iterdir())
+
+
+@pytest.mark.parametrize("failure", ["partial", "invalid", "empty"])
+@pytest.mark.parametrize("overwrite", [False, True])
+def test_destination_survives_bad_final_output(jpeg_tools, tmp_path, failure, overwrite):
+    directory = prepare(tmp_path / "case", ["0.015"])
+    source = directory / "clip.jpg"
+    destination = directory / "clip_cjpeg_dssim.jpg"
+    script = SCRIPT
+    if overwrite:
+        script = tmp_path / "overwrite.sh"
+        script.write_text(SCRIPT.read_text().replace('OUTPUTFILESUFFIX="_cjpeg_dssim"', 'OUTPUTFILESUFFIX=""'))
+        destination = source
+    else:
+        destination.write_bytes(b"previous")
+    destination.chmod(0o640)
+    original = destination.read_bytes()
+    failure_file = directory / "final_failure"
+    failure_file.write_text(failure)
+    original_entries = set(directory.iterdir())
+
+    result = optimize(directory, script)
+
+    assert result.returncode != 0
+    assert (directory / "qualities").read_text().splitlines() == ["80", "80"]
+    assert destination.read_bytes() == original
+    assert source.read_bytes() == b"original"
+    tool_logs = {directory / name for name in ("qualities", "decodes", "references")}
+    assert set(directory.iterdir()) == original_entries | tool_logs
+    assert not list(jpeg_tools.iterdir())
+
+    failure_file.unlink()
+    (directory / "references").unlink()
+    result = optimize(directory, script)
+
+    assert result.returncode == 0, result.stderr
+    assert destination.read_bytes() == b"encoded at 80"
+    assert destination.stat().st_mode & 0o777 == 0o640
+    if not overwrite:
+        assert source.read_bytes() == b"original"
+
+
+@pytest.mark.parametrize(
+    ("score", "failure"),
+    [
+        ("0.015", "encoder_failure"),
+        ("0.015", "converter_failure"),
+        ("0.015", "scorer_failure"),
+        ("", None),
+        ("0.015junk", None),
+        ("nan", None),
+        ("1e999", None),
+        ("-0.015", None),
+        ("0.015\n0.016", None),
+    ],
+)
+def test_bad_comparison_does_not_publish(jpeg_tools, tmp_path, score, failure):
+    directory = prepare(tmp_path / "case", [score])
+    if "\n" in score:
+        (directory / "all_scores").touch()
+    if failure:
+        (directory / failure).touch()
+    destination = directory / "clip_cjpeg_dssim.jpg"
+    destination.write_bytes(b"previous")
+
+    result = optimize(directory)
+
+    assert result.returncode != 0
+    assert "Could not measure a valid DSSIM score at quality 80" in result.stderr
+    assert (directory / "qualities").read_text().splitlines() == ["80"]
+    assert destination.read_bytes() == b"previous"
+    assert (directory / "clip.jpg").read_bytes() == b"original"
+    assert not list(jpeg_tools.iterdir())
+
+
+@pytest.mark.parametrize(("fault", "status"), [("reference_failure", 1), ("interrupt_reference", 143)])
+def test_reference_is_removed_when_decode_fails_or_is_interrupted(jpeg_tools, tmp_path, fault, status):
+    directory = prepare(tmp_path / "case", ["0.015"])
+    (directory / fault).touch()
+
+    result = optimize(directory)
+
+    assert result.returncode == status
+    assert not (directory / "qualities").exists()
+    assert not (directory / "clip_cjpeg_dssim.jpg").exists()
+    assert not list(jpeg_tools.iterdir())
+
+
+def test_existing_destination_symlink_keeps_its_target_and_mode(jpeg_tools, tmp_path):
+    directory = prepare(tmp_path / "case", ["0.015"])
+    target = tmp_path / "target.jpg"
+    target.write_bytes(b"previous")
+    target.chmod(0o640)
+    destination = directory / "clip_cjpeg_dssim.jpg"
+    destination.symlink_to("../target.jpg")
+
+    result = optimize(directory)
+
+    assert result.returncode == 0, result.stderr
+    assert destination.is_symlink()
+    assert target.read_bytes() == b"encoded at 80"
+    assert target.stat().st_mode & 0o777 == 0o640

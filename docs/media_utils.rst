@@ -97,6 +97,11 @@ it uses the measured quality with the score closest to the band, keeping
 the first trial on a tie. Quality stays within 1–100.
 The source is decoded once into a private temporary PNG shared by all trials.
 The script removes it on exit, including ordinary interrupts.
+The default output is ``image_cjpeg_dssim.jpg``. Set ``OUTPUTFILESUFFIX`` to an
+empty string in the script to replace the source. The script stages and
+validates the JPEG before replacing the destination. An existing file's mode
+is preserved, and new files follow the current umask. A failed comparison or
+a missing or invalid DSSIM score stops the search before output is written.
 
 Video width and height
 ======================

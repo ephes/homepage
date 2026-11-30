@@ -34,17 +34,17 @@
 ###############################################################################
 
 # Set locales to C (raw uninterpreted byte sequence) to avoid illegal byte sequence errors and invalid number errors
-export LANG=C LC_NUMERIC=C LC_COLLATE=C
+export LC_ALL=C
+set -o pipefail
 
-# Check for proper input parameters
-# Filename and selected JPEG compressor should both be set
-if [ -z $1 ] || [ -z $2 ]; then
-	echo "Please select a JPEG compression method and input JPEG"
-elif [ -n $1 ] && [ -n $2 ]; then
-	JPEG_COMPRESSION_SELECTION="$1"
-	INPUTFILE="$2"
-else
+if (( $# != 2 )); then
+	printf '%s\n' 'Please select a JPEG compression method and input JPEG' >&2
 	exit 1
+fi
+JPEG_COMPRESSION_SELECTION=$1
+INPUTFILE=$2
+if [[ $INPUTFILE == -* ]]; then
+	INPUTFILE=./$INPUTFILE
 fi
 
 # Path and filename retrieval to save the output image
@@ -82,44 +82,79 @@ OUTPUTFILESUFFIX="_cjpeg_dssim"
 # MAIN PROGRAM
 ###############################################################################
 
-cleanup_reference () {
+cleanup () {
+	if [[ -n $OUTPUT_STAGE_DIR ]]; then
+		rm -f -- "$OUTPUT_STAGE"
+		rmdir -- "$OUTPUT_STAGE_DIR"
+	fi
 	rm -f -- "$REFERENCE_PNG"
 	rmdir -- "$REFERENCE_DIR"
 }
 
 main () {
-	define_encoder_toolbelt
+	case $JPEG_COMPRESSION_SELECTION in
+		jpegoptim|mozjpeg) ;;
+		*) printf '%s\n' 'Supported JPEG compression methods: jpegoptim | mozjpeg' >&2; return 1;;
+	esac
+
+	OUTPUT_STAGE_DIR=
+	OUTPUT_STAGE=
 	REFERENCE_DIR=$(mktemp -d -- "${TMPDIR:-/tmp}/cjpeg-dssim.XXXXXXXX") || return 1
 	REFERENCE_PNG=$REFERENCE_DIR/reference.png
-	trap cleanup_reference EXIT
+	trap cleanup EXIT
 	trap 'exit 129' HUP
 	trap 'exit 130' INT
 	trap 'exit 143' TERM
-	convert "$INPUTFILE" "png:$REFERENCE_PNG" || return 1
-	local -i __current_jpeg_quality=$(optimize_quality_level ${INITIAL_JPEG_QUALITY} ${JPEG_QUALITY_SUMMAND_SUBTRAHEND})
-	$(eval ${JPEG_COMPRESSION_COMMAND} > "${CLEANPATH}${CLEANFILENAME##*/}${OUTPUTFILESUFFIX}".${FILEEXTENSION});
+	if ! convert "$INPUTFILE" "png:$REFERENCE_PNG" || [[ ! -s $REFERENCE_PNG ]]; then
+		printf '%s\n' 'Could not decode JPEG reference' >&2
+		return 1
+	fi
+	local quality
+	quality=$(optimize_quality_level "$INITIAL_JPEG_QUALITY" "$JPEG_QUALITY_SUMMAND_SUBTRAHEND") || return 1
+	publish_jpeg "$quality"
 }
 
-
-
-###############################################################################
-# FUNCTIONS
-###############################################################################
-
-function define_encoder_toolbelt () {
-	# Define our toolbelt of JPEG compression commands and make them selectable from the CLI
-	case ${JPEG_COMPRESSION_SELECTION} in
-		"jpegoptim") JPEG_COMPRESSION_COMMAND="jpegoptim -q -p -f --max=\${__current_jpeg_quality} --strip-all --all-progressive --stdout \${INPUTFILE}";;
-		"mozjpeg") JPEG_COMPRESSION_COMMAND="mozjpeg -quality \${__current_jpeg_quality} \${INPUTFILE}";;
-	   *) echo "Supported JPEG compression methods: jpegoptim | mozjpeg"; exit 1;;
+encode_jpeg () {
+	local quality=$1
+	case $JPEG_COMPRESSION_SELECTION in
+		jpegoptim) jpegoptim -q -p -f --max="$quality" --strip-all --all-progressive --stdout "$INPUTFILE";;
+		mozjpeg) mozjpeg -quality "$quality" "$INPUTFILE";;
 	esac
+}
+
+publish_jpeg () {
+	local quality=$1
+	local destination="${CLEANPATH:-./}${CLEANFILENAME##*/}${OUTPUTFILESUFFIX}.${FILEEXTENSION}"
+	local mode
+	if [[ -L $destination ]]; then
+		destination=$(realpath -- "$destination") || return 1
+	fi
+	if [[ -e $destination ]] && [[ ! -f $destination || ! -w $destination ]]; then
+		printf '%s\n' 'JPEG destination is not a writable regular file' >&2
+		return 1
+	fi
+	OUTPUT_STAGE_DIR=$(mktemp -d -- "${destination%/*}/.cjpeg-dssim.XXXXXXXX") || return 1
+	OUTPUT_STAGE=$OUTPUT_STAGE_DIR/output.jpg
+	encode_jpeg "$quality" > "$OUTPUT_STAGE" || return 1
+	if [[ ! -s $OUTPUT_STAGE ]] || ! convert -regard-warnings "jpeg:$OUTPUT_STAGE" null:; then
+		printf '%s\n' 'Encoder did not produce a valid JPEG' >&2
+		return 1
+	fi
+	if [[ -f $destination ]]; then
+		mode=$(stat -c '%a' -- "$destination" 2>/dev/null || stat -f '%Lp' -- "$destination") || return 1
+		chmod -- "$mode" "$OUTPUT_STAGE" || return 1
+	fi
+	mv -f -- "$OUTPUT_STAGE" "$destination"
 }
 
 function optimize_quality_level () {
 	local quality=$1 step=$2
 	local trial score decision direction distance better best_quality best_distance=
 	for (( trial=0; trial<7; trial++ )); do
-		score=$(calculate_dissimilarity "$quality")
+		if ! score=$(calculate_dissimilarity "$quality"); then
+			printf 'Could not measure a valid DSSIM score at quality %s\n' "$quality" >&2
+			return 1
+		fi
 		decision=$(awk -v score="$score" -v lower="$DSSIM_LOWER_BOUND" -v upper="$DSSIM_UPPER_BOUND" \
 			-v best="$best_distance" 'BEGIN {
 				if (score + 0 >= lower && score + 0 < upper) {
@@ -148,8 +183,19 @@ function optimize_quality_level () {
 }
 
 function calculate_dissimilarity () {
-	local __current_jpeg_quality=$1
-	eval ${JPEG_COMPRESSION_COMMAND} | convert - png:- | dssim "$REFERENCE_PNG" /dev/stdin | awk '{print $1}'
+	encode_jpeg "$1" | convert -regard-warnings - png:- | dssim "$REFERENCE_PNG" /dev/stdin |
+		awk '
+			NF {
+				count++
+				score = $1
+			}
+			END {
+				if (count != 1 || score !~ /^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$/)
+					exit 1
+				if (score + 0 < 0 || tolower(sprintf("%g", score + 0)) ~ /inf|nan/)
+					exit 1
+				print score
+			}'
 }
 
 main

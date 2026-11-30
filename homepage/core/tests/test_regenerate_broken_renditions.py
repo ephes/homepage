@@ -10,6 +10,7 @@ from cast.models import Blog, Gallery, Post
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import transaction
+from django.db.models import QuerySet
 from wagtail.images import get_image_model
 from wagtail.images.models import Filter
 from wagtail.images.tests.utils import get_test_image_file
@@ -935,14 +936,22 @@ def test_command_retires_owned_stage_on_precommit_interruption(site_root, monkey
     )
 
 
-def test_command_reports_committed_rendition_when_interrupted_during_cache_purge(site_root, monkeypatch):
+@pytest.mark.parametrize("database_after_interrupt", ["available", "broken"])
+def test_command_reports_committed_rendition_when_interrupted_during_cache_purge(
+    site_root, monkeypatch, database_after_interrupt
+):
     blog = site_root.add_child(instance=Blog(title="Purge interrupted", slug="purge-interrupted"))
     rendition = make_rendition(make_image("purge-interrupted"))
     make_post(blog, "purge-interrupted-post", images=[rendition.image])
     remove_file(rendition)
     interruption = KeyboardInterrupt()
 
+    def broken_query(self):
+        raise RuntimeError("connection lost after interrupt")
+
     def interrupt_purge(self):
+        if database_after_interrupt == "broken":
+            monkeypatch.setattr(QuerySet, "exists", broken_query)
         raise interruption
 
     monkeypatch.setattr(type(rendition), "purge_from_cache", interrupt_purge)
@@ -954,6 +963,7 @@ def test_command_reports_committed_rendition_when_interrupted_during_cache_purge
     assert file_exists(rendition)
     assert f"--retry-cache-purge {rendition.pk} --database=default" in stderr.getvalue()
     assert "cache purge interrupted" in stderr.getvalue()
+    assert "cleanup failed" not in stderr.getvalue()
     assert "Repair interrupted after checking 0 images: regenerated 1, unknown 0, failed 0, cache purge pending 1" in (
         stderr.getvalue()
     )

@@ -195,6 +195,8 @@ def _regenerate_missing_renditions(image, alias, result: RepairResult) -> None:
                 transaction.on_commit(partial(_record_committed_repair, current, alias, result), using=alias)
                 rendition = current
         except (Exception, KeyboardInterrupt) as error:  # noqa: BLE001 - compensate before reporting or interrupting
+            if allocated_name and any(committed.file.name == allocated_name for committed in result.regenerated):
+                raise  # The attachment committed (e.g. Ctrl-C in the cache purge); nothing to compensate.
             cleanup_problem = ""
             if allocated_name:
                 if not owned_output:

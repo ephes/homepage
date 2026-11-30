@@ -1,4 +1,4 @@
-"""Print the width and height of a video as ffprobe reports them.
+"""Print video frame dimensions adjusted for any explicit right-angle rotation.
 
 Usage::
 
@@ -9,15 +9,16 @@ never through a shell: quotes, spaces, ``$(...)`` or backticks in it are plain
 text, and a value that starts with ``-`` is still the input, not an option
 (ffprobe has no ``--`` separator, the ``-i`` option is its boundary).
 
-Only the first video stream's width, height and display aspect ratio are
-requested, as JSON, so nothing is guessed from text that could contain the
-file name. The input itself is never printed and ffprobe's messages, which
+The first video stream excluding attached pictures, thumbnails and cover art
+is probed for frame dimensions and rotation metadata as JSON. The input
+itself is never printed and ffprobe's messages, which
 repeat it, are discarded: a signed URL (query string with credentials) does
 not end up in terminal scrollback or logs. ffprobe gets 60 seconds and a 64 KiB
 JSON report limit. A timeout or oversized report ends with an error.
 """
 
 import json
+import math
 import os
 import selectors
 import subprocess
@@ -39,9 +40,9 @@ def ffprobe_command(source: str) -> list[str]:
         "-v",
         "error",
         "-select_streams",
-        "v:0",
+        "V:0",
         "-show_entries",
-        "stream=width,height,display_aspect_ratio",
+        "stream=width,height:stream_side_data=rotation:stream_tags=rotate",
         "-of",
         "json",
         "-i",
@@ -49,12 +50,32 @@ def ffprobe_command(source: str) -> list[str]:
     ]
 
 
-def parse_dimensions(output: bytes | str) -> tuple[int, int] | None:
-    """Return (width, height) of the first video stream in ffprobe's JSON report, or None.
+def rotation_degrees(value: object) -> float | None:
+    if isinstance(value, (str, int, float)) and not isinstance(value, bool):
+        try:
+            angle = float(value)
+        except (ValueError, OverflowError):
+            return None
+        if math.isfinite(angle):
+            return angle
+    return None
 
-    As before, a stream whose display aspect ratio is portrait is reported with
-    its sides swapped.
-    """
+
+def stream_rotation(stream: dict) -> float:
+    side_data = stream.get("side_data_list")
+    if isinstance(side_data, list):
+        for entry in side_data:
+            if isinstance(entry, dict) and (angle := rotation_degrees(entry.get("rotation"))) is not None:
+                return angle
+
+    tags = stream.get("tags")
+    if isinstance(tags, dict):
+        return rotation_degrees(tags.get("rotate")) or 0.0
+    return 0.0
+
+
+def parse_dimensions(output: bytes | str) -> tuple[int, int] | None:
+    """Return frame dimensions in presentation orientation, or None."""
     try:
         streams = json.loads(output)["streams"]
         stream = streams[0]
@@ -63,11 +84,7 @@ def parse_dimensions(output: bytes | str) -> tuple[int, int] | None:
         return None
     if not all(isinstance(value, int) and not isinstance(value, bool) and value > 0 for value in (width, height)):
         return None
-    try:
-        aspect_width, aspect_height = map(int, stream.get("display_aspect_ratio", "").split(":"))
-    except (ValueError, AttributeError):
-        aspect_width = aspect_height = 0
-    if 0 < aspect_width < aspect_height:
+    if stream_rotation(stream) % 180 == 90:
         width, height = height, width
     return width, height
 

@@ -18,8 +18,8 @@ get_video_data = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(get_video_data)
 
 
-def report(width=1920, height=1080, aspect="16:9"):
-    stream = {"width": width, "height": height}
+def report(width=1920, height=1080, aspect="16:9", **metadata):
+    stream = {"width": width, "height": height, **metadata}
     if aspect is not None:
         stream["display_aspect_ratio"] = aspect
     return json.dumps({"programs": [], "streams": [stream]}).encode()
@@ -32,9 +32,9 @@ EXPECTED_OPTIONS = [
     "-v",
     "error",
     "-select_streams",
-    "v:0",
+    "V:0",
     "-show_entries",
-    "stream=width,height,display_aspect_ratio",
+    "stream=width,height:stream_side_data=rotation:stream_tags=rotate",
     "-of",
     "json",
     "-i",
@@ -60,7 +60,7 @@ def ffprobe(monkeypatch):
         def read_report(fd, deadline):
             if isinstance(error, subprocess.TimeoutExpired):
                 raise error
-            return output
+            return output(calls[-1][0]) if callable(output) else output
 
         def forbidden(*args, **kwargs):
             raise AssertionError("the probe must use Popen with an argument list")
@@ -200,8 +200,14 @@ def test_probe_accepts_a_valid_report_at_the_limit(monkeypatch):
         (report(320, 240, None), (320, 240)),
         (report(320, 240, "N/A"), (320, 240)),
         (report(320, 240, "0:1"), (320, 240)),
-        (report(1920, 1080, "9:16"), (1080, 1920)),
-        (report(720, 1280, "9:16"), (1280, 720)),
+        (report(1920, 1080, "9:16"), (1920, 1080)),
+        (report(1080, 1920, "9:16"), (1080, 1920)),
+        (report(side_data_list=[{}, {"rotation": 90}]), (1080, 1920)),
+        (report(side_data_list=[{"rotation": -90}]), (1080, 1920)),
+        (report(side_data_list=[{"rotation": 180}]), (1920, 1080)),
+        (report(tags={"rotate": "270"}), (1080, 1920)),
+        (report(side_data_list=[{"rotation": 0}], tags={"rotate": "90"}), (1920, 1080)),
+        (report(side_data_list=[{"rotation": "N/A"}]), (1920, 1080)),
         (NO_VIDEO, None),
         (b"{}", None),
         (b"[]", None),
@@ -266,3 +272,30 @@ def test_importing_the_script_runs_nothing():
     source = SCRIPT.read_text()
     assert "shell=True" not in source
     assert 'if __name__ == "__main__":' in source
+
+
+@pytest.mark.parametrize("has_video", [True, False])
+def test_attached_cover_is_excluded_from_video_dimensions(ffprobe, capsys, has_video):
+    cover = {"width": 600, "height": 600, "disposition": {"attached_pic": 1}}
+    video = {"width": 1280, "height": 720, "disposition": {"attached_pic": 0}}
+    streams = [cover, video] if has_video else [cover]
+
+    def output(command):
+        selector = command[command.index("-select_streams") + 1]
+        candidates = streams
+        if selector == "V:0":
+            candidates = [stream for stream in streams if not stream["disposition"]["attached_pic"]]
+        return json.dumps({"streams": candidates[:1]}).encode()
+
+    ffprobe(output=output)
+
+    status = get_video_data.main(["movie-with-cover.mp4"])
+
+    captured = capsys.readouterr()
+    if has_video:
+        assert status == 0
+        assert captured.out == "1280 720\n"
+    else:
+        assert status == 1
+        assert captured.out == ""
+        assert "no video stream with a size" in captured.err

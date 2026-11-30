@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Preserve native portrait video dimensions and swap frame axes only for an
+  explicit quarter-turn. Exclude attached cover art from stream selection.
+
 - Publish a validated JPEG atomically so an encoder failure leaves the previous
   destination intact, including in overwrite mode. Abort the search when a
   comparison tool fails or DSSIM returns no valid score.

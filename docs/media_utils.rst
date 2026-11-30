@@ -106,21 +106,26 @@ a missing or invalid DSSIM score stops the search before output is written.
 Video width and height
 ======================
 
-Print the width and height of a video, as ffprobe reports them, for a local file or a URL:
+Print video dimensions in presentation orientation for a local file or a URL:
  * uv run python scripts/get_video_data.py path/to/video.mp4
  * uv run python scripts/get_video_data.py "https://media.example/video.mp4?signature=..."
 
-The output is one line, ``<width> <height>``. A stream with a portrait display aspect
-ratio is printed with its sides swapped.
+The output is one line, ``<width> <height>``. The values are the stream's
+frame dimensions, with the axes swapped for an explicit quarter-turn (90 or
+270 degrees). Display-matrix rotation takes precedence over a legacy
+``rotate`` tag. Native portrait frames keep their orientation without
+rotation. The output does not rescale pixels for the display aspect ratio.
 
 The path or URL is passed to ``ffprobe`` as the value of ``-i`` in an argument list and
 never through a shell. Quotes, spaces, ``$(...)`` and backticks are therefore plain text,
 and a value starting with ``-`` is still the input. Use a path or URL you trust anyway:
 ffprobe opens whatever it names.
 
-Only the first video stream's width, height and display aspect ratio are requested from
-ffprobe, as JSON. The script uses POSIX pipes and accepts reports of up to 64 KiB.
-A file without a video stream has no size, whatever its name looks like.
+The script requests frame dimensions and rotation metadata as JSON for the
+first video stream selected by ``ffprobe -select_streams V:0``. The selector
+skips attached pictures, thumbnails and cover art. Cover-only inputs produce
+the same no-video error as audio-only inputs. The script uses POSIX pipes and
+accepts reports of up to 64 KiB.
 
 The input is never printed and ffprobe's own messages (which repeat it) are discarded, so
 a signed URL does not end up in the terminal scrollback or in logs. Errors go to stderr

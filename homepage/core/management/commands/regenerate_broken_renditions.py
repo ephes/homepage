@@ -77,10 +77,14 @@ def _repair_alias(rendition_model, *, instance=None):
     return alias
 
 
-def _rendition_digest(file) -> bytes:
+def _rendition_digest(file, size: int) -> bytes:
     digest = sha256()
-    for chunk in iter(lambda: file.read(64 * 1024), b""):
+    remaining = size
+    while remaining > 0 and (chunk := file.read(min(remaining, 64 * 1024))):
         digest.update(chunk)
+        remaining -= len(chunk)
+    if remaining != 0 or file.read(1):
+        raise OSError(f"Rendition stream size does not match the expected {size} bytes")
     return digest.digest()
 
 
@@ -140,7 +144,7 @@ def _regenerate_missing_renditions(image, alias, result: RepairResult) -> None:
                     raise FileExistsError(f"Repair destination already exists: {expected_name}")
                 expected_size = new_file.size
                 new_file.seek(0)
-                expected_digest = _rendition_digest(new_file)
+                expected_digest = _rendition_digest(new_file, expected_size)
                 new_file.seek(0)
                 rendition.file.save(filename, new_file, save=False)
                 allocated_name = rendition.file.name
@@ -155,7 +159,7 @@ def _regenerate_missing_renditions(image, alias, result: RepairResult) -> None:
                 if published_size != expected_size:
                     raise OSError(f"Published repair size is {published_size} bytes, expected {expected_size}")
             with storage.open(allocated_name, "rb") as published_file:
-                if _rendition_digest(published_file) != expected_digest:
+                if _rendition_digest(published_file, expected_size) != expected_digest:
                     raise OSError("Published repair content does not match the generated rendition")
             # Roll back even a save hook that writes the row and then raises. Cleanup queries
             # run after the transaction exits, so a database failure cannot poison them.

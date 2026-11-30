@@ -208,6 +208,49 @@ def test_repair_verifies_storage_readback(monkeypatch, repair_storage, damaged):
         assert repair_storage.exists(replacement)
 
 
+@pytest.mark.parametrize("size_available", [False, True], ids=["no-size", "stale-size"])
+def test_repair_bounds_oversized_storage_readback(monkeypatch, repair_storage, size_available):
+    image, rendition = missing_legacy_rendition()
+    original = rendition.file.name
+    save = repair_storage.save
+    open_file = repair_storage.open
+    allocated = []
+    bytes_read = 0
+
+    def acknowledge(name, content, max_length=None):
+        allocated.append((save(name, content, max_length=max_length), content.size))
+        return allocated[0][0]
+
+    def size(name):
+        if not size_available:
+            raise NotImplementedError
+        return allocated[0][1]
+
+    class GrowingFile(io.BytesIO):
+        def read(self, size=-1):
+            nonlocal bytes_read
+            chunk = super().read(size)
+            bytes_read += len(chunk)
+            return chunk
+
+    def open_oversized(name, mode="rb"):
+        with open_file(name, mode) as published:
+            return GrowingFile(published.read() + b"x" * (128 * 1024))
+
+    monkeypatch.setattr(repair_storage, "save", acknowledge)
+    monkeypatch.setattr(repair_storage, "size", size)
+    monkeypatch.setattr(repair_storage, "open", open_oversized)
+
+    result = repair.regenerate_renditions_for_image(image)
+
+    [(replacement, generated_size)] = allocated
+    assert bytes_read == generated_size + 1
+    assert not result.regenerated
+    assert result.failed and "size" in result.failed[0][2]
+    assert stored(rendition).file.name == original
+    assert not repair_storage.exists(replacement)
+
+
 def test_failed_regeneration_keeps_the_row_for_a_retry(monkeypatch):
     image = make_image("broken")
     rendition = make_rendition(image)

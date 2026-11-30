@@ -1,3 +1,4 @@
+from contextlib import suppress
 from dataclasses import dataclass, field
 from functools import partial
 from hashlib import sha256
@@ -192,26 +193,31 @@ def regenerate_renditions_for_image(image) -> RepairResult:
     return result
 
 
-def regenerate_renditions_for_post(post, *, seen_images: set | None = None) -> RepairResult:
-    """Repair each image once, optionally sharing invocation-wide identities."""
+def _iter_post_repairs(post, seen_images):
     alias = _repair_alias(get_image_model().get_rendition_model(), instance=post)
-    if seen_images is None:
-        seen_images = set()
-    result = RepairResult()
 
     def repair_once(image):
         identity = (image._state.db, image.pk)
-        if identity in seen_images:
-            return
-        # Unknown/failed/cache-pending outcomes also belong to this one attempt.
-        result.extend(regenerate_renditions_for_image(image))
-        seen_images.add(identity)
+        if identity not in seen_images:
+            result = regenerate_renditions_for_image(image)
+            # Unknown/failed/cache-pending outcomes also belong to this one attempt.
+            seen_images.add(identity)
+            yield result
 
     for image in post.images.db_manager(alias).all():
-        repair_once(image)
+        yield from repair_once(image)
     for gallery in post.galleries.db_manager(alias).all():
         for image in gallery.images.db_manager(alias).all():
-            repair_once(image)
+            yield from repair_once(image)
+
+
+def regenerate_renditions_for_post(post, *, seen_images: set | None = None) -> RepairResult:
+    """Repair each image once, optionally sharing invocation-wide identities."""
+    if seen_images is None:
+        seen_images = set()
+    result = RepairResult()
+    for image_result in _iter_post_repairs(post, seen_images):
+        result.extend(image_result)
     return result
 
 
@@ -301,30 +307,38 @@ class Command(BaseCommand):
 
         total = RepairCounts()
         seen_images = set()
-        for blog in blogs.values():
-            self.stdout.write(f"Blog: {blog.slug} {blog.title}")
-            post_queryset = (
-                Post.objects.using(alias)
-                .descendant_of(blog)
-                .order_by("-visible_date", "-pk")
-                .prefetch_related(
-                    Prefetch("images", queryset=image_model.objects.using(alias)),
-                    Prefetch("galleries", queryset=Gallery.objects.using(alias)),
-                    Prefetch("galleries__images", queryset=image_model.objects.using(alias)),
+        try:
+            for blog in blogs.values():
+                self.stdout.write(f"Blog: {blog.slug} {blog.title}")
+                post_queryset = (
+                    Post.objects.using(alias)
+                    .descendant_of(blog)
+                    .order_by("-visible_date", "-pk")
+                    .prefetch_related(
+                        Prefetch("images", queryset=image_model.objects.using(alias)),
+                        Prefetch("galleries", queryset=Gallery.objects.using(alias)),
+                        Prefetch("galleries__images", queryset=image_model.objects.using(alias)),
+                    )
                 )
-            )
-            if limit is not None:
-                post_queryset = post_queryset[:limit]
-            blog_counts = RepairCounts()
-            post_count = 0
-            for post in post_queryset.iterator(chunk_size=100):
-                post_count += 1
-                blog_counts.add(self._repair_and_report_post(post, seen_images))
-            self.stdout.write(
-                f"Blog {blog.slug}: checked {post_count} posts, regenerated {blog_counts.regenerated}, "
-                f"unknown {blog_counts.unknown}, failed {blog_counts.failed}"
-            )
-            total.add(blog_counts)
+                if limit is not None:
+                    post_queryset = post_queryset[:limit]
+                blog_counts = RepairCounts()
+                post_count = 0
+                for post in post_queryset.iterator(chunk_size=100):
+                    post_count += 1
+                    blog_counts.add(self._repair_and_report_post(post, seen_images, total))
+                self.stdout.write(
+                    f"Blog {blog.slug}: checked {post_count} posts, regenerated {blog_counts.regenerated}, "
+                    f"unknown {blog_counts.unknown}, failed {blog_counts.failed}"
+                )
+        except KeyboardInterrupt:
+            # A failed diagnostic must not mask the interruption.
+            with suppress(Exception, KeyboardInterrupt):
+                self.stderr.write(
+                    f"Repair interrupted after checking {len(seen_images)} images: regenerated {total.regenerated}, "
+                    f"unknown {total.unknown}, failed {total.failed}, cache purge pending {total.cache_pending}"
+                )
+            raise
         self.stdout.write(f"checked images: {len(seen_images)}")
         self.stdout.write(f"generated renditions: {total.regenerated}")
         if total.unknown or total.failed or total.cache_pending:
@@ -335,15 +349,22 @@ class Command(BaseCommand):
                 "use --retry-cache-purge with the reported IDs and --database alias."
             )
 
-    def _repair_and_report_post(self, post, seen_images) -> RepairCounts:
-        result = regenerate_renditions_for_post(post, seen_images=seen_images)
-        counts = RepairCounts(
-            len(result.regenerated), len(result.unknown), len(result.failed), len(result.cache_pending)
-        )
+    def _repair_and_report_post(self, post, seen_images, total: RepairCounts) -> RepairCounts:
+        counts = RepairCounts()
+        for result in _iter_post_repairs(post, seen_images):
+            image_counts = RepairCounts(
+                len(result.regenerated), len(result.unknown), len(result.failed), len(result.cache_pending)
+            )
+            counts.add(image_counts)
+            total.add(image_counts)
+            self._report_repair_problems(result)
         self.stdout.write(
             f"  post {post.pk} {post}: regenerated {counts.regenerated}, "
             f"unknown {counts.unknown}, failed {counts.failed}"
         )
+        return counts
+
+    def _report_repair_problems(self, result: RepairResult) -> None:
         for pk, stored_name, reason in chain(result.unknown, result.failed):
             self.stderr.write(f"    rendition {pk} ({stored_name}) left unchanged: {reason}")
         for alias, pk, stored_name, reason in result.cache_pending:
@@ -351,4 +372,3 @@ class Command(BaseCommand):
                 f"rendition {pk} ({stored_name}) repaired; cache purge pending: {reason}. "
                 f"Retry with --retry-cache-purge {pk} --database={quote(alias)}"
             )
-        return counts

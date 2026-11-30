@@ -32,9 +32,11 @@ invocation checks them again. Calling ``regenerate_renditions_for_post(post)``
 directly still works and deduplicates that post's direct/gallery overlap; callers
 may pass a shared ``seen_images`` set to extend that scope across posts.
 
-The command reports repair problems and cache-purge retry IDs as each post is
-processed. Blog and invocation summaries keep counts, and the command releases
-the completed post's repair results before scanning the next post.
+The command reports repair problems and cache-purge retry IDs after each image.
+Post, blog and invocation summaries keep counts. On Ctrl-C, stderr also shows
+partial totals for completed images, including those in the current post.
+Earlier cache-purge retry IDs remain in the output and committed repairs stay
+attached. Rerun the repair scan to check unfinished images.
 
 A rendition is only regenerated when the storage backend reports that its file does
 not exist. If the storage cannot answer (throttling, an outage, denied access), the

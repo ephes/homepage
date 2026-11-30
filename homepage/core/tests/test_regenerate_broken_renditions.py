@@ -774,6 +774,42 @@ def test_command_reports_cache_pending_separately(site_root, monkeypatch):
     assert f"--retry-cache-purge {rendition.pk} --database=default" in stderr.getvalue()
 
 
+def test_command_reports_completed_image_when_interrupted_in_the_same_post(site_root, monkeypatch):
+    blog = site_root.add_child(instance=Blog(title="Interrupted", slug="interrupted"))
+    first = make_rendition(make_image("completed"))
+    second = make_rendition(make_image("interrupted"))
+    make_post(blog, "interrupted-post", images=[first.image], gallery_images=[second.image])
+    for rendition in (first, second):
+        remove_file(rendition)
+
+    image_model = get_image_model()
+    generate = image_model.generate_rendition_file
+    interruption = KeyboardInterrupt()
+
+    def interrupt_second(self, *args, **kwargs):
+        if self.pk == second.image_id:
+            raise interruption
+        return generate(self, *args, **kwargs)
+
+    def fail_purge(self):
+        raise RuntimeError("cache unavailable")
+
+    monkeypatch.setattr(image_model, "generate_rendition_file", interrupt_second)
+    monkeypatch.setattr(type(first), "purge_from_cache", fail_purge)
+    stdout, stderr = io.StringIO(), io.StringIO()
+    with pytest.raises(KeyboardInterrupt) as error:
+        call_command("regenerate_broken_renditions", blog.slug, stdout=stdout, stderr=stderr)
+
+    assert error.value is interruption
+    assert file_exists(first)
+    assert stored(second).file.name == second.file.name
+    assert not file_exists(second)
+    assert f"--retry-cache-purge {first.pk} --database=default" in stderr.getvalue()
+    assert "Repair interrupted after checking 1 images: regenerated 1, unknown 0, failed 0, cache purge pending 1" in (
+        stderr.getvalue()
+    )
+
+
 def test_command_reports_each_post_before_releasing_its_repair_result(site_root, monkeypatch):
     blogs = []
     for slug in ("first-repairs", "second-repairs"):
@@ -786,21 +822,21 @@ def test_command_reports_each_post_before_releasing_its_repair_result(site_root,
     stdout, stderr = io.StringIO(), io.StringIO()
     repaired = {}
 
-    def repair_post(post, *, seen_images):
+    def repair_post(post, seen_images):
         gc.collect()  # A rendition and its FieldFile reference each other.
         for pk, reference in repaired.items():
             assert reference() is None
             assert f"--retry-cache-purge {pk} --database=default" in stderr.getvalue()
         rendition = rendition_type(pk=post.pk)
         repaired[post.pk] = weakref.ref(rendition)
-        return repair.RepairResult(
+        yield repair.RepairResult(
             regenerated=[rendition],
             unknown=[(post.pk, "unchecked.png", "storage unavailable")],
             failed=[(post.pk, "missing.png", "generation failed")],
             cache_pending=[("default", post.pk, "replacement.png", "cache unavailable")],
         )
 
-    monkeypatch.setattr(repair, "regenerate_renditions_for_post", repair_post)
+    monkeypatch.setattr(repair, "_iter_post_repairs", repair_post)
     with pytest.raises(
         CommandError,
         match="16 renditions could not be checked and 16 could not be regenerated.*16 committed repairs",

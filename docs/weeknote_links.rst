@@ -342,7 +342,11 @@ device, inode, size and modification/change timestamps, so a same-size
 in-place rewrite within one filesystem timestamp tick can go unnoticed: keep
 the journal untouched while recovery runs. Recovery validates the
 format, increasing page IDs, fixed upper bound, outcome and invocation
-post/receipt budgets. Page frames count against ``--max-report-bytes``. Header
+post/receipt budgets. Complete records must have correctly typed progress
+fields, including integer bounds, a revision ID or null, boolean change and
+publication flags, and a list of warnings with text headings and messages.
+Optional extension fields are allowed. Page frames count against
+``--max-report-bytes``. Header
 and outcome frames get a fixed 64 KiB allowance. Recovery then atomically
 publishes the same JSON array.
 Increase ``--max-posts``/``--max-report-bytes`` explicitly if the original run used

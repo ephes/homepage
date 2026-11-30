@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Refuse weeknote receipt recovery when a completed record has incorrectly
+  typed progress fields. Preserve the journal and any existing report.
+
 - Report completed rendition repairs and cache-purge retry IDs when Ctrl-C
   interrupts a post partway through its images, including renditions already
   committed in the interrupted image.

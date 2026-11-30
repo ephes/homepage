@@ -1967,27 +1967,63 @@ def test_journal_preflight_failure_precedes_any_save(monkeypatch, tmp_path):
     assert post.saved_revision is None
 
 
-def test_complete_journal_recovery_keeps_json_shape_and_mode(monkeypatch, tmp_path):
+@pytest.fixture
+def complete_weeknote_journal(monkeypatch, tmp_path):
     import os
 
     post = FakePost(body=_overview(_paragraph(LEGACY_ARTICLES)))
+    post.pk = 1
     _patch_post_model(monkeypatch, [post])
     target = tmp_path / "report.json"
     target.write_text("previous report")
     target.chmod(0o640)
-    replace = os.replace
-    monkeypatch.setattr(os, "replace", Mock(side_effect=OSError("replace failed")))
-    with pytest.raises(DjangoCommandError, match="replace failed"):
+    with monkeypatch.context() as patch, pytest.raises(DjangoCommandError, match="replace failed"):
+        patch.setattr(os, "replace", Mock(side_effect=OSError("replace failed")))
         call_command("convert_weeknote_links", write=True, report=str(target), stdout=io.StringIO())
     (journal,) = tmp_path.glob("*.journal")
     (pending,) = tmp_path.glob("*.pending")
-    expected = pending.read_bytes()
-    monkeypatch.setattr(os, "replace", replace)
+    return journal, target, pending.read_bytes()
+
+
+def test_complete_journal_recovery_keeps_json_shape_and_mode(complete_weeknote_journal):
+    journal, target, expected = complete_weeknote_journal
     stdout = io.StringIO()
     call_command("convert_weeknote_links", recover_receipt=str(journal), report=str(target), stdout=stdout)
     assert target.read_bytes() == expected
     assert target.stat().st_mode & 0o777 == 0o640
     assert "status=complete" in stdout.getvalue()
+
+
+@pytest.mark.parametrize(
+    ("record", "field", "value"),
+    [
+        ("entry", "through_pk", True),
+        ("entry", "slug", 1),
+        ("entry", "revision_id", True),
+        ("entry", "published", 1),
+        ("entry", "changed", "true"),
+        ("entry", "warnings", {}),
+        ("entry", "warnings", ["warning"]),
+        ("entry", "warnings", [{"heading": True, "message": "warning"}]),
+        ("entry", "warnings", [{"heading": "Links", "message": 1}]),
+        ("entry", "skipped", None),
+        ("entry", "converted_sections", True),
+        ("outcome", "after_pk", True),
+        ("outcome", "through_pk", 1.0),
+    ],
+)
+def test_recovery_refuses_mistyped_progress(complete_weeknote_journal, record, field, value):
+    journal, target, _ = complete_weeknote_journal
+    frames = [json.loads(line) for line in journal.read_bytes().splitlines()]
+    next(frame[record] for frame in frames if record in frame)[field] = value
+    original = "".join(json.dumps(frame) + "\n" for frame in frames).encode()
+    journal.write_bytes(original)
+
+    with pytest.raises(DjangoCommandError, match="Cannot recover receipt"):
+        call_command("convert_weeknote_links", recover_receipt=str(journal), report=str(target), stdout=io.StringIO())
+
+    assert target.read_text() == "previous report"
+    assert journal.read_bytes() == original
 
 
 def test_warning_heavy_receipts_include_outer_json_indentation_in_budget(monkeypatch, tmp_path):

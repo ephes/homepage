@@ -356,33 +356,51 @@ class Command(BaseCommand):
                     if entry_bytes > max_bytes:
                         raise ValueError("Receipt exceeds budget")
                     entry = frame["entry"]
+                    if not isinstance(entry, dict):
+                        raise ValueError("Receipt entry must be an object")
                     pk = entry["page_id"]
+                    entry_through = entry["through_pk"]
                     if (
                         type(pk) is not int
                         or not cursor < pk <= through
-                        or entry["through_pk"] != through
+                        or type(entry_through) is not int
+                        or entry_through != through
                         or len(report) >= max_posts
                     ):
                         raise ValueError("Invalid page order/boundary or receipt post budget exceeded")
-                    # Require the fields needed to inspect committed progress.
-                    for field in (
-                        "slug",
-                        "revision_id",
-                        "published",
-                        "changed",
-                        "warnings",
-                        "skipped",
-                        "converted_sections",
+                    for field, expected_type in (
+                        ("slug", str),
+                        ("published", bool),
+                        ("changed", bool),
+                        ("skipped", str),
+                        ("converted_sections", int),
                     ):
-                        entry[field]
+                        if type(entry[field]) is not expected_type:
+                            raise ValueError(f"Invalid receipt entry field: {field}")
+                    revision_id = entry["revision_id"]
+                    if revision_id is not None and type(revision_id) is not int:
+                        raise ValueError("Invalid receipt entry field: revision_id")
+                    warnings = entry["warnings"]
+                    if not isinstance(warnings, list) or any(
+                        not isinstance(warning, dict)
+                        or not isinstance(warning.get("heading"), str)
+                        or not isinstance(warning.get("message"), str)
+                        for warning in warnings
+                    ):
+                        raise ValueError("Invalid receipt entry field: warnings")
                     report.append(entry)
                     cursor = pk
                 else:
                     outcome = frame["outcome"]
+                    if not isinstance(outcome, dict):
+                        raise ValueError("Receipt outcome must be an object")
+                    after_pk, through_pk = outcome["after_pk"], outcome["through_pk"]
                     if (
-                        outcome["after_pk"] != cursor
-                        or outcome["through_pk"] != through
-                        or outcome["status"] not in {"partial", "complete"}
+                        type(after_pk) is not int
+                        or after_pk != cursor
+                        or type(through_pk) is not int
+                        or through_pk != through
+                        or outcome["status"] not in ("partial", "complete")
                     ):
                         raise ValueError("Invalid receipt outcome")
                     finished = True

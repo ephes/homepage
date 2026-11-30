@@ -82,8 +82,20 @@ OUTPUTFILESUFFIX="_cjpeg_dssim"
 # MAIN PROGRAM
 ###############################################################################
 
+cleanup_reference () {
+	rm -f -- "$REFERENCE_PNG"
+	rmdir -- "$REFERENCE_DIR"
+}
+
 main () {
 	define_encoder_toolbelt
+	REFERENCE_DIR=$(mktemp -d -- "${TMPDIR:-/tmp}/cjpeg-dssim.XXXXXXXX") || return 1
+	REFERENCE_PNG=$REFERENCE_DIR/reference.png
+	trap cleanup_reference EXIT
+	trap 'exit 129' HUP
+	trap 'exit 130' INT
+	trap 'exit 143' TERM
+	convert "$INPUTFILE" "png:$REFERENCE_PNG" || return 1
 	local -i __current_jpeg_quality=$(optimize_quality_level ${INITIAL_JPEG_QUALITY} ${JPEG_QUALITY_SUMMAND_SUBTRAHEND})
 	$(eval ${JPEG_COMPRESSION_COMMAND} > "${CLEANPATH}${CLEANFILENAME##*/}${OUTPUTFILESUFFIX}".${FILEEXTENSION});
 }
@@ -104,40 +116,40 @@ function define_encoder_toolbelt () {
 }
 
 function optimize_quality_level () {
-	local -i __current_jpeg_quality=$1
-	local -i __current_jpeg_quality_summand_subtrahend=$2
-	local -i __iteration_counter="0"
-	local __current_dssim_score="0"
-	# While the result of the current run is either too similar (ecouraging stronger compression) or too different (already too many artifacts visible), run the compression again while homing in on a proper quality setting for the current encoder
-	while ( (( $(echo "${__current_dssim_score} >= ${DSSIM_UPPER_BOUND}" | bc -l) )) || (( $(echo "${__current_dssim_score} < ${DSSIM_LOWER_BOUND}" | bc -l) )) ) && (( ${__iteration_counter}<7 )); do
-		# Retrieve the current dissimilarity score
-		__current_dssim_score=$(calculate_dissimilarity "${__current_jpeg_quality}")
-		# Define if we need to add or substract from the current JPEG quality (DRY)
-		if (( $(echo "${__current_dssim_score} < ${DSSIM_LOWER_BOUND}" | bc -l) )); then
-			local __arithmetic_operator="-"
-		elif (( $(echo "${__current_dssim_score} >= ${DSSIM_UPPER_BOUND}" | bc -l) )); then
-			local __arithmetic_operator="+"
+	local quality=$1 step=$2
+	local trial score decision direction distance better best_quality best_distance=
+	for (( trial=0; trial<7; trial++ )); do
+		score=$(calculate_dissimilarity "$quality")
+		decision=$(awk -v score="$score" -v lower="$DSSIM_LOWER_BOUND" -v upper="$DSSIM_UPPER_BOUND" \
+			-v best="$best_distance" 'BEGIN {
+				if (score + 0 >= lower && score + 0 < upper) {
+					print "accept"
+				} else {
+					direction = score + 0 < lower ? -1 : 1
+					distance = direction < 0 ? lower - score : score - upper
+					printf "%d %.17g %d\n", direction, distance, (best == "" || distance < best + 0)
+				}
+			}') || return 1
+		read -r direction distance better <<< "$decision"
+		if [[ $direction == accept ]]; then
+			printf '%s\n' "$quality"
+			return
 		fi
-		# Binary-search-esque approach to home in on an acceptable JPEG quality by halfing the summand/subtrahend
-		__current_jpeg_quality_summand_subtrahend=$(echo "scale=0; ${__current_jpeg_quality_summand_subtrahend}/2" | bc -l)
-		if (( ${__current_jpeg_quality_summand_subtrahend}==0 )); then
-			__current_jpeg_quality_summand_subtrahend="1"
+		if (( better )); then
+			best_quality=$quality
+			best_distance=$distance
 		fi
-		# Set the JPEG quality to the newly calculated value
-		__current_jpeg_quality=$(echo "scale=0; ${__current_jpeg_quality}${__arithmetic_operator}${__current_jpeg_quality_summand_subtrahend}" | bc -l)
-		(( __iteration_counter++ ))
+
+		(( step = step > 1 ? step / 2 : 1 ))
+		(( quality += direction * step ))
+		(( quality = quality < 1 ? 1 : quality > 100 ? 100 : quality ))
 	done
-	echo ${__current_jpeg_quality}
+	printf '%s\n' "$best_quality"
 }
 
 function calculate_dissimilarity () {
 	local __current_jpeg_quality=$1
-	# Convert the original JPEG to PNG for DSSIM comparison
-	# Also base64 it so we can safely store its result in a variable without needing to write the file to disk
-	local __original_image_png_base64=$(convert "${INPUTFILE}" png:- | base64)
-	# Run the JPEG compressor, pipe its output to convert, create a PNG from the newly compressed JPEG and hand it to DSSIM for comparison - all without creating a file on disk to increase runtime performance
-	local __current_dissimilarity=$(eval ${JPEG_COMPRESSION_COMMAND} | convert - png:- | dssim <(echo "${__original_image_png_base64}" | base64 --decode) /dev/stdin | awk '{print $1}')
-	echo ${__current_dissimilarity}
+	eval ${JPEG_COMPRESSION_COMMAND} | convert - png:- | dssim "$REFERENCE_PNG" /dev/stdin | awk '{print $1}'
 }
 
 main

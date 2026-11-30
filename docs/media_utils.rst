@@ -87,6 +87,17 @@ accessing rendition storage. Call the helper outside the transaction so each
 replacement commits before its cache is purged. Standalone helpers also require
 the source post or image to have been loaded from the rendition writer.
 
+JPEG quality search
+===================
+
+Run ``scripts/cjpeg-dssim.sh mozjpeg path/to/image.jpg`` (or use ``jpegoptim``
+as the encoder). The search accepts a measured DSSIM score at or above the
+lower bound and below the upper bound. After seven trials outside the band,
+it uses the measured quality with the score closest to the band, keeping
+the first trial on a tie. Quality stays within 1–100.
+The source is decoded once into a private temporary PNG shared by all trials.
+The script removes it on exit, including ordinary interrupts.
+
 Video width and height
 ======================
 

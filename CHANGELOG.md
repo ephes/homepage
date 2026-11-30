@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Use a measured JPEG quality at DSSIM convergence or at the seven-trial limit,
+  and reuse a single private reference PNG throughout the search.
+
 - Move the React theme to cast-react `v0.0.13` (from `v0.0.12`) and the Vue.js
   theme to cast-vue `v0.0.30` (from `v0.0.29`; Git tags, not on PyPI). The feed
   pages offer only feed formats that cover every episode, and linked feeds list

@@ -41,9 +41,10 @@ not exist. If the storage cannot answer (throttling, an outage, denied access), 
 rendition is reported as ``unknown`` and neither deleted nor replaced. A missing
 rendition keeps its database row: the new file is generated first and then attached
 to that row. Before attachment the storage backend must confirm the saved
-name exists and, when it exposes sizes, that the byte count matches the
-generated file. A failed check leaves the row unchanged. Repairs use a distinct ``repair-<random-id>`` filename, preserving
-existing storage objects. The row save runs inside a top-level database transaction,
+name exists. The command checks the byte count when size metadata is available
+and compares SHA-256 digests of the generated file and the stored bytes using
+bounded reads. A failed check leaves the row unchanged. Repairs use a distinct
+``repair-<random-id>`` filename, preserving existing storage objects. The row save runs inside a top-level database transaction,
 so even a save hook that writes and then raises leaves the old row intact.
 
 If verification or attachment fails, the command deletes the newly allocated file

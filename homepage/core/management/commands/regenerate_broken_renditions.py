@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 from functools import partial
+from hashlib import sha256
 from itertools import chain
 from pathlib import Path
 from shlex import quote
@@ -70,6 +71,13 @@ def _repair_alias(rendition_model, *, instance=None):
     return alias
 
 
+def _rendition_digest(file) -> bytes:
+    digest = sha256()
+    for chunk in iter(lambda: file.read(64 * 1024), b""):
+        digest.update(chunk)
+    return digest.digest()
+
+
 def regenerate_renditions_for_image(image) -> RepairResult:
     """
     Regenerate the renditions of an image whose file is definitely missing from storage.
@@ -115,6 +123,9 @@ def regenerate_renditions_for_image(image) -> RepairResult:
                 if storage.exists(expected_name):
                     raise FileExistsError(f"Repair destination already exists: {expected_name}")
                 expected_size = new_file.size
+                new_file.seek(0)
+                expected_digest = _rendition_digest(new_file)
+                new_file.seek(0)
                 rendition.file.save(filename, new_file, save=False)
                 allocated_name = rendition.file.name
                 owned_output = allocated_name == expected_name and allocated_name != stored_name
@@ -123,10 +134,13 @@ def regenerate_renditions_for_image(image) -> RepairResult:
             try:
                 published_size = storage.size(allocated_name)
             except NotImplementedError:
-                pass  # This backend can confirm existence but does not expose sizes.
+                pass  # The readback still verifies content for backends without size support.
             else:
                 if published_size != expected_size:
                     raise OSError(f"Published repair size is {published_size} bytes, expected {expected_size}")
+            with storage.open(allocated_name, "rb") as published_file:
+                if _rendition_digest(published_file) != expected_digest:
+                    raise OSError("Published repair content does not match the generated rendition")
             # Roll back even a save hook that writes the row and then raises. Cleanup queries
             # run after the transaction exits, so a database failure cannot poison them.
             with transaction.atomic(using=alias, durable=True):

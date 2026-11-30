@@ -171,6 +171,43 @@ def test_repair_refuses_incomplete_storage_publication_and_continues(monkeypatch
     assert not repair_storage.exists(allocated[0])
 
 
+@pytest.mark.parametrize("damaged", [True, False], ids=["same-length-corruption", "matching-without-size"])
+def test_repair_verifies_storage_readback(monkeypatch, repair_storage, damaged):
+    from django.core.files.base import ContentFile
+
+    image, rendition = missing_legacy_rendition()
+    original = rendition.file.name
+    save = repair_storage.save
+    allocated = []
+
+    def acknowledge(name, content, max_length=None):
+        payload = content.read()
+        output = bytes([payload[0] ^ 1]) + payload[1:] if damaged else payload
+        allocated.append(save(name, ContentFile(output), max_length=max_length))
+        return allocated[0]
+
+    def unsupported_size(name):
+        raise NotImplementedError
+
+    monkeypatch.setattr(repair_storage, "save", acknowledge)
+    if not damaged:
+        monkeypatch.setattr(repair_storage, "size", unsupported_size)
+
+    result = repair.regenerate_renditions_for_image(image)
+
+    [replacement] = allocated
+    if damaged:
+        assert stored(rendition).file.name == original
+        assert not result.regenerated
+        assert "content does not match" in result.failed[0][2]
+        assert not repair_storage.exists(replacement)
+    else:
+        assert [r.pk for r in result.regenerated] == [rendition.pk]
+        assert not result.incomplete
+        assert stored(rendition).file.name == replacement
+        assert repair_storage.exists(replacement)
+
+
 def test_failed_regeneration_keeps_the_row_for_a_retry(monkeypatch):
     image = make_image("broken")
     rendition = make_rendition(image)

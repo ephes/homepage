@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Verify stored rendition bytes against the generated file before attaching a
+  repair, including on storage backends without size metadata.
+
 - Preserve native portrait video dimensions and swap frame axes only for an
   explicit quarter-turn. Exclude attached cover art from stream selection.
 

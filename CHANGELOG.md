@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Move the React theme to cast-react `v0.0.13` (from `v0.0.12`) and the Vue.js
+  theme to cast-vue `v0.0.30` (from `v0.0.29`; Git tags, not on PyPI). The feed
+  pages offer only feed formats that cover every episode, and linked feeds list
+  only public posts. Rollback in `docs/deploy.rst` (2026-11-30 Feed
+  availability and visibility fixes).
+
 - Move the Vue.js theme to cast-vue `v0.0.29` (Git tag, not on PyPI; from
   `3f27333`). The blog's header link and feed page now say "Feeds" instead of
   "Subscribe", and the lead post's cover image no longer appears twice.

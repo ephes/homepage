@@ -50,11 +50,16 @@ class RepairCounts:
         self.cache_pending += other.cache_pending
 
 
-def _purge_repaired_rendition(rendition, alias, result: RepairResult) -> None:
+def _record_committed_repair(rendition, alias, result: RepairResult) -> None:
+    """Runs after the attachment commits, so an interrupted purge still leaves a receipt."""
+    result.regenerated.append(rendition)
     try:
         rendition.purge_from_cache()
     except Exception as error:  # noqa: BLE001 - cache failure cannot undo a committed repair
         result.cache_pending.append((alias, rendition.pk, rendition.file.name, repr(error)[:300]))
+    except KeyboardInterrupt:
+        result.cache_pending.append((alias, rendition.pk, rendition.file.name, "cache purge interrupted"))
+        raise
 
 
 def _repair_alias(rendition_model, *, instance=None):
@@ -183,7 +188,7 @@ def _regenerate_missing_renditions(image, alias, result: RepairResult) -> None:
                 current.file.name = rendition.file.name
                 current.width, current.height = rendition.width, rendition.height
                 current.save(using=alias, update_fields=["file", "width", "height"])
-                transaction.on_commit(partial(_purge_repaired_rendition, current, alias, result), using=alias)
+                transaction.on_commit(partial(_record_committed_repair, current, alias, result), using=alias)
                 rendition = current
         except Exception as error:  # noqa: BLE001 - report and keep going with the other renditions
             reason = f"{failure_context}: {error!r}"
@@ -198,8 +203,6 @@ def _regenerate_missing_renditions(image, alias, result: RepairResult) -> None:
                     except Exception as cleanup_error:  # noqa: BLE001 - preserve the primary failure
                         reason += f"; cleanup failed for {allocated_name!r}: {cleanup_error!r}"
             failures.append((rendition.pk, stored_name, reason))
-            continue
-        result.regenerated.append(rendition)
 
 
 def _iter_post_repairs(post, seen_images):

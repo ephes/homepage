@@ -123,7 +123,7 @@ def _regenerate_missing_renditions(image, alias, result: RepairResult) -> None:
             rendition.height,
         )
         try:
-            exists = rendition.file.storage.exists(stored_name)
+            exists = bool(stored_name) and rendition.file.storage.exists(stored_name)
         except Exception as error:  # noqa: BLE001 - any storage error means "we do not know"
             result.unknown.append((rendition.pk, stored_name, f"storage check failed: {error!r}"))
             continue
@@ -182,7 +182,7 @@ def _regenerate_missing_renditions(image, alias, result: RepairResult) -> None:
                 if identity != observed:
                     raise RuntimeError("Rendition changed during regeneration; current row was left unchanged")
                 try:
-                    original_exists = storage.exists(stored_name)
+                    original_exists = bool(stored_name) and storage.exists(stored_name)
                 except Exception:  # noqa: BLE001 - an inconclusive check must refuse attachment
                     failures = result.unknown
                     failure_context = "storage recheck failed"

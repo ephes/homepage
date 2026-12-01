@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Repair renditions with empty stored filenames without probing storage for an
+  empty key.
+
 - Reject nonfinite numbers in complete weeknote journal frames, including
   nested extension values and overflowing exponents.
 

@@ -39,8 +39,9 @@ for renditions already committed in the interrupted image. Their cache-purge
 retry IDs are printed and committed repairs stay attached. Rerun the repair scan
 to check unfinished images.
 
-A rendition is only regenerated when the storage backend reports that its file does
-not exist. If the storage cannot answer (throttling, an outage, denied access), the
+A rendition with an empty stored filename is treated as missing without a storage
+lookup for that name. For a nonempty filename, the storage backend must confirm
+that the file is absent. If the storage cannot answer (throttling, an outage, denied access), the
 rendition is reported as ``unknown`` and neither deleted nor replaced. A missing
 rendition keeps its database row: the new file is generated first and then attached
 to that row. Before attachment the storage backend must confirm the saved
@@ -63,7 +64,7 @@ an object behind. At attachment the rendition row is locked and its
 observed file, image, filter, focal point and dimensions are compared with current
 values. A concurrent replacement wins; the losing repair reports a conflict and
 compensates its own unreferenced output. After the row comparison, the command
-checks the original storage key again under the row lock. If the original file
+checks a nonempty original storage key again under the row lock. If the original file
 has returned or storage cannot confirm absence, the row stays unchanged and the
 same cleanup rules apply. External storage writers can still change an object
 after that final check.

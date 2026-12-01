@@ -140,6 +140,32 @@ def test_missing_rendition_is_regenerated_on_the_same_row():
     assert image.renditions.count() == 2
 
 
+def test_empty_rendition_filename_is_repaired_without_probing_storage(monkeypatch):
+    image = make_image("empty-rendition")
+    rendition = make_rendition(image)
+    remove_file(rendition)
+    type(rendition).objects.filter(pk=rendition.pk).update(file="")
+    storage = rendition.file.storage
+    original_exists = storage.exists
+    probed_names = []
+
+    def exists(name):
+        probed_names.append(name)
+        if not name:
+            raise ValueError("storage requires a filename")
+        return original_exists(name)
+
+    monkeypatch.setattr(storage, "exists", exists)
+    result = repair.regenerate_renditions_for_image(image)
+
+    assert [row.pk for row in result.regenerated] == [rendition.pk]
+    assert not result.incomplete
+    assert "" not in probed_names
+    replacement = stored(rendition)
+    with replacement.file.open("rb") as stream:
+        assert stream.read(8) == b"\x89PNG\r\n\x1a\n"
+
+
 @pytest.mark.parametrize("short", [False, True], ids=["missing", "short"])
 def test_repair_refuses_incomplete_storage_publication_and_continues(monkeypatch, repair_storage, short):
     from django.core.files.base import ContentFile

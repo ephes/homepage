@@ -105,6 +105,21 @@ and ships rebuilt Vite bundles (new hashes only). The 0.2.70 upgrade actions
 concern editor API clients, Voxhelm settings clients and primary/replica
 routers; this site uses none of them (no ``DATABASE_ROUTERS``).
 
+Local gates on PostgreSQL 17: dependency audit, prek, pytest on Python 3.15.2
+(1542 passed) and 3.14 (1541 passed; the 2-3 failures are the known flaky
+``test_dev_runner`` cleanup cases, which do not use django-cast), the migration tests (8 passed), ``makemigrations
+--check``, 49 browser tests and the docs build with ``-W``.
+
+Deployed ``f05f029`` over ``8c09e1b`` on 2026-12-01 at 14:00 (owner release
+approval in chat the same day). No task result was ``READY`` or ``RUNNING``
+before it; ``just pyinfra-check homepage production`` showed only the source
+sync; ops-control ran at ``6f635abb``. Verified after it: the host's
+``uv.lock`` and the installed ``django_cast-0.2.70`` name ``eebb9409``; both
+units are active with new PIDs and ``NRestarts=0``; ``manage.py check`` is
+clean; the front page, the blog, a post, the blog RSS feed, ``/cms/login/``,
+``robots.txt`` and the portfolio answered 200, as did the static CSS/JS of
+the post; the journal of both units held no warning after the restart.
+
 Rollback: as under "2026-11-27 django-cast 766c225f" below, with the commit
 before this change. No database step is needed.
 

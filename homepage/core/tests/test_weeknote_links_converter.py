@@ -1859,8 +1859,8 @@ def test_recovery_requires_stable_receipt_generation(monkeypatch, tmp_path, rewr
     target.write_text("previous report")
     loads = json.loads
 
-    def rewrite_after_header(line):
-        frame = loads(line)
+    def rewrite_after_header(line, **kwargs):
+        frame = loads(line, **kwargs)
         if "format" in frame:
             # Same size and inode: only the forced mtime identifies the rewrite,
             # independent of the filesystem's timestamp granularity.
@@ -2086,10 +2086,10 @@ def test_recovery_controls_decoder_recursion_error(complete_weeknote_journal, mo
     original = journal.read_bytes()
     loads = json.loads
 
-    def refuse_outcome(line):
+    def refuse_outcome(line, **kwargs):
         if isinstance(line, bytes) and line.startswith(b'{"outcome":'):
             raise RecursionError("decoder refused deep containers")
-        return loads(line)
+        return loads(line, **kwargs)
 
     monkeypatch.setattr(json, "loads", refuse_outcome)
     with pytest.raises(DjangoCommandError, match="Cannot recover receipt: .*nesting"):
@@ -2102,12 +2102,28 @@ def test_recovery_preserves_readable_entry_extensions(complete_weeknote_journal)
     journal, target, _ = complete_weeknote_journal
     frames = [json.loads(line) for line in journal.read_bytes().splitlines()]
     entry = next(frame["entry"] for frame in frames if "entry" in frame)
-    entry["extension"] = {"details": [{"note": "[example]"}]}
+    entry["extension"] = {"details": [{"note": "[example]", "weight": 1.25}]}
     journal.write_text("".join(json.dumps(frame) + "\n" for frame in frames))
 
     call_command("convert_weeknote_links", recover_receipt=str(journal), report=str(target), stdout=io.StringIO())
 
     assert json.loads(target.read_text()) == [entry]
+
+
+@pytest.mark.parametrize("number", [b"NaN", b"Infinity", b"-Infinity", b"1e999", b"-1e999"])
+@pytest.mark.parametrize("frame_index", [0, 1, 2], ids=["header", "entry", "outcome"])
+def test_recovery_rejects_nonfinite_frame_extensions(complete_weeknote_journal, frame_index, number):
+    journal, target, _ = complete_weeknote_journal
+    frames = [json.loads(line) for line in journal.read_bytes().splitlines()]
+    frame = frames[frame_index]
+    frame.get("entry", frame)["extension"] = {"items": [{"weight": "NUMBER"}]}
+    original = "".join(json.dumps(frame) + "\n" for frame in frames).encode().replace(b'"NUMBER"', number)
+    journal.write_bytes(original)
+
+    with pytest.raises(DjangoCommandError, match="Cannot recover receipt: .*nonfinite number"):
+        call_command("convert_weeknote_links", recover_receipt=str(journal), report=str(target), stdout=io.StringIO())
+    assert target.read_text() == "previous report"
+    assert journal.read_bytes() == original
 
 
 def test_warning_heavy_receipts_include_outer_json_indentation_in_budget(monkeypatch, tmp_path):

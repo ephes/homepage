@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Reject nonfinite numbers in complete weeknote journal frames, including
+  nested extension values and overflowing exponents.
+
 - Check the serialized weeknote recovery report against the report budget
   before staging it, including indentation and list framing.
 

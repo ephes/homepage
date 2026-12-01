@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import stat
 import tempfile
@@ -49,9 +50,16 @@ REPORT_FRAMING_BYTES = len("[]\n")
 
 
 def _report_entry_bytes(entry: dict[str, Any]) -> int:
-    payload = json.dumps(entry, indent=2, ensure_ascii=False)
+    payload = json.dumps(entry, indent=2, ensure_ascii=False, allow_nan=False)
     # Each entry gains two spaces per line and two bytes for its surrounding line breaks or separator.
     return len(payload.encode("utf-8")) + 2 * (payload.count("\n") + 1) + 2
+
+
+def _finite_receipt_float(token: str) -> float:
+    value = float(token)
+    if not math.isfinite(value):
+        raise ValueError("Receipt frame contains a nonfinite number")
+    return value
 
 
 def _check_receipt_nesting(value: Any, depth: int = 1) -> None:
@@ -287,7 +295,7 @@ class Command(BaseCommand):
         try:
             with stream:
                 os.chmod(stream.fileno(), _published_mode(target))
-                payload = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
+                payload = json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
                 if stream.write(payload) != len(payload):
                     raise OSError("Short conversion report write")
                 stream.flush()
@@ -356,7 +364,7 @@ class Command(BaseCommand):
                         raise ValueError("Unexpected bytes after outcome")
                     break  # Stable EOF is checked below before publishing the validated prefix.
                 try:
-                    frame = json.loads(line)
+                    frame = json.loads(line, parse_float=_finite_receipt_float, parse_constant=_finite_receipt_float)
                     _check_receipt_nesting(frame)
                 except RecursionError as error:
                     raise ValueError("Receipt frame nesting is too deep to read") from error

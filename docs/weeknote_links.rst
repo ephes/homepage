@@ -345,7 +345,8 @@ format, increasing page IDs, fixed upper bound, outcome and invocation
 post/receipt budgets. Complete records must have correctly typed progress
 fields, including integer bounds, a revision ID or null, boolean change and
 publication flags, and a list of warnings with text headings and messages.
-Optional extension fields are allowed. Complete frames can nest up to 64
+Optional extension fields are allowed. Numbers in complete frames must be
+finite, including in nested extensions. Complete frames can nest up to 64
 levels of JSON objects and arrays, including the top-level object. Recovery
 refuses excessive nesting before replacing the report. Page frames count
 against ``--max-report-bytes``. Header and outcome frames get a fixed 64 KiB

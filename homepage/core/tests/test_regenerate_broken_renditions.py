@@ -741,38 +741,49 @@ def test_cache_failure_keeps_committed_repairs_and_continues(monkeypatch, repair
     assert stored(first).file.name == repaired_name
 
 
-def test_cache_purge_retry_retires_missing_rows(monkeypatch, forbid_regeneration):
+def test_cache_purge_retry_batches_rows_and_preserves_input_order(
+    monkeypatch, forbid_regeneration, django_assert_num_queries
+):
     image = make_image("purge-mixed")
     deleted = make_rendition(image)
     deleted_id = deleted.pk
     deleted.delete()
-    successful = make_rendition(image, "width-50")
-    failing = make_rendition(image, "width-25")
+    first_failure = make_rendition(image, "width-50")
+    successful = make_rendition(image, "width-25")
+    other_failure = make_rendition(image, "width-75")
+    out_of_range = 1 << 64
+    failures = [other_failure.pk, first_failure.pk]
     purged = []
 
     def purge(rendition):
+        assert rendition.image.title == image.title
         purged.append(rendition.pk)
-        if rendition.pk == failing.pk:
+        if rendition.pk in failures:
             raise RuntimeError("cache unavailable")
 
     monkeypatch.setattr(type(successful), "purge_from_cache", purge)
+    monkeypatch.setattr(repair, "CACHE_PURGE_BATCH_SIZE", 3)
     forbid_regeneration()
     stderr = io.StringIO()
-    with pytest.raises(CommandError) as error:
+    with django_assert_num_queries(2), pytest.raises(CommandError) as error:
         call_command(
             "regenerate_broken_renditions",
             "--retry-cache-purge",
-            str(deleted_id),
-            str(successful.pk),
-            str(failing.pk),
+            *map(str, [other_failure.pk, successful.pk, deleted_id, other_failure.pk, out_of_range, first_failure.pk]),
             "--database",
             "default",
             stderr=stderr,
         )
 
-    assert purged == [successful.pk, failing.pk]
-    assert f"rendition {deleted_id} on database 'default': row no longer exists; skipped" in stderr.getvalue()
-    assert str(error.value) == f"Retry with --retry-cache-purge {failing.pk} --database=default"
+    assert purged == [other_failure.pk, successful.pk, first_failure.pk]
+    assert stderr.getvalue().splitlines() == [
+        f"rendition {other_failure.pk} on database 'default': cache purge failed: RuntimeError('cache unavailable')",
+        f"rendition {deleted_id} on database 'default': row no longer exists; skipped",
+        f"rendition {out_of_range} on database 'default': row no longer exists; skipped",
+        f"rendition {first_failure.pk} on database 'default': cache purge failed: RuntimeError('cache unavailable')",
+    ]
+    retry_ids = " ".join(map(str, failures))
+    assert str(error.value) == f"Retry with --retry-cache-purge {retry_ids} --database=default"
     _, skipped = run_command("--retry-cache-purge", str(deleted_id), "--database", "default")
     assert "row no longer exists; skipped" in skipped
 

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Batch rendition cache-purge retry lookups on the selected database alias
+  while preserving input order and per-row results.
+
 - Repair renditions with empty stored filenames without probing storage for an
   empty key.
 

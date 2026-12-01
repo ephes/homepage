@@ -2,7 +2,7 @@ from contextlib import suppress
 from dataclasses import dataclass, field
 from functools import partial
 from hashlib import sha256
-from itertools import chain
+from itertools import batched, chain
 from pathlib import Path
 from shlex import quote
 from uuid import uuid4
@@ -12,6 +12,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import connections, router, transaction
 from django.db.models import Prefetch
 from wagtail.images import get_image_model
+
+CACHE_PURGE_BATCH_SIZE = 100
 
 
 @dataclass
@@ -289,17 +291,22 @@ class Command(BaseCommand):
             Rendition = get_image_model().get_rendition_model()
             renditions = Rendition.objects.using(alias).select_related("image")
             pending = []
-            for pk in dict.fromkeys(options["retry_cache_purge"]):
-                try:
-                    rendition = renditions.get(pk=pk)
-                except Rendition.DoesNotExist:
-                    self.stderr.write(f"rendition {pk} on database {alias!r}: row no longer exists; skipped")
-                    continue
-                try:
-                    rendition.purge_from_cache()
-                except Exception as error:
-                    pending.append(pk)
-                    self.stderr.write(f"rendition {pk} on database {alias!r}: cache purge failed: {repr(error)[:300]}")
+            min_pk, max_pk = connections[alias].ops.integer_field_range(Rendition._meta.pk.get_internal_type())
+            for batch in batched(dict.fromkeys(options["retry_cache_purge"]), CACHE_PURGE_BATCH_SIZE):
+                # Match exact lookup behavior for IDs outside the database column's integer range.
+                current = renditions.in_bulk([pk for pk in batch if min_pk <= pk <= max_pk])
+                for pk in batch:
+                    rendition = current.get(pk)
+                    if rendition is None:
+                        self.stderr.write(f"rendition {pk} on database {alias!r}: row no longer exists; skipped")
+                        continue
+                    try:
+                        rendition.purge_from_cache()
+                    except Exception as error:
+                        pending.append(pk)
+                        self.stderr.write(
+                            f"rendition {pk} on database {alias!r}: cache purge failed: {repr(error)[:300]}"
+                        )
             if pending:
                 ids = " ".join(map(str, pending))
                 raise CommandError(f"Retry with --retry-cache-purge {ids} --database={quote(alias)}")

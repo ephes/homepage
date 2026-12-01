@@ -83,8 +83,9 @@ files::
     uv run python manage.py regenerate_broken_renditions --retry-cache-purge 123 456 --database=default
 
 Use the explicit ``--database`` alias reported by repair. The retry reads the
-current rows on that alias and purges their cache keys. Group IDs by alias and
-retry each alias separately. Deleted rows are reported and skipped. The retry
+current rows on that alias in batches of up to 100 IDs and purges their cache
+keys in the order the IDs first appear. Group IDs by alias and retry each alias
+separately. Deleted rows are reported and skipped. The retry
 exits nonzero only for renewed purge failures and lists those IDs with the alias
 for the next attempt. Retry accepts no blog slugs or limit.
 

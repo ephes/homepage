@@ -349,8 +349,10 @@ Optional extension fields are allowed. Complete frames can nest up to 64
 levels of JSON objects and arrays, including the top-level object. Recovery
 refuses excessive nesting before replacing the report. Page frames count
 against ``--max-report-bytes``. Header and outcome frames get a fixed 64 KiB
-allowance. Recovery then atomically
-publishes the same JSON array.
+allowance. The serialized UTF-8 report has its own check against the same
+limit, including indentation, list framing and the trailing newline. If either
+check fails, recovery preserves any existing report. Recovery then atomically
+publishes the JSON array.
 Increase ``--max-posts``/``--max-report-bytes`` explicitly if the original run used
 larger budgets. The original journal remains untouched. Recovery prints the
 original scope/write/publish flags, status and exact continuation IDs. A missing

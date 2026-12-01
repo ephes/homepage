@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Check the serialized weeknote recovery report against the report budget
+  before staging it, including indentation and list framing.
+
 - Remove owned, unreferenced rendition replacements when Ctrl-C interrupts
   verification or attachment. Keep committed files and cache-purge receipts.
 

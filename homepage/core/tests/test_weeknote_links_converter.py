@@ -1994,6 +1994,34 @@ def test_complete_journal_recovery_keeps_json_shape_and_mode(complete_weeknote_j
     assert "status=complete" in stdout.getvalue()
 
 
+def test_recovery_budgets_the_serialized_report_before_staging(complete_weeknote_journal):
+    journal, target, _ = complete_weeknote_journal
+    header, frame, outcome = (json.loads(line) for line in journal.read_bytes().splitlines())
+    entry = frame["entry"]
+    entry["extension"] = [{"note": "Grüße"} for _ in range(20)]
+    header["through_pk"] = entry["through_pk"] = outcome["outcome"]["through_pk"] = 2
+    outcome["outcome"]["after_pk"] = 2
+    second = {**entry, "page_id": 2}
+    original = "".join(
+        json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n"
+        for record in (header, frame, {"entry": second}, outcome)
+    ).encode()
+    journal.write_bytes(original)
+    expected = (json.dumps([entry, second], indent=2, ensure_ascii=False) + "\n").encode()
+    assert len(original) < len(expected) - 1
+    pending = set(target.parent.glob("*.pending"))
+    options = dict(recover_receipt=str(journal), report=str(target), stdout=io.StringIO())
+
+    with pytest.raises(DjangoCommandError, match="Recovered report exceeds budget"):
+        call_command("convert_weeknote_links", max_report_bytes=len(expected) - 1, **options)
+    assert target.read_text() == "previous report"
+    assert journal.read_bytes() == original
+    assert set(target.parent.glob("*.pending")) == pending
+
+    call_command("convert_weeknote_links", max_report_bytes=len(expected), **options)
+    assert target.read_bytes() == expected
+
+
 @pytest.mark.parametrize(
     ("record", "field", "value"),
     [

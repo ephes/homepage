@@ -45,6 +45,13 @@ RECEIPT_FORMAT = "homepage-weeknote-receipt-v1"
 # Header/outcome frames are not part of the per-page receipt budget a run admits.
 RECEIPT_FRAME_ALLOWANCE = 64 * 1024
 RECEIPT_MAX_NESTING = 64
+REPORT_FRAMING_BYTES = len("[]\n")
+
+
+def _report_entry_bytes(entry: dict[str, Any]) -> int:
+    payload = json.dumps(entry, indent=2, ensure_ascii=False)
+    # Each entry gains two spaces per line and two bytes for its surrounding line breaks or separator.
+    return len(payload.encode("utf-8")) + 2 * (payload.count("\n") + 1) + 2
 
 
 def _check_receipt_nesting(value: Any, depth: int = 1) -> None:
@@ -75,7 +82,7 @@ class Command(BaseCommand):
             "--max-report-bytes",
             type=int,
             default=4 * 1024 * 1024,
-            help="Total admitted receipt bytes (default: 4 MiB).",
+            help="Maximum JSON report and admitted receipt bytes (default: 4 MiB).",
         )
         parser.add_argument("--slug", help="Convert only one weeknote post slug.")
         parser.add_argument("--write", action="store_true", help="Create Wagtail revisions with converted bodies.")
@@ -127,7 +134,7 @@ class Command(BaseCommand):
             through_pk = max(last_pk or 0, cursor)
         queryset = queryset.filter(pk__lte=through_pk)
         body_bytes = 0
-        report_bytes = 3  # JSON list framing and trailing newline.
+        report_bytes = REPORT_FRAMING_BYTES
         boundary = ""
         report: list[dict[str, Any]] = []
         warning_count = 0
@@ -166,8 +173,7 @@ class Command(BaseCommand):
                     "published": False,
                     "skipped": "has_unpublished_changes",
                 }
-                payload = json.dumps(reserved, indent=2, ensure_ascii=False)
-                entry_bytes = len(payload.encode("utf-8")) + 2 * (payload.count("\n") + 1) + 2
+                entry_bytes = _report_entry_bytes(reserved)
                 if report_bytes + entry_bytes > options["max_report_bytes"]:
                     boundary = "report budget"
                     break
@@ -324,6 +330,7 @@ class Command(BaseCommand):
         report = []
         consumed = 0
         entry_bytes = 0
+        report_bytes = REPORT_FRAMING_BYTES
         limit = max_bytes + RECEIPT_FRAME_ALLOWANCE
         header = None
         finished = False
@@ -365,8 +372,6 @@ class Command(BaseCommand):
                 elif finished:
                     raise ValueError("Unexpected frame after outcome")
                 elif "entry" in frame:
-                    # Compact entry frames are never larger than the indented
-                    # receipt bytes the run charged against --max-report-bytes.
                     entry_bytes += len(line)
                     if entry_bytes > max_bytes:
                         raise ValueError("Receipt exceeds budget")
@@ -403,6 +408,9 @@ class Command(BaseCommand):
                         for warning in warnings
                     ):
                         raise ValueError("Invalid receipt entry field: warnings")
+                    report_bytes += _report_entry_bytes(entry)
+                    if report_bytes > max_bytes:
+                        raise ValueError("Recovered report exceeds budget")
                     report.append(entry)
                     cursor = pk
                 else:
@@ -427,6 +435,8 @@ class Command(BaseCommand):
                 or _receipt_generation(path.stat(follow_symlinks=False)) != generation
             ):
                 raise ValueError("Receipt changed while reading")
+        if report_bytes > max_bytes:
+            raise ValueError("Recovered report exceeds budget")
         run = {"after_pk": cursor, "through_pk": through, "status": outcome["status"] if finished else "partial"}
         return report, run, header["scope"]
 

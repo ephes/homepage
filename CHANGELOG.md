@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Relock django-cast to the 0.2.70 release (develop `eebb9409`, tag `0.2.70`,
+  from `766c225f`). Gallery modal renditions and navigation after image
+  deletions, transcript and media sync robustness, and smaller fixes; no
+  migration. Rollback in `docs/deploy.rst` (2026-12-01 django-cast 0.2.70).
+
 - Batch rendition cache-purge retry lookups on the selected database alias
   while preserving input order and per-row results.
 

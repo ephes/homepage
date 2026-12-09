@@ -15,6 +15,9 @@
   security release, which the new django-cast requires; the project now
   requires Django 6.1.4 or later.
 
+- Update filelock (used by django-resume's theme cache) from 4.2.9 to 4.4.1;
+  the dependency audit reported advisories fixed in 4.3.0.
+
 - Relock django-cast to the 0.2.70 release (develop `eebb9409`, tag `0.2.70`,
   from `766c225f`). Gallery modal renditions and navigation after image
   deletions, transcript and media sync robustness, and smaller fixes; no

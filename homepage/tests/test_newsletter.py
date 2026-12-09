@@ -273,13 +273,3 @@ def test_sentry_events_lose_newsletter_tokens():
     assert scrubbed["breadcrumbs"]["values"][0]["message"] == "GET /blogs/newsletter/unsubscribe/[Filtered]/"
     assert "s3cr3t" not in repr(scrubbed) and "OtherKey" not in repr(scrubbed)
     assert scrubbed["level"] == 40
-
-
-def test_sentry_events_lose_raw_newsletter_keys():
-    key = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde"
-    event = {
-        "request": {"url": f"https://example.org/blogs/newsletter/unsubscribe/{key}/"},
-        "exception": {"values": [{"stacktrace": {"frames": [{"vars": {"callback_kwargs": {"key": key}}}]}}]},
-    }
-
-    assert key not in repr(scrub_newsletter_tokens(event, {}))

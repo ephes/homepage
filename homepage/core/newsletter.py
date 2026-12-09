@@ -20,10 +20,6 @@ from django.core.mail.backends.base import BaseEmailBackend
 # the cast URLs are mounted; group 2 is the subscriber's key.
 NEWSLETTER_TOKEN = re.compile(r"(/newsletter/(?:confirm|unsubscribe)/)([^/?#\s\"'<>]+)")
 FILTERED = "[Filtered]"
-# Raw keys found in an event are also removed where they appear without the URL.
-# Real keys have 43 characters; the lower bound keeps django-cast's "test" key
-# of test mails from replacing ordinary words.
-MIN_TOKEN_LENGTH = 16
 # The analytics script of the site templates (cast/bootstrap4/base.html, cast/bootstrap5/base.html).
 ANALYTICS_SCRIPT = re.compile(rb"[ \t]*<script\b[^>]*\bsrc=\"https://plausible\.io/[^\"]*\"[^>]*>\s*</script>\n?")
 
@@ -101,41 +97,23 @@ def newsletter_link_privacy(get_response):
     return middleware
 
 
-def _collect_tokens(value: Any, tokens: set[str]) -> None:
+def _scrub(value: Any) -> Any:
     if isinstance(value, str):
-        tokens.update(match.group(2) for match in NEWSLETTER_TOKEN.finditer(value))
-    elif isinstance(value, dict):
-        for key, item in value.items():
-            _collect_tokens(key, tokens)
-            _collect_tokens(item, tokens)
-    elif isinstance(value, (list, tuple)):
-        for item in value:
-            _collect_tokens(item, tokens)
-
-
-def _scrub(value: Any, tokens: list[str]) -> Any:
-    if isinstance(value, str):
-        value = NEWSLETTER_TOKEN.sub(rf"\g<1>{FILTERED}", value)
-        for token in tokens:
-            value = value.replace(token, FILTERED)
-        return value
+        return NEWSLETTER_TOKEN.sub(rf"\g<1>{FILTERED}", value)
     if isinstance(value, dict):
-        return {_scrub(key, tokens): _scrub(item, tokens) for key, item in value.items()}
+        return {_scrub(key): _scrub(item) for key, item in value.items()}
     if isinstance(value, list):
-        return [_scrub(item, tokens) for item in value]
+        return [_scrub(item) for item in value]
     if isinstance(value, tuple):
-        return tuple(_scrub(item, tokens) for item in value)
+        return tuple(_scrub(item) for item in value)
     return value
 
 
 def scrub_newsletter_tokens(event: dict[str, Any], hint: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Sentry ``before_send`` / ``before_send_transaction``: drop newsletter keys.
+    """Sentry ``before_send`` / ``before_send_transaction``: filter keys from newsletter URLs.
 
-    Replaces the key in every confirmation or unsubscribe URL of the event and
-    every other occurrence of such a key, for example a view's ``token`` argument
-    in the stack locals.
+    Production sends no stack locals to Sentry, so the key only reaches an event
+    as part of a confirmation or unsubscribe URL (request URL, breadcrumbs,
+    messages).
     """
-    found: set[str] = set()
-    _collect_tokens(event, found)
-    tokens = sorted((token for token in found if len(token) >= MIN_TOKEN_LENGTH), key=len, reverse=True)
-    return _scrub(event, tokens)
+    return _scrub(event)

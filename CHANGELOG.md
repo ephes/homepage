@@ -8,8 +8,8 @@
   newsletter pages use the Bootstrap 5 site layout. Confirmation and
   unsubscribe URLs carry the subscriber's secret key: a middleware removes the
   analytics script from every response on them (error pages included) and
-  sends only the origin as referrer, and Sentry events have the key replaced
-  by `[Filtered]`. Newsletter mail leaves only with a sender of its own set in
+  sends only the origin as referrer. Sentry events have the key replaced by
+  `[Filtered]` and no longer carry stack locals. Newsletter mail leaves only with a sender of its own set in
   the Newsletter settings, never from `DEFAULT_FROM_EMAIL`. Confirmation mails
   and mailings run on the existing `cast_transcripts` database worker.
   Activation steps (relay sender, privacy policy, test mail with DKIM and

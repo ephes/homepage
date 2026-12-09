@@ -46,10 +46,9 @@ What the homepage adds
   runs as ``before_send`` and ``before_send_transaction``
   (``config/settings/production.py``). It replaces the key in every
   ``/newsletter/confirm/<key>/`` and ``/newsletter/unsubscribe/<key>/`` with
-  ``[Filtered]`` and removes each such key wherever else it occurs in the
-  event (for example the view arguments in the stack locals). Sentry's own
-  scrubber runs recursively, so denylisted names such as ``token`` are also
-  filtered in nested values.
+  ``[Filtered]``. Production sends no stack locals to Sentry
+  (``include_local_variables=False``): they would hold keys and subscriber
+  addresses, for example as SQL parameters.
 * **Only a sender of its own.** ``CAST_NEWSLETTER_MAILER`` points to
   ``homepage.core.newsletter.ConfiguredSenderEmailBackend``. It hands
   newsletter mail (confirmations, test mails, mailings) to the normal email
@@ -93,9 +92,11 @@ Do these steps in this order, separately for staging and production:
    remove them. Unconfirmed signups expire after seven days and are deleted on
    the next signup for the same blog or by ``manage.py newsletter_cleanup``.
    While a mailing runs there is one row per recipient with its sending
-   state. When everything is sent the rows are deleted and only the counts
-   remain; if some mails failed, the rows of the failed and unsent recipients
-   stay until *Send remaining mails* has delivered them. Mails contain no images
+   state and a link to the subscriber, also for recipients who already got
+   the mail. The rows are deleted when the mailing is complete and only the
+   counts remain; if some mails failed, all rows of that mailing stay until
+   *Send remaining mails* has completed it. Unsubscribing during that time
+   removes the subscriber and the link to it. Mails contain no images
    and no tracking links.
 3. **Newsletter settings** (Wagtail admin, *Settings → Newsletter settings*):
    set *Sender*, optionally *Reply-To*, *Language*, *Privacy policy URL* and

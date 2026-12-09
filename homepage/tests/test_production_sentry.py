@@ -40,7 +40,7 @@ print(json.dumps({
     "max_request_body_size": options["max_request_body_size"],
     "before_send": getattr(options["before_send"], "__qualname__", None),
     "before_send_transaction": getattr(options["before_send_transaction"], "__qualname__", None),
-    "recursive_scrubber": getattr(options["event_scrubber"], "recursive", None),
+    "include_local_variables": options["include_local_variables"],
 }))
 """
 
@@ -74,4 +74,4 @@ def test_production_sentry_scrubs_newsletter_tokens(tmp_path):
 
     assert options["before_send"] == "scrub_newsletter_tokens"
     assert options["before_send_transaction"] == "scrub_newsletter_tokens"
-    assert options["recursive_scrubber"] is True
+    assert options["include_local_variables"] is False

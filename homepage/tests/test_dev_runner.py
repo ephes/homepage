@@ -315,8 +315,9 @@ def test_cleanup_stops_owned_tree_and_preserves_identically_named_unrelated_tree
             dev_runner.cleanup(state)
         else:
             runner.send_signal(stop_signal)
-        returncode = runner.wait(timeout=SYNTHETIC_STOP_TIMEOUT)
-        assert not state.exists(), f"Runner exited with {returncode}: {runner_stderr.read_text()}"
+        # cleanup() may reap the runner itself, so its exit status is not reliable here; stderr is.
+        runner.wait(timeout=SYNTHETIC_STOP_TIMEOUT)
+        assert not state.exists(), f"Runner left its record; stderr: {runner_stderr.read_text()}"
         owned = psutil.Process(int(owned_pid.read_text())) if psutil.pid_exists(int(owned_pid.read_text())) else None
         deadline = time.monotonic() + SYNTHETIC_STOP_TIMEOUT
         while owned is not None and owned.is_running() and owned.status() != psutil.STATUS_ZOMBIE:

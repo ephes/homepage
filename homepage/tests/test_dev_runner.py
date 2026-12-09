@@ -275,18 +275,24 @@ def test_cleanup_stops_owned_tree_and_preserves_identically_named_unrelated_tree
     owned_pid = tmp_path / "owned.pid"
     unrelated_stderr = tmp_path / "unrelated.stderr"
     runner_stderr = tmp_path / "runner.stderr"
-    with unrelated_stderr.open("wb") as stderr:
-        unrelated = subprocess.Popen(
-            [str(uvx), "honcho", "start"],
-            env={**env, "TREE_PID": str(unrelated_pid)},
-            stderr=stderr,
-            start_new_session=True,
-        )
-    with runner_stderr.open("wb") as stderr:
-        runner = subprocess.Popen(
-            [sys.executable, str(script)], cwd=tmp_path, env={**env, "TREE_PID": str(owned_pid)}, stderr=stderr
-        )
+    unrelated = runner = None
+
+    def exited(process):
+        # The unrelated leader is observed, never reaped, so its PGID stays reserved until teardown.
+        return process.poll() if process is runner else dev_runner.observe_exit(process)
+
     try:
+        with unrelated_stderr.open("wb") as stderr:
+            unrelated = subprocess.Popen(
+                [str(uvx), "honcho", "start"],
+                env={**env, "TREE_PID": str(unrelated_pid)},
+                stderr=stderr,
+                start_new_session=True,
+            )
+        with runner_stderr.open("wb") as stderr:
+            runner = subprocess.Popen(
+                [sys.executable, str(script)], cwd=tmp_path, env={**env, "TREE_PID": str(owned_pid)}, stderr=stderr
+            )
         # Interpreter start-up is slow under a loaded full suite: allow a generous start, but fail
         # at once, with the child's stderr, when a synthetic tree exits before it has started.
         deadline = time.monotonic() + SYNTHETIC_START_TIMEOUT
@@ -295,8 +301,8 @@ def test_cleanup_stops_owned_tree_and_preserves_identically_named_unrelated_tree
                 ("runner", runner, runner_stderr),
                 ("unrelated tree", unrelated, unrelated_stderr),
             ):
-                code = process.poll()
-                assert code is None, f"Synthetic {name} exited with {code} before starting: {stderr_path.read_text()}"
+                status = exited(process)
+                assert status is None, f"Synthetic {name} exited ({status}) before starting: {stderr_path.read_text()}"
             assert time.monotonic() < deadline, (
                 f"Synthetic trees did not start within {SYNTHETIC_START_TIMEOUT}s: "
                 f"runner stderr: {runner_stderr.read_text()!r}, unrelated stderr: {unrelated_stderr.read_text()!r}"
@@ -309,22 +315,26 @@ def test_cleanup_stops_owned_tree_and_preserves_identically_named_unrelated_tree
             dev_runner.cleanup(state)
         else:
             runner.send_signal(stop_signal)
-        runner.wait(timeout=SYNTHETIC_STOP_TIMEOUT)
-        assert not state.exists()
+        returncode = runner.wait(timeout=SYNTHETIC_STOP_TIMEOUT)
+        assert not state.exists(), f"Runner exited with {returncode}: {runner_stderr.read_text()}"
         owned = psutil.Process(int(owned_pid.read_text())) if psutil.pid_exists(int(owned_pid.read_text())) else None
         deadline = time.monotonic() + SYNTHETIC_STOP_TIMEOUT
         while owned is not None and owned.is_running() and owned.status() != psutil.STATUS_ZOMBIE:
             assert time.monotonic() < deadline, "Owned descendant survived cleanup"
             time.sleep(0.02)
-        assert unrelated.poll() is None
+        assert dev_runner.observe_exit(unrelated) is None
         assert psutil.Process(int(unrelated_pid.read_text())).is_running()
     finally:
-        if runner.poll() is None:
-            runner.terminate()
-            runner.wait(timeout=5)
-        with contextlib.suppress(ProcessLookupError):
-            os.killpg(unrelated.pid, signal.SIGTERM)
-        unrelated.wait(timeout=5)
+        try:
+            if runner is not None and runner.poll() is None:
+                runner.terminate()
+                runner.wait(timeout=5)
+        finally:
+            if unrelated is not None:
+                # Darwin answers EPERM when only the unreaped leader is left in the group.
+                with contextlib.suppress(ProcessLookupError, PermissionError):
+                    os.killpg(unrelated.pid, signal.SIGTERM)
+                unrelated.wait(timeout=5)
 
 
 def test_repeated_interrupt_during_shutdown_cannot_skip_escalation(state, fake_run, monkeypatch):

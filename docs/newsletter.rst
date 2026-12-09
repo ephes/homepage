@@ -25,33 +25,41 @@ What the homepage adds
 * **No form on restricted blogs.** A blog with view restrictions has no
   signup page (django-cast answers 404), so its overview shows no form either.
 * **Site layout for the newsletter pages.**
-  ``homepage/templates/cast/bootstrap5/newsletter/base.html`` and
-  ``homepage/templates/cast/bootstrap4/newsletter/base.html`` render the
-  signup, confirmation and unsubscribe pages in the site layout of the
-  reader's theme (Vue and React use django-cast's standalone page). The
-  confirmation and unsubscribe URLs contain the subscriber's secret key, so
-  these pages
+  ``homepage/templates/cast/bootstrap5/newsletter/base.html`` renders the
+  signup, confirmation and unsubscribe pages in the Bootstrap 5 site layout;
+  Bootstrap 4 uses django-cast's shell with the homepage's Bootstrap 4 base,
+  Vue and React django-cast's standalone page.
+* **Newsletter links stay private.** Confirmation and unsubscribe URLs contain
+  the subscriber's secret key. The middleware
+  ``homepage.core.newsletter.newsletter_link_privacy`` handles every response
+  on these paths, in every theme and also error pages such as a failed CSRF
+  check:
 
-  - leave out the analytics script (block ``analytics`` in both theme
-    ``base.html`` overrides), and
-  - set ``<meta name="referrer" content="strict-origin">``: a link from these
-    pages back to the blog sends only the origin, so the blog's analytics
-    script never sees the key as referrer. ``strict-origin`` keeps the
-    ``Origin`` header that Django's CSRF check needs for the buttons.
+  - it removes the analytics script, which would report the URL;
+  - it sets ``Referrer-Policy: strict-origin`` (django-cast sets
+    ``same-origin``), so requests and links from these pages send only the
+    origin and the blog's analytics never sees the key as referrer.
+    ``strict-origin`` keeps the ``Origin`` header that Django's CSRF check
+    needs for the buttons.
 
 * **Sentry** gets no keys: ``homepage.core.newsletter.scrub_newsletter_tokens``
   runs as ``before_send`` and ``before_send_transaction``
-  (``config/settings/production.py``) and replaces the key in every
+  (``config/settings/production.py``). It replaces the key in every
   ``/newsletter/confirm/<key>/`` and ``/newsletter/unsubscribe/<key>/`` with
-  ``[Filtered]``.
-* **Only a configured sender.** ``CAST_NEWSLETTER_MAILER`` points to
+  ``[Filtered]`` and removes each such key wherever else it occurs in the
+  event (for example the view arguments in the stack locals). Sentry's own
+  scrubber runs recursively, so denylisted names such as ``token`` are also
+  filtered in nested values.
+* **Only a sender of its own.** ``CAST_NEWSLETTER_MAILER`` points to
   ``homepage.core.newsletter.ConfiguredSenderEmailBackend``. It hands
   newsletter mail (confirmations, test mails, mailings) to the normal email
   backend only when the ``From`` address is a *Sender* set in a site's
-  Newsletter settings. With a blank *Sender* django-cast would fall back to
-  ``DEFAULT_FROM_EMAIL``; this backend refuses such mail instead, and
-  django-cast records it as failed (``NewsletterSenderNotConfigured``). The
-  signup form still answers normally, so a visitor cannot tell.
+  Newsletter settings and is not ``DEFAULT_FROM_EMAIL``. With a blank *Sender*
+  django-cast falls back to ``DEFAULT_FROM_EMAIL`` (the admin's field help
+  still says so); that mail is refused, and django-cast records it as failed
+  (``NewsletterSenderNotConfigured``; a test mail shows that name on the
+  post's *Newsletter* page). The signup form still answers normally, so a
+  visitor cannot tell.
 * **Styles** for the form in ``homepage/static/css/site-overrides.css``.
 * **Background sending.** ``CAST_NEWSLETTER_TASK_BACKEND = "cast_transcripts"``
   (``config/settings/base.py``) sends confirmation mails and mailings through
@@ -68,7 +76,10 @@ Do these steps in this order, separately for staging and production:
 1. **Sender.** Choose the sender address and add it to the mailgun-relay
    token policy of the site (``allowed_from_addresses`` in ops-control), then
    deploy mailgun-relay. Use a domain the relay signs with DKIM
-   (``wersdoerfer.de``). Without this step the relay rejects the mails with 403.
+   (``wersdoerfer.de``) and an address of its own, not ``DEFAULT_FROM_EMAIL``
+   (``jochen-homepage@wersdoerfer.de`` in production), which the homepage
+   refuses as newsletter sender. Without the relay entry the relay rejects the
+   mails with 403.
 2. **Privacy policy.** The site has no privacy policy page of its own yet
    (``/datenschutz/`` only exists on the portfolio host). Publish one with a
    paragraph about the newsletter and, where required, an imprint. What
@@ -77,11 +88,14 @@ Do these steps in this order, separately for staging and production:
    signup, of the last confirmation mail and of the confirmation (the record of
    the double opt-in). No IP address is stored; the signup limit keeps a hash
    of the client address in the cache for one hour. Unsubscribing deletes the
-   row at once. Unconfirmed signups expire after seven days and are deleted on
+   row at once, except for blocked addresses (for example after a bounce):
+   they are kept so they are not mailed again, and unsubscribe links do not
+   remove them. Unconfirmed signups expire after seven days and are deleted on
    the next signup for the same blog or by ``manage.py newsletter_cleanup``.
-   Blocked addresses (for example after a bounce) are kept so they are not
-   mailed again. While a mailing runs there is one row per recipient with its
-   sending state; only the counts remain afterwards. Mails contain no images
+   While a mailing runs there is one row per recipient with its sending
+   state. When everything is sent the rows are deleted and only the counts
+   remain; if some mails failed, the rows of the failed and unsent recipients
+   stay until *Send remaining mails* has delivered them. Mails contain no images
    and no tracking links.
 3. **Newsletter settings** (Wagtail admin, *Settings → Newsletter settings*):
    set *Sender*, optionally *Reply-To*, *Language*, *Privacy policy URL* and
@@ -108,8 +122,8 @@ Do these steps in this order, separately for staging and production:
    the Wagtail admin (deleting it is the same as unsubscribing).
 
 Until all four steps are done, the newsletter stays disabled; do not send real
-mail with an unapproved sender. A blank sender sends nothing (see "Only a
-configured sender" above).
+mail with an unapproved sender. A blank sender or ``DEFAULT_FROM_EMAIL`` sends
+nothing (see "Only a sender of its own" above).
 
 Disabling
 ---------
@@ -125,7 +139,8 @@ Tests
 blog overview with the right signup URL for two synthetic blogs, no form on a
 restricted blog, the heading language, HTMX paging, signup, confirmation and
 unsubscription with the ``cast_transcripts`` worker run in batch mode and
-Django's test outbox, no mail with a blank sender, no analytics and an
-origin-only referrer on the Bootstrap 4 and 5 newsletter pages, and the Sentry
-scrubbing. ``homepage/tests/test_production_sentry.py`` checks that production
-installs the scrubber.
+Django's test outbox, no mail with a blank sender or ``DEFAULT_FROM_EMAIL``,
+no analytics and an origin-only referrer on the Bootstrap 4 and 5 newsletter
+pages and on a CSRF error page at a newsletter link, and the Sentry scrubbing.
+``homepage/tests/test_production_sentry.py`` checks that production installs
+the scrubbers.

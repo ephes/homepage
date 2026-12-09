@@ -16,6 +16,7 @@ from django.conf import settings
 from django.core import mail
 from django.core.cache import cache
 from django.core.management import call_command
+from django.test import Client
 from django.urls import reverse
 from wagtail.models import Locale, Page, PageViewRestriction, Site
 
@@ -24,7 +25,6 @@ from homepage.core.newsletter import scrub_newsletter_tokens
 READER = "reader@example.org"
 SENDER = "Synthetic Blog <newsletter@example.org>"
 ANALYTICS = "plausible.io/js/script.js"
-REFERRER_ORIGIN_ONLY = '<meta name="referrer" content="strict-origin">'
 
 
 class _Forms(HTMLParser):
@@ -182,7 +182,7 @@ def test_signup_confirm_and_unsubscribe_through_the_worker(
     assert "Jochens Blog" in page  # rendered in the site layout
     assert 'class="cast-reading cast-newsletter"' in page
     assert ANALYTICS not in page  # the secret link must not reach analytics
-    assert REFERRER_ORIGIN_ONLY in page  # nor the next page through the referrer
+    assert confirm_page["Referrer-Policy"] == "strict-origin"  # nor the next page as referrer
 
     assert client.post(confirm_url).status_code == 200
     subscriber.refresh_from_db()
@@ -224,13 +224,31 @@ def test_bootstrap4_newsletter_pages_load_no_analytics(client, blogs):
         assert response.status_code == 200
         content = response.content.decode()
         assert 'class="cast-newsletter"' in content
+        assert "Jochens Blog" in content  # site layout
         assert ANALYTICS not in content
-        assert REFERRER_ORIGIN_ONLY in content
+        assert response["Referrer-Policy"] == "strict-origin"
 
 
-def test_blank_sender_sends_no_mail(client, blogs, run_worker, django_capture_on_commit_callbacks):
+def test_csrf_error_page_on_a_newsletter_link_loads_no_analytics(blogs):
     site, first, _second = blogs
-    enable_newsletter(site, from_email="")
+    enable_newsletter(site)
+    subscriber = NewsletterSubscriber.objects.create(blog=first, email=READER)
+    client = Client(enforce_csrf_checks=True)
+
+    rejected = client.post(reverse("cast:newsletter-confirm", kwargs={"token": subscriber.token}))
+    other = client.post(reverse("cast:newsletter-subscribe", kwargs={"slug": first.slug}), {"email": READER})
+
+    assert rejected.status_code == other.status_code == 403
+    assert ANALYTICS in other.content.decode()  # the error page normally has it
+    assert ANALYTICS not in rejected.content.decode()
+    assert rejected["Referrer-Policy"] == "strict-origin"
+    assert int(rejected["Content-Length"]) == len(rejected.content)
+
+
+@pytest.mark.parametrize("sender", ["", settings.DEFAULT_FROM_EMAIL])
+def test_no_mail_without_a_sender_of_its_own(client, blogs, run_worker, django_capture_on_commit_callbacks, sender):
+    site, first, _second = blogs
+    enable_newsletter(site, from_email=sender)
 
     with django_capture_on_commit_callbacks(execute=True):
         signup = client.post(reverse("cast:newsletter-subscribe", kwargs={"slug": first.slug}), {"email": READER})
@@ -255,3 +273,13 @@ def test_sentry_events_lose_newsletter_tokens():
     assert scrubbed["breadcrumbs"]["values"][0]["message"] == "GET /blogs/newsletter/unsubscribe/[Filtered]/"
     assert "s3cr3t" not in repr(scrubbed) and "OtherKey" not in repr(scrubbed)
     assert scrubbed["level"] == 40
+
+
+def test_sentry_events_lose_raw_newsletter_keys():
+    key = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde"
+    event = {
+        "request": {"url": f"https://example.org/blogs/newsletter/unsubscribe/{key}/"},
+        "exception": {"values": [{"stacktrace": {"frames": [{"vars": {"callback_kwargs": {"key": key}}}]}}]},
+    }
+
+    assert key not in repr(scrub_newsletter_tokens(event, {}))

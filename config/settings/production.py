@@ -13,6 +13,7 @@ from tempfile import SpooledTemporaryFile
 
 import sentry_sdk
 from sentry_sdk.integrations.django import DjangoIntegration
+from sentry_sdk.scrubber import EventScrubber
 
 from homepage.core.newsletter import scrub_newsletter_tokens
 
@@ -185,7 +186,10 @@ sentry_sdk.init(
     # Sentry. Error reports keep stack traces and the request URL only.
     send_default_pii=False,
     max_request_body_size="never",
-    # Newsletter confirmation and unsubscribe URLs carry the subscriber's key.
+    # Newsletter confirmation and unsubscribe URLs carry the subscriber's key:
+    # filter it from URLs and wherever else it occurs, and filter denylisted
+    # keys such as "token" also in nested values (the view's kwargs).
+    event_scrubber=EventScrubber(recursive=True),
     before_send=scrub_newsletter_tokens,
     before_send_transaction=scrub_newsletter_tokens,
     # By default the SDK will try to use the SENTRY_RELEASE

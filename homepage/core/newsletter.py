@@ -1,9 +1,10 @@
 """Site rules around django-cast's newsletter (docs/newsletter.rst).
 
-* Newsletter mail only leaves with a sender that an editor set explicitly in the
-  Newsletter settings. A blank sender would fall back to ``DEFAULT_FROM_EMAIL``;
-  :class:`ConfiguredSenderEmailBackend` refuses such mail instead.
+* Newsletter mail only leaves with a sender of its own that an editor set in the
+  Newsletter settings. A blank sender falls back to ``DEFAULT_FROM_EMAIL``;
+  :class:`ConfiguredSenderEmailBackend` refuses mail from that address.
 * Confirmation and unsubscribe URLs carry the subscriber's secret key.
+  :func:`newsletter_link_privacy` keeps it from analytics and referrers,
   :func:`scrub_newsletter_tokens` removes it from Sentry events.
 """
 
@@ -11,15 +12,24 @@ import re
 from email.utils import parseaddr
 from typing import Any
 
+from django.conf import settings
 from django.core import mail
 from django.core.mail.backends.base import BaseEmailBackend
 
-NEWSLETTER_TOKEN = re.compile(r"(/newsletter/(?:confirm|unsubscribe)/)[^/?#\s\"'<>]+")
+# Matches the URL path of django-cast's confirmation and unsubscribe pages, wherever
+# the cast URLs are mounted; group 2 is the subscriber's key.
+NEWSLETTER_TOKEN = re.compile(r"(/newsletter/(?:confirm|unsubscribe)/)([^/?#\s\"'<>]+)")
 FILTERED = "[Filtered]"
+# Raw keys found in an event are also removed where they appear without the URL.
+# Real keys have 43 characters; the lower bound keeps django-cast's "test" key
+# of test mails from replacing ordinary words.
+MIN_TOKEN_LENGTH = 16
+# The analytics script of the site templates (cast/bootstrap4/base.html, cast/bootstrap5/base.html).
+ANALYTICS_SCRIPT = re.compile(rb"[ \t]*<script\b[^>]*\bsrc=\"https://plausible\.io/[^\"]*\"[^>]*>\s*</script>\n?")
 
 
 class NewsletterSenderNotConfigured(Exception):
-    """The sender of a newsletter mail is not one an editor configured."""
+    """The sender of a newsletter mail is not one an editor configured for it."""
 
 
 def _address(value: str) -> str:
@@ -27,10 +37,16 @@ def _address(value: str) -> str:
 
 
 def configured_sender_addresses() -> set[str]:
+    """Sender addresses set in a Newsletter settings record, without ``DEFAULT_FROM_EMAIL``.
+
+    A blank sender falls back to ``DEFAULT_FROM_EMAIL``, so that address can never
+    prove that an editor chose the sender of a site; it is excluded even when
+    entered explicitly.
+    """
     from cast.models import NewsletterSettings
 
     senders = NewsletterSettings.objects.exclude(from_email="").values_list("from_email", flat=True)
-    return {address for address in map(_address, senders) if address}
+    return {address for address in map(_address, senders) if address} - {_address(settings.DEFAULT_FROM_EMAIL)}
 
 
 class ConfiguredSenderEmailBackend(BaseEmailBackend):
@@ -57,22 +73,69 @@ class ConfiguredSenderEmailBackend(BaseEmailBackend):
         allowed = configured_sender_addresses()
         for message in email_messages:
             if _address(message.from_email) not in allowed:
-                raise NewsletterSenderNotConfigured("Set a sender in the Newsletter settings before sending.")
+                raise NewsletterSenderNotConfigured("Set a sender of its own in the Newsletter settings.")
         return self.connection.send_messages(email_messages)
 
 
-def _scrub(value: Any) -> Any:
+def newsletter_link_privacy(get_response):
+    """Keep the key in confirmation and unsubscribe URLs away from third parties.
+
+    For every response on those paths, including error pages such as a failed
+    CSRF check: remove the analytics script, which reports the page URL, and send
+    only the origin as referrer (django-cast sets "same-origin", which would hand
+    the full URL to the next page and its analytics). "strict-origin" keeps the
+    ``Origin`` header that Django's CSRF check reads.
+    """
+
+    def middleware(request):
+        response = get_response(request)
+        if NEWSLETTER_TOKEN.search(request.path_info):
+            response["Referrer-Policy"] = "strict-origin"
+            content_type = response.get("Content-Type", "")
+            if not getattr(response, "streaming", False) and content_type.startswith("text/html"):
+                response.content = ANALYTICS_SCRIPT.sub(b"", response.content)
+                if response.has_header("Content-Length"):
+                    response["Content-Length"] = str(len(response.content))
+        return response
+
+    return middleware
+
+
+def _collect_tokens(value: Any, tokens: set[str]) -> None:
     if isinstance(value, str):
-        return NEWSLETTER_TOKEN.sub(rf"\g<1>{FILTERED}", value)
+        tokens.update(match.group(2) for match in NEWSLETTER_TOKEN.finditer(value))
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            _collect_tokens(key, tokens)
+            _collect_tokens(item, tokens)
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            _collect_tokens(item, tokens)
+
+
+def _scrub(value: Any, tokens: list[str]) -> Any:
+    if isinstance(value, str):
+        value = NEWSLETTER_TOKEN.sub(rf"\g<1>{FILTERED}", value)
+        for token in tokens:
+            value = value.replace(token, FILTERED)
+        return value
     if isinstance(value, dict):
-        return {key: _scrub(item) for key, item in value.items()}
+        return {_scrub(key, tokens): _scrub(item, tokens) for key, item in value.items()}
     if isinstance(value, list):
-        return [_scrub(item) for item in value]
+        return [_scrub(item, tokens) for item in value]
     if isinstance(value, tuple):
-        return tuple(_scrub(item) for item in value)
+        return tuple(_scrub(item, tokens) for item in value)
     return value
 
 
 def scrub_newsletter_tokens(event: dict[str, Any], hint: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Sentry ``before_send`` / ``before_send_transaction``: drop newsletter keys from every string."""
-    return _scrub(event)
+    """Sentry ``before_send`` / ``before_send_transaction``: drop newsletter keys.
+
+    Replaces the key in every confirmation or unsubscribe URL of the event and
+    every other occurrence of such a key, for example a view's ``token`` argument
+    in the stack locals.
+    """
+    found: set[str] = set()
+    _collect_tokens(event, found)
+    tokens = sorted((token for token in found if len(token) >= MIN_TOKEN_LENGTH), key=len, reverse=True)
+    return _scrub(event, tokens)

@@ -1,18 +1,15 @@
 {% extends "cast/bootstrap5/base.html" %}
 {% comment %}
   Shell of django-cast's newsletter pages (signup, confirmation, unsubscribe) in the
-  site layout. Confirmation and unsubscribe URLs carry the subscriber's secret key:
-  these pages load no analytics script, and links and requests from them send only
-  the origin as referrer (django-cast's own "same-origin" policy would hand the full
-  URL to the next page and its analytics). "strict-origin" keeps the Origin header
-  that Django's CSRF check reads. See docs/newsletter.rst.
+  site layout. Their URLs carry the subscriber's secret key: the middleware
+  homepage.core.newsletter.newsletter_link_privacy removes the analytics script and
+  sets an origin-only referrer policy. See docs/newsletter.rst.
 {% endcomment %}
 
 {% block title %}{% block newsletter_title %}{% endblock newsletter_title %}{% endblock title %}
 
 {% block additionalheaders %}
   <meta name="robots" content="noindex">
-  <meta name="referrer" content="strict-origin">
 {% endblock additionalheaders %}
 
 {% block content %}
@@ -20,5 +17,3 @@
     {% block newsletter_content %}{% endblock newsletter_content %}
   </div>
 {% endblock content %}
-
-{% block analytics %}{% endblock analytics %}

@@ -4,16 +4,16 @@
 
 - Offer django-cast's email newsletter on the blog overview. A signup section
   below the post list appears only while the newsletter is enabled in the
-  Wagtail site settings (off by default). Signup, confirmation and unsubscribe
-  pages use the site layout of the Bootstrap 4 and 5 themes without the
-  analytics script and send only the origin as referrer, because their URLs
-  carry the subscriber's secret key; Sentry events have that key replaced by
-  `[Filtered]`. Restricted blogs show no form. Newsletter mail leaves only with
-  a sender set in the Newsletter settings, never with the `DEFAULT_FROM_EMAIL`
-  fallback. Confirmation mails and mailings run on the existing
-  `cast_transcripts` database worker. Activation steps (relay sender, privacy
-  policy, test mail with DKIM and unsubscribe header checks) in
-  `docs/newsletter.rst`.
+  Wagtail site settings (off by default); restricted blogs show no form. The
+  newsletter pages use the Bootstrap 5 site layout. Confirmation and
+  unsubscribe URLs carry the subscriber's secret key: a middleware removes the
+  analytics script from every response on them (error pages included) and
+  sends only the origin as referrer, and Sentry events have the key replaced
+  by `[Filtered]`. Newsletter mail leaves only with a sender of its own set in
+  the Newsletter settings, never from `DEFAULT_FROM_EMAIL`. Confirmation mails
+  and mailings run on the existing `cast_transcripts` database worker.
+  Activation steps (relay sender, privacy policy, test mail with DKIM and
+  unsubscribe header checks) in `docs/newsletter.rst`.
 
 - Relock django-cast to develop `0ef9514f` (0.2.71 development: newsletter,
   migration `cast.0095_newsletter`) and Django from 6.1.2 to the 6.1.4

@@ -114,8 +114,8 @@ TASKS = {
 # web request. The newsletter itself stays off until it is enabled in the
 # Wagtail site settings (docs/newsletter.rst).
 CAST_NEWSLETTER_TASK_BACKEND = "cast_transcripts"
-# Newsletter mail leaves only with a sender set in the Newsletter settings,
-# never with the DEFAULT_FROM_EMAIL fallback of a blank sender.
+# Newsletter mail leaves only with a sender of its own set in the Newsletter
+# settings, never from DEFAULT_FROM_EMAIL (the fallback of a blank sender).
 CAST_NEWSLETTER_MAILER = "homepage.core.newsletter.ConfiguredSenderEmailBackend"
 
 # MIDDLEWARE CONFIGURATION
@@ -128,6 +128,10 @@ MIDDLEWARE = [
     "homepage.portfolio.hosts.PortfolioHostMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
+    # No analytics and an origin-only referrer on newsletter links (docs/newsletter.rst).
+    # Below CommonMiddleware, so a changed body gets its Content-Length there;
+    # above CsrfViewMiddleware, so its error pages are covered too.
+    "homepage.core.newsletter.newsletter_link_privacy",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",

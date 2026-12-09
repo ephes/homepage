@@ -71,8 +71,5 @@
 
 {% block javascript %}
   {{ block.super }}
-  {# Pages whose URL carries a secret (newsletter links) override this block with nothing. #}
-  {% block analytics %}
-    <script async data-domain="wersdoerfer.de" src="https://plausible.io/js/script.js"></script>
-  {% endblock analytics %}
+  <script async data-domain="wersdoerfer.de" src="https://plausible.io/js/script.js"></script>
 {% endblock javascript %}

@@ -277,9 +277,16 @@ def test_sentry_events_lose_newsletter_tokens():
 
 def test_sentry_events_lose_repeated_newsletter_keys():
     key = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde"
-    event = {"request": {"url": f"https://example.org/blogs/newsletter/confirm/{key}/", "query_string": f"k={key}"}}
+    encoded = "".join(f"%{ord(char):02X}" for char in key)
+    event = {
+        "request": {"url": f"https://example.org/blogs/newsletter/confirm/{key}/", "query_string": f"k={encoded}"},
+        "breadcrumbs": {"values": [{"message": f"saw {key}"}]},
+    }
 
-    assert key not in repr(scrub_newsletter_tokens(event, {}))
+    scrubbed = scrub_newsletter_tokens(event, {})
+
+    assert key not in repr(scrubbed)
+    assert "query_string" not in scrubbed["request"]
 
 
 def test_sentry_drops_newsletter_transactions():

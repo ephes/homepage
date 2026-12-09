@@ -128,9 +128,14 @@ def scrub_newsletter_tokens(event: dict[str, Any], hint: dict[str, Any] | None =
     """Sentry ``before_send``: filter newsletter keys from error events.
 
     Replaces the key in every confirmation or unsubscribe URL and every other
-    copy of such a key in the event (for example in the query string).
+    copy of such a key in the event, and drops the query string of events on
+    those pages.
     Production sends no stack locals to Sentry.
     """
+    request = event.get("request")
+    if isinstance(request, dict) and NEWSLETTER_TOKEN.search(str(request.get("url") or "")):
+        # The pages take no query parameters; a copy of the key there may be encoded.
+        request.pop("query_string", None)
     found: set[str] = set()
     _collect_tokens(event, found)
     # Real keys have 43 characters; the bound keeps django-cast's "test" key of

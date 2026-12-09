@@ -95,6 +95,40 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-09 Newsletter integration (django-cast 0ef9514f, Django 6.1.4)
+--------------------------------------------------------------------
+
+``uv.lock`` moves django-cast ``develop`` from ``eebb9409`` to ``0ef9514f``
+(0.2.71 development: email newsletter, migration ``cast.0095_newsletter``),
+Django from 6.1.2 to 6.1.4 (the new django-cast requires it) and filelock from
+4.2.9 to 4.4.1 (audit advisories). The site adds the newsletter signup section,
+the newsletter link privacy middleware, the Sentry hooks and the sender rule
+(``docs/newsletter.rst``). The newsletter stays **disabled**: it is a Wagtail
+site setting, off by default, and was not switched on; no mail was sent.
+
+Local gates on PostgreSQL 17 (Python 3.15.2): prek, dependency audit,
+``makemigrations --check``, ``migrate`` on a fresh database, the docs build
+with ``-W`` and ``pytest homepage`` (1559 passed; the one failure was the known
+flaky ``test_dev_runner`` cleanup case, unchanged by this work).
+
+Deployed ``c8f6884`` over ``19056df`` on 2026-12-09, staging at 18:24 and
+production at 18:26 UTC (ops-control ``f82335dd``), each after
+``just pyinfra-check`` showed only the source sync, migration, static files and
+restarts. No task result was ``READY`` or ``RUNNING`` in production before it.
+Verified on both hosts: ``uv.lock`` names ``0ef9514f`` and Django 6.1.4,
+``cast.0095_newsletter`` is applied, ``manage.py check`` is clean, both units
+are active with ``NRestarts=0`` and their journals held no warning; the front
+page, the blog, a post, the RSS feed, ``/cms/login/`` and ``robots.txt``
+answered 200 (production also ``/jochen/`` and ``/katharina/``); the blog shows
+no signup form and the signup page answers 404 (newsletter off); a newsletter
+confirmation URL is served without the analytics script and with
+``Referrer-Policy: strict-origin``.
+
+Rollback: as under "2026-11-27 django-cast 766c225f" below, with ``19056df``.
+The new ``cast_newsletter*`` tables can stay (the old code ignores them); to
+remove them, run ``manage.py migrate cast 0094`` with the new code before
+deploying the old commit.
+
 2026-12-01 django-cast 0.2.70
 -----------------------------
 

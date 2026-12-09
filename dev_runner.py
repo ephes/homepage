@@ -22,6 +22,8 @@ ROOT = Path(__file__).resolve().parent
 STATE = ROOT / "logs" / "dev.json"
 TERM_GRACE = 10.0
 KILL_GRACE = 2.0
+# Darwin can refuse a group signal for the exiting leader a moment before waitid reports its exit.
+EXIT_REPORT_GRACE = 0.5
 LOG_MAX_BYTES = 5 * 1024 * 1024
 LOG_BACKUPS = 2
 READ_SIZE = 16384
@@ -74,6 +76,16 @@ def observe_exit(child):
     return os.waitid(os.P_PID, child.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT)
 
 
+def leader_exit_reported(child, grace):
+    """Wait (bounded) until waitid reports the leader's exit, still without reaping it."""
+    deadline = time.monotonic() + grace
+    while observe_exit(child) is None:
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(0.005)
+    return True
+
+
 def group_alive(pgid):
     """Zombies cannot run or fork; the unreaped leader still reserves the PGID."""
     for pid in psutil.pids():
@@ -95,9 +107,10 @@ def retire_group(child):
         except ProcessLookupError:
             pass
         except PermissionError:
-            # Darwin answers EPERM (not ESRCH) when the group holds only the unreaped leader.
-            # Only then is the refusal benign; the process-table scan below still decides.
-            if observe_exit(child) is None:
+            # Darwin answers EPERM (not ESRCH) when the group holds only the exiting or unreaped
+            # leader, sometimes before waitid reports the exit. Only then is the refusal benign;
+            # the process-table scan below still decides.
+            if not leader_exit_reported(child, EXIT_REPORT_GRACE):
                 raise
         deadline = time.monotonic() + grace
         while True:

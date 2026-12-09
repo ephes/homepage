@@ -68,7 +68,10 @@ Supervisor failures stay nonzero through logging (signals become 128 + signal
 number), and the record is removed only after confirmed group retirement. The leader remains
 unreaped while TERM (up to ten seconds grace) and final KILL (two seconds for retirement)
 are sent, so a terminated leader cannot leave resistant descendants or release a
-reusable group ID before the last signal. Failed or uncertain cleanup retains
+reusable group ID before the last signal. macOS can refuse a group signal
+(``EPERM``) for a leader that is exiting a moment before ``waitid`` reports its
+exit; the runner then waits up to half a second for that report and treats the
+refusal as benign only once it arrives. Failed or uncertain cleanup retains
 ``dev.json`` for manual inspection, with the group ID if that update was published.
 POSIX ``waitid(WNOWAIT)``
 (on macOS: Python 3.13 or newer; older interpreters are refused before start),

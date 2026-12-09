@@ -1,5 +1,6 @@
 """Synthetic supervisors only: never signal an existing development service."""
 
+import contextlib
 import json
 import os
 import signal
@@ -12,6 +13,10 @@ from unittest.mock import Mock
 import pytest
 
 import dev_runner
+
+# Upper bounds for the subprocess tests; a passing run does not wait for them.
+SYNTHETIC_START_TIMEOUT = 60
+SYNTHETIC_STOP_TIMEOUT = 30
 
 # The runner refuses interpreters without waitid(WNOWAIT) (macOS before Python 3.13).
 pytestmark = pytest.mark.skipif(
@@ -260,22 +265,42 @@ def test_cleanup_stops_owned_tree_and_preserves_identically_named_unrelated_tree
     uvx.write_text(
         f"#!{sys.executable}\n"
         "import os, pathlib, subprocess, sys, time\n"
-        "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)', 'manage.py runserver'])\n"
+        "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(300)', 'manage.py runserver'])\n"
         "pathlib.Path(os.environ['TREE_PID']).write_text(str(child.pid))\n"
-        "time.sleep(60)\n"
+        "time.sleep(300)\n"
     )
     uvx.chmod(0o755)
     env = {**os.environ, "PATH": str(tools) + os.pathsep + os.environ["PATH"]}
     unrelated_pid = tmp_path / "unrelated.pid"
     owned_pid = tmp_path / "owned.pid"
-    unrelated = subprocess.Popen(
-        [str(uvx), "honcho", "start"], env={**env, "TREE_PID": str(unrelated_pid)}, start_new_session=True
-    )
-    runner = subprocess.Popen([sys.executable, str(script)], cwd=tmp_path, env={**env, "TREE_PID": str(owned_pid)})
+    unrelated_stderr = tmp_path / "unrelated.stderr"
+    runner_stderr = tmp_path / "runner.stderr"
+    with unrelated_stderr.open("wb") as stderr:
+        unrelated = subprocess.Popen(
+            [str(uvx), "honcho", "start"],
+            env={**env, "TREE_PID": str(unrelated_pid)},
+            stderr=stderr,
+            start_new_session=True,
+        )
+    with runner_stderr.open("wb") as stderr:
+        runner = subprocess.Popen(
+            [sys.executable, str(script)], cwd=tmp_path, env={**env, "TREE_PID": str(owned_pid)}, stderr=stderr
+        )
     try:
-        deadline = time.monotonic() + 10
+        # Interpreter start-up is slow under a loaded full suite: allow a generous start, but fail
+        # at once, with the child's stderr, when a synthetic tree exits before it has started.
+        deadline = time.monotonic() + SYNTHETIC_START_TIMEOUT
         while not (owned_pid.exists() and unrelated_pid.exists()):
-            assert time.monotonic() < deadline, "Synthetic trees did not start"
+            for name, process, stderr_path in (
+                ("runner", runner, runner_stderr),
+                ("unrelated tree", unrelated, unrelated_stderr),
+            ):
+                code = process.poll()
+                assert code is None, f"Synthetic {name} exited with {code} before starting: {stderr_path.read_text()}"
+            assert time.monotonic() < deadline, (
+                f"Synthetic trees did not start within {SYNTHETIC_START_TIMEOUT}s: "
+                f"runner stderr: {runner_stderr.read_text()!r}, unrelated stderr: {unrelated_stderr.read_text()!r}"
+            )
             time.sleep(0.02)
         monkeypatch.setattr(dev_runner, "ROOT", tmp_path)
         monkeypatch.setattr(dev_runner, "__file__", str(script))
@@ -284,10 +309,10 @@ def test_cleanup_stops_owned_tree_and_preserves_identically_named_unrelated_tree
             dev_runner.cleanup(state)
         else:
             runner.send_signal(stop_signal)
-        runner.wait(timeout=5)
+        runner.wait(timeout=SYNTHETIC_STOP_TIMEOUT)
         assert not state.exists()
         owned = psutil.Process(int(owned_pid.read_text())) if psutil.pid_exists(int(owned_pid.read_text())) else None
-        deadline = time.monotonic() + 5
+        deadline = time.monotonic() + SYNTHETIC_STOP_TIMEOUT
         while owned is not None and owned.is_running() and owned.status() != psutil.STATUS_ZOMBIE:
             assert time.monotonic() < deadline, "Owned descendant survived cleanup"
             time.sleep(0.02)
@@ -297,7 +322,8 @@ def test_cleanup_stops_owned_tree_and_preserves_identically_named_unrelated_tree
         if runner.poll() is None:
             runner.terminate()
             runner.wait(timeout=5)
-        os.killpg(unrelated.pid, signal.SIGTERM)
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(unrelated.pid, signal.SIGTERM)
         unrelated.wait(timeout=5)
 
 
@@ -415,6 +441,7 @@ def test_uncertain_group_cleanup_retains_ownership_record(state, fake_run, monke
     monkeypatch.setattr(dev_runner, "observe_exit", Mock(return_value=None))
     monkeypatch.setattr(dev_runner, "stream_output", Mock())
     fake_run.killpg.side_effect = PermissionError("synthetic denied group signal")
+    monkeypatch.setattr(dev_runner, "EXIT_REPORT_GRACE", 0)
     with pytest.raises(PermissionError):
         dev_runner.run([], state)
     assert state.exists()
@@ -446,6 +473,18 @@ def test_leader_exiting_during_group_signal_is_rechecked(state, fake_run, monkey
     monkeypatch.setattr(dev_runner, "observe_exit", lambda child: next(states, object()))
     fake_run.killpg.side_effect = PermissionError("synthetic Darwin zombie-only group")
     dev_runner.retire_group(fake_run.child)
+    fake_run.child.wait.assert_called_once()
+
+
+def test_denied_signal_waits_for_the_exit_report_of_an_exiting_leader(fake_run, monkeypatch):
+    # Darwin: SIGTERM took the whole group down; SIGKILL meets EPERM before waitid reports the leader.
+    states = iter([None, None, None, None])
+    observe = Mock(side_effect=lambda child: next(states, object()))
+    monkeypatch.setattr(dev_runner, "observe_exit", observe)
+    monkeypatch.setattr(dev_runner, "group_alive", lambda pid: False)
+    fake_run.killpg.side_effect = [None, PermissionError("synthetic exiting leader")]
+    dev_runner.retire_group(fake_run.child)
+    assert observe.call_count == 5
     fake_run.child.wait.assert_called_once()
 
 

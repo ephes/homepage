@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- Fix a race in the development runner's shutdown on macOS: when TERM had
+  already taken the whole group down, the final KILL could meet `EPERM` before
+  `waitid` reported the leader's exit, so `just cleanup` or a stop signal
+  ended with "Operation not permitted" and left `logs/dev.json` behind. The
+  runner now waits briefly for the exit report. The cleanup test of
+  `test_dev_runner.py` allows the synthetic process trees 60 seconds to start
+  and fails at once with their stderr when one exits early, instead of
+  "Synthetic trees did not start" after a fixed 10 seconds.
+- The home page no longer loads a `via.placeholder.com` image when the
+  `jochen` profile is missing; the card then shows no photo.
+- Remove unused legacy files: `gulpfile.js` (its plugins were never in
+  `package.json`), `.travis.yml`, `.dockerignore`, `utility/` (apt lists for
+  Debian jessie and Ubuntu trusty/xenial), `getenv.sh` and the
+  virtualenvwrapper hook `scripts/postactivate` that called it.
+
 - Relock django-cast to develop `d46a0a64` (from `0ef9514f`): gallery
   signatures stay correct when two changes to the same gallery's images run
   at once on PostgreSQL (the gallery row is locked before the membership is

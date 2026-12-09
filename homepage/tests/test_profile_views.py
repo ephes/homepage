@@ -18,7 +18,8 @@ def test_home_reads_profiles_together_and_renders_with_missing_profiles(client, 
     assert response.context["jochen"] == profiles.get("jochen")
     assert response.context["katharina"] == profiles.get("katharina")
     assert (b'class="h-card"' in response.content) == ("jochen" in profiles)
-    assert (b'src="https://via.placeholder.com/150"' in response.content) == ("jochen" not in profiles)
+    # Without a profile the card shows no photo; it never loads a third-party placeholder image.
+    assert b"placeholder.com" not in response.content
 
     user_table = connection.ops.quote_name(django_user_model._meta.db_table)
     profile_queries = [query["sql"] for query in queries if f"FROM {user_table}" in query["sql"]]

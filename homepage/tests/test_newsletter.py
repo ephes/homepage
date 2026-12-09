@@ -297,3 +297,16 @@ def test_sentry_drops_newsletter_transactions():
     assert drop_newsletter_transactions(confirm, {}) is None
     assert drop_newsletter_transactions(admin, {}) is None
     assert drop_newsletter_transactions(blog, {}) == blog
+
+
+def test_sentry_keys_only_named_in_the_query_string_are_still_filtered():
+    key = "ZyXwVuTsRqPoNmLkJiHgFeDcBa9876543210-_zyxwv"
+    event = {
+        "request": {
+            "url": "https://example.org/blogs/newsletter/confirm/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde/",
+            "query_string": f"next=/blogs/newsletter/unsubscribe/{key}/",
+            "headers": {"Referer": f"https://example.org/?{key}"},
+        }
+    }
+
+    assert key not in repr(scrub_newsletter_tokens(event, {}))

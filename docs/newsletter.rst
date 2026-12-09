@@ -95,15 +95,12 @@ Do these steps in this order, separately for staging and production:
    they are kept so they are not mailed again, and unsubscribe links do not
    remove them. Unconfirmed signups expire after seven days and are deleted on
    the next signup for the same blog or by ``manage.py newsletter_cleanup``.
-   While a mailing runs there is one row per recipient with its sending
-   state and a link to the subscriber, also for recipients who already got
-   the mail. The rows are deleted when the mailing is complete and only the
-   counts remain. If some mails failed, the rows stay until *Send remaining
-   mails* has completed the mailing. Rows of mails not yet sent to recipients
-   who unsubscribed or were blocked in between are dropped; rows of mails
-   already sent stay until the mailing is complete (after an unsubscribe
-   without the link to the subscriber). Mails contain no images
-   and no tracking links.
+   While a mailing is incomplete, django-cast keeps one delivery row per
+   recipient with its sending state; some of them can stay linked to a
+   subscriber who was blocked in between, or remain without that link after
+   an unsubscribe. The rows are deleted when the mailing is complete, and only
+   the counts remain (details in django-cast's newsletter documentation,
+   section "Privacy"). Mails contain no images and no tracking links.
 3. **Newsletter settings** (Wagtail admin, *Settings → Newsletter settings*):
    set *Sender*, optionally *Reply-To*, *Language*, *Privacy policy URL* and
    *Imprint URL*. Leave *Sending* on "Only when an editor presses “Send

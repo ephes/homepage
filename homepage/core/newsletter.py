@@ -132,12 +132,12 @@ def scrub_newsletter_tokens(event: dict[str, Any], hint: dict[str, Any] | None =
     those pages.
     Production sends no stack locals to Sentry.
     """
+    found: set[str] = set()
+    _collect_tokens(event, found)
     request = event.get("request")
     if isinstance(request, dict) and NEWSLETTER_TOKEN.search(str(request.get("url") or "")):
         # The pages take no query parameters; a copy of the key there may be encoded.
         request.pop("query_string", None)
-    found: set[str] = set()
-    _collect_tokens(event, found)
     # Real keys have 43 characters; the bound keeps django-cast's "test" key of
     # test mails from replacing ordinary words.
     tokens = sorted((token for token in found if len(token) >= 16), key=len, reverse=True)

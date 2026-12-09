@@ -1,0 +1,20 @@
+{% extends "cast/bootstrap5/base.html" %}
+{% comment %}
+  Shell of django-cast's newsletter pages (signup, confirmation, unsubscribe) in the
+  site layout. Confirmation and unsubscribe URLs carry the subscriber's secret key,
+  so these pages load no analytics script. See docs/newsletter.rst.
+{% endcomment %}
+
+{% block title %}{% block newsletter_title %}{% endblock newsletter_title %}{% endblock title %}
+
+{% block additionalheaders %}
+  <meta name="robots" content="noindex">
+{% endblock additionalheaders %}
+
+{% block content %}
+  <div class="cast-reading cast-newsletter">
+    {% block newsletter_content %}{% endblock newsletter_content %}
+  </div>
+{% endblock content %}
+
+{% block analytics %}{% endblock analytics %}

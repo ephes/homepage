@@ -1,5 +1,5 @@
 {% extends "cast/bootstrap5/blog_list_of_posts.html" %}
-{% load static webmention_tags %}
+{% load static webmention_tags cast_newsletter wagtailsettings_tags %}
 
 {# Die Einleitung im Blog-Kopf ist kursiv: Saira kursiv gleich mitladen. #}
 {% block font_preloads %}
@@ -21,6 +21,21 @@
     {{ page.title }}
   {% endif %}
 {% endblock hero_title %}
+
+{# Newsletter signup below the post list. The tag renders nothing while the newsletter is off. #}
+{% block content %}
+  {{ block.super }}
+  {% newsletter_signup_form blog as newsletter_signup %}
+  {% if newsletter_signup %}
+    {% get_settings use_default_site=False %}
+    <section class="cast-reading site-newsletter" aria-labelledby="site-newsletter-title">
+      <h2 id="site-newsletter-title">
+        {% if settings.cast.NewsletterSettings.template_language == "de" %}Neue Beiträge per Mail{% else %}New posts by email{% endif %}
+      </h2>
+      {{ newsletter_signup }}
+    </section>
+  {% endif %}
+{% endblock content %}
 
 {% block template_script %}
   <script>

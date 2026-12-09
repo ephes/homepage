@@ -109,6 +109,11 @@ TASKS = {
         "BACKEND": "django_tasks_db.DatabaseBackend",
     },
 }
+# django-cast's newsletter confirmation mails and mailings run on the same
+# database worker (``db_worker --backend cast_transcripts``), never inside the
+# web request. The newsletter itself stays off until it is enabled in the
+# Wagtail site settings (docs/newsletter.rst).
+CAST_NEWSLETTER_TASK_BACKEND = "cast_transcripts"
 
 # MIDDLEWARE CONFIGURATION
 # ------------------------------------------------------------------------------

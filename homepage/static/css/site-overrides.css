@@ -307,3 +307,59 @@ code {
   display: block;
   margin-block-start: 0.35rem;
 }
+
+/* Newsletter signup (django-cast markup): below the post list and on the
+   signup, confirmation and unsubscribe pages. See docs/newsletter.rst. */
+.site-newsletter {
+  margin-block: 3rem 2rem;
+  padding-block-start: 1.5rem;
+  border-top: 1px solid var(--cast-border);
+}
+
+.site-newsletter h2 {
+  font-size: 1.25rem;
+}
+
+.cast-newsletter {
+  padding-block: 2rem;
+}
+
+:is(.site-newsletter, .cast-newsletter) input[type="email"] {
+  display: block;
+  width: 100%;
+  max-width: 28rem;
+  padding: 0.375rem 0.75rem;
+  font: inherit;
+  color: var(--cast-text);
+  background-color: var(--cast-surface);
+  border: 1px solid var(--cast-border-strong);
+  border-radius: var(--cast-border-radius);
+}
+
+:is(.site-newsletter, .cast-newsletter) button[type="submit"] {
+  padding: 0.375rem 0.75rem;
+  font: inherit;
+  color: #fff;
+  background-color: var(--cast-accent);
+  border: 1px solid var(--cast-accent);
+  border-radius: var(--cast-border-radius);
+  cursor: pointer;
+}
+
+:is(.site-newsletter, .cast-newsletter) button[type="submit"]:hover {
+  background-color: var(--cast-accent-hover);
+  border-color: var(--cast-accent-hover);
+}
+
+[data-bs-theme="dark"] :is(.site-newsletter, .cast-newsletter) button[type="submit"] {
+  color: #0f172a;
+}
+
+.cast-newsletter-note {
+  font-size: 0.875rem;
+  color: var(--cast-text-muted);
+}
+
+.cast-newsletter-error {
+  color: var(--bs-danger-text-emphasis);
+}

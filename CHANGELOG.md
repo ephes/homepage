@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- Offer django-cast's email newsletter on the blog overview. A signup section
+  below the post list appears only while the newsletter is enabled in the
+  Wagtail site settings (off by default). Signup, confirmation and unsubscribe
+  pages use the site layout without the analytics script, because their URLs
+  carry the subscriber's secret key. Confirmation mails and mailings run on the
+  existing `cast_transcripts` database worker. Activation steps (relay sender,
+  privacy policy, test mail) in `docs/newsletter.rst`.
+
+- Relock django-cast to develop `0ef9514f` (0.2.71 development: newsletter,
+  migration `cast.0095_newsletter`) and Django from 6.1.2 to the 6.1.4
+  security release, which the new django-cast requires; the project now
+  requires Django 6.1.4 or later.
+
 - Relock django-cast to the 0.2.70 release (develop `eebb9409`, tag `0.2.70`,
   from `766c225f`). Gallery modal renditions and navigation after image
   deletions, transcript and media sync robustness, and smaller fixes; no

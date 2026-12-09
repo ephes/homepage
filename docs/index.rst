@@ -19,6 +19,7 @@ Contents:
    weeknote_links
    seo
    indieweb
+   newsletter
    admin_login_throttle
    csp
    fediverse

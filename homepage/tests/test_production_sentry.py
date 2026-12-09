@@ -38,6 +38,8 @@ options = sentry_sdk.get_client().options
 print(json.dumps({
     "send_default_pii": options["send_default_pii"],
     "max_request_body_size": options["max_request_body_size"],
+    "before_send": getattr(options["before_send"], "__qualname__", None),
+    "before_send_transaction": getattr(options["before_send_transaction"], "__qualname__", None),
 }))
 """
 
@@ -64,3 +66,10 @@ def test_production_sentry_does_not_send_pii_or_request_bodies(tmp_path):
 
     assert options["send_default_pii"] is False
     assert options["max_request_body_size"] == "never"
+
+
+def test_production_sentry_scrubs_newsletter_tokens(tmp_path):
+    options = load_production_sentry_options(tmp_path)
+
+    assert options["before_send"] == "scrub_newsletter_tokens"
+    assert options["before_send_transaction"] == "scrub_newsletter_tokens"

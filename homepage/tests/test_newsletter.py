@@ -10,17 +10,21 @@ import re
 from html.parser import HTMLParser
 
 import pytest
+from cast.devdata import create_user
 from cast.models import Blog, NewsletterSettings, NewsletterSubscriber, TemplateBaseDirectory
 from django.conf import settings
 from django.core import mail
 from django.core.cache import cache
 from django.core.management import call_command
 from django.urls import reverse
-from wagtail.models import Locale, Page, Site
+from wagtail.models import Locale, Page, PageViewRestriction, Site
+
+from homepage.core.newsletter import scrub_newsletter_tokens
 
 READER = "reader@example.org"
 SENDER = "Synthetic Blog <newsletter@example.org>"
 ANALYTICS = "plausible.io/js/script.js"
+REFERRER_ORIGIN_ONLY = '<meta name="referrer" content="strict-origin">'
 
 
 class _Forms(HTMLParser):
@@ -53,8 +57,6 @@ def _clear_signup_limit():
 @pytest.fixture
 def blogs(db):
     """Two synthetic blogs on a Bootstrap 5 site."""
-    from cast.devdata import create_user
-
     Locale.objects.get_or_create(language_code="en")
     root = Page.get_first_root_node() or Page.add_root(instance=Page(title="Root", slug="root"))
     Site.objects.all().delete()
@@ -180,6 +182,7 @@ def test_signup_confirm_and_unsubscribe_through_the_worker(
     assert "Jochens Blog" in page  # rendered in the site layout
     assert 'class="cast-reading cast-newsletter"' in page
     assert ANALYTICS not in page  # the secret link must not reach analytics
+    assert REFERRER_ORIGIN_ONLY in page  # nor the next page through the referrer
 
     assert client.post(confirm_url).status_code == 200
     subscriber.refresh_from_db()
@@ -195,3 +198,60 @@ def test_signup_confirm_and_unsubscribe_through_the_worker(
     assert ANALYTICS not in unsubscribe_page.content.decode()
     assert client.post(unsubscribe_url).status_code == 200
     assert not NewsletterSubscriber.objects.filter(email=READER).exists()
+
+
+def test_restricted_blog_gets_no_form(client, blogs):
+    site, first, second = blogs
+    enable_newsletter(site)
+    PageViewRestriction.objects.create(page=first, restriction_type=PageViewRestriction.LOGIN)
+    client.force_login(create_user(name="newsletter-reader"))
+
+    response = client.get(first.url)
+
+    assert response.status_code == 200
+    assert newsletter_form_actions(response) == []
+    assert len(newsletter_form_actions(client.get(second.url))) == 1
+
+
+def test_bootstrap4_newsletter_pages_load_no_analytics(client, blogs):
+    site, first, _second = blogs
+    enable_newsletter(site)
+    TemplateBaseDirectory.objects.filter(site=site).update(name="bootstrap4")
+    subscriber = NewsletterSubscriber.objects.create(blog=first, email=READER)
+
+    for name in ("cast:newsletter-confirm", "cast:newsletter-unsubscribe"):
+        response = client.get(reverse(name, kwargs={"token": subscriber.token}))
+        assert response.status_code == 200
+        content = response.content.decode()
+        assert 'class="cast-newsletter"' in content
+        assert ANALYTICS not in content
+        assert REFERRER_ORIGIN_ONLY in content
+
+
+def test_blank_sender_sends_no_mail(client, blogs, run_worker, django_capture_on_commit_callbacks):
+    site, first, _second = blogs
+    enable_newsletter(site, from_email="")
+
+    with django_capture_on_commit_callbacks(execute=True):
+        signup = client.post(reverse("cast:newsletter-subscribe", kwargs={"slug": first.slug}), {"email": READER})
+    run_worker()
+
+    assert signup.status_code == 200
+    assert mail.outbox == []
+    assert NewsletterSubscriber.objects.get(email=READER).status == NewsletterSubscriber.Status.PENDING
+
+
+def test_sentry_events_lose_newsletter_tokens():
+    event = {
+        "request": {"url": "https://example.org/blogs/newsletter/confirm/s3cr3t-Key_1/?x=1"},
+        "breadcrumbs": {"values": [{"message": "GET /blogs/newsletter/unsubscribe/OtherKey/"}]},
+        "transaction": "/blogs/newsletter/confirm/<str:token>/",
+        "level": 40,
+    }
+
+    scrubbed = scrub_newsletter_tokens(event, {})
+
+    assert scrubbed["request"]["url"] == "https://example.org/blogs/newsletter/confirm/[Filtered]/?x=1"
+    assert scrubbed["breadcrumbs"]["values"][0]["message"] == "GET /blogs/newsletter/unsubscribe/[Filtered]/"
+    assert "s3cr3t" not in repr(scrubbed) and "OtherKey" not in repr(scrubbed)
+    assert scrubbed["level"] == 40

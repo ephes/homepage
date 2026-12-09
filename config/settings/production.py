@@ -14,6 +14,8 @@ from tempfile import SpooledTemporaryFile
 import sentry_sdk
 from sentry_sdk.integrations.django import DjangoIntegration
 
+from homepage.core.newsletter import scrub_newsletter_tokens
+
 from .base import *  # noqa
 
 # SECRET CONFIGURATION
@@ -183,6 +185,9 @@ sentry_sdk.init(
     # Sentry. Error reports keep stack traces and the request URL only.
     send_default_pii=False,
     max_request_body_size="never",
+    # Newsletter confirmation and unsubscribe URLs carry the subscriber's key.
+    before_send=scrub_newsletter_tokens,
+    before_send_transaction=scrub_newsletter_tokens,
     # By default the SDK will try to use the SENTRY_RELEASE
     # environment variable, or infer a git commit
     # SHA as release, however you may want to set

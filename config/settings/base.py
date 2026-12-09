@@ -114,6 +114,9 @@ TASKS = {
 # web request. The newsletter itself stays off until it is enabled in the
 # Wagtail site settings (docs/newsletter.rst).
 CAST_NEWSLETTER_TASK_BACKEND = "cast_transcripts"
+# Newsletter mail leaves only with a sender set in the Newsletter settings,
+# never with the DEFAULT_FROM_EMAIL fallback of a blank sender.
+CAST_NEWSLETTER_MAILER = "homepage.core.newsletter.ConfiguredSenderEmailBackend"
 
 # MIDDLEWARE CONFIGURATION
 # ------------------------------------------------------------------------------

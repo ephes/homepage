@@ -22,10 +22,13 @@
   {% endif %}
 {% endblock hero_title %}
 
-{# Newsletter signup below the post list. The tag renders nothing while the newsletter is off. #}
+{# Newsletter signup below the post list. The tag renders nothing while the newsletter is off; #}
+{# blogs with view restrictions have no signup page, so they get no form either. #}
 {% block content %}
   {{ block.super }}
-  {% newsletter_signup_form blog as newsletter_signup %}
+  {% if not blog.get_view_restrictions.exists %}
+    {% newsletter_signup_form blog as newsletter_signup %}
+  {% endif %}
   {% if newsletter_signup %}
     {% get_settings use_default_site=False %}
     <section class="cast-reading site-newsletter" aria-labelledby="site-newsletter-title">

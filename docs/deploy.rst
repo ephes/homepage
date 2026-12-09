@@ -95,6 +95,48 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-09 django-cast d46a0a64 (gallery signature lock, editor placeholders)
+-----------------------------------------------------------------------------
+
+``f402189`` moves django-cast ``develop`` from ``0ef9514f`` to ``d46a0a64`` in
+``uv.lock`` (one line) and adds the CHANGELOG entry. The range ships three
+django-cast commits: the gallery row lock before signature refreshes (a
+demonstrated PostgreSQL race of two changes to one gallery), editor API
+placeholders for stored paragraphs with inline media, and the explicit SHA-256
+Voxhelm token fingerprint. No migration, settings, template, static file or
+other dependency change.
+
+Local gates: ``pytest homepage`` on PostgreSQL 17 (Python 3.15.2): 1557 passed;
+the three failures were the known flaky ``test_dev_runner`` cleanup case,
+unrelated to django-cast.
+
+Deployed ``f402189`` over ``c8f6884`` on 2026-12-09 to staging (19:58 UTC)
+and production (20:04 UTC) with ``just deploy-one homepage <host>`` from
+ops-control ``8c392667``, with ``PROJECTS_ROOT`` at the parent of a clean
+detached checkout of ``f402189``, each under the shared deploy lock of the host
+held from the baseline check to the end of verification. Under the lock,
+before deploy-one: all 445 tracked files of ``c8f6884`` matched on the host
+(the only exact match among the recent commits); a file-level rsync dry run
+with the deploy's excludes transferred only ``CHANGELOG``, ``uv.lock`` and
+``docs/deploy.rst``; ``just pyinfra-check`` showed the source sync and the
+steps it triggers (uv sync, migrate without migrations, collectstatic, search
+index, restarts). No task result was ``READY`` or ``RUNNING``; the db worker
+was stopped before deploy-one and no ``RUNNING`` row appeared. Results:
+staging 22 and production 27 changed operations, no error. Verified on both hosts: ``uv.lock`` names ``d46a0a64`` and the venv's
+django-cast ``direct_url.json`` names commit ``d46a0a64``; web and worker run
+with new PIDs started after the deploy, ``NRestarts=0``, and the journals of
+the new invocations hold no warning; the front page, ``/blogs/``, the blog, a post, its RSS feed, ``/jochen/``,
+``/katharina/``, ``/cms/login/`` and ``robots.txt`` answered 200.
+
+Rollback to ``c8f6884``, under the shared deploy lock of each host: stop
+``homepage-db-worker.service`` (no task was ``READY`` or ``RUNNING`` before this
+deploy; requeue a ``RUNNING`` row left by the stop only for an idempotent
+task), then ``just pyinfra-check homepage <host>`` and ``just deploy-one homepage
+<host>`` with ``PROJECTS_ROOT`` at the parent of a clean detached checkout of
+``c8f6884``. Verify the venv's django-cast ``direct_url.json`` names
+``0ef9514f``, new PIDs for both units and the smoke checks. No database or
+static step: the range has no migration and no static file change.
+
 2026-12-09 Newsletter integration (django-cast 0ef9514f, Django 6.1.4)
 ----------------------------------------------------------------------
 

@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Relock django-cast to develop `d46a0a64` (from `0ef9514f`): gallery
+  signatures stay correct when two changes to the same gallery's images run
+  at once on PostgreSQL (the gallery row is locked before the membership is
+  read; an add that races with an image deletion or with clearing an image's
+  galleries can still leave another gallery's signature stale), and the
+  editor API returns stored paragraphs
+  with inline media as placeholders that keep them unchanged on PATCH. The
+  Voxhelm token fingerprint is now an explicit SHA-256 HMAC; a Voxhelm
+  settings page opened before the deploy asks for a reload when it changes
+  the token. No migration.
+
 - Offer django-cast's email newsletter on the blog overview. A signup section
   below the post list appears only while the newsletter is enabled in the
   Wagtail site settings (off by default); restricted blogs show no form. The

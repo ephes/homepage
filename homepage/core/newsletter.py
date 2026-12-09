@@ -97,23 +97,55 @@ def newsletter_link_privacy(get_response):
     return middleware
 
 
-def _scrub(value: Any) -> Any:
+def _collect_tokens(value: Any, tokens: set[str]) -> None:
     if isinstance(value, str):
-        return NEWSLETTER_TOKEN.sub(rf"\g<1>{FILTERED}", value)
+        tokens.update(match.group(2) for match in NEWSLETTER_TOKEN.finditer(value))
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            _collect_tokens(key, tokens)
+            _collect_tokens(item, tokens)
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            _collect_tokens(item, tokens)
+
+
+def _scrub(value: Any, tokens: list[str]) -> Any:
+    if isinstance(value, str):
+        value = NEWSLETTER_TOKEN.sub(rf"\g<1>{FILTERED}", value)
+        for token in tokens:
+            value = value.replace(token, FILTERED)
+        return value
     if isinstance(value, dict):
-        return {_scrub(key): _scrub(item) for key, item in value.items()}
+        return {_scrub(key, tokens): _scrub(item, tokens) for key, item in value.items()}
     if isinstance(value, list):
-        return [_scrub(item) for item in value]
+        return [_scrub(item, tokens) for item in value]
     if isinstance(value, tuple):
-        return tuple(_scrub(item) for item in value)
+        return tuple(_scrub(item, tokens) for item in value)
     return value
 
 
 def scrub_newsletter_tokens(event: dict[str, Any], hint: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Sentry ``before_send`` / ``before_send_transaction``: filter keys from newsletter URLs.
+    """Sentry ``before_send``: filter newsletter keys from error events.
 
-    Production sends no stack locals to Sentry, so the key only reaches an event
-    as part of a confirmation or unsubscribe URL (request URL, breadcrumbs,
-    messages).
+    Replaces the key in every confirmation or unsubscribe URL and every other
+    copy of such a key in the event (for example in the query string).
+    Production sends no stack locals to Sentry.
     """
-    return _scrub(event)
+    found: set[str] = set()
+    _collect_tokens(event, found)
+    # Real keys have 43 characters; the bound keeps django-cast's "test" key of
+    # test mails from replacing ordinary words.
+    tokens = sorted((token for token in found if len(token) >= 16), key=len, reverse=True)
+    return _scrub(event, tokens)
+
+
+def drop_newsletter_transactions(event: dict[str, Any], hint: dict[str, Any] | None = None) -> dict[str, Any] | None:
+    """Sentry ``before_send_transaction``: send no performance data of newsletter pages.
+
+    Their template spans carry the render context (subscriber addresses, keys).
+    This covers the public pages and the admin pages with "newsletter" in the URL.
+    """
+    request_url = (event.get("request") or {}).get("url") or ""
+    if "newsletter" in f"{event.get('transaction') or ''} {request_url}".lower():
+        return None
+    return scrub_newsletter_tokens(event, hint)

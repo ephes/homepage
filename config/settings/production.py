@@ -14,7 +14,7 @@ from tempfile import SpooledTemporaryFile
 import sentry_sdk
 from sentry_sdk.integrations.django import DjangoIntegration
 
-from homepage.core.newsletter import scrub_newsletter_tokens
+from homepage.core.newsletter import drop_newsletter_transactions, scrub_newsletter_tokens
 
 from .base import *  # noqa
 
@@ -190,7 +190,7 @@ sentry_sdk.init(
     # in confirmation and unsubscribe URLs are filtered by the hooks below.
     include_local_variables=False,
     before_send=scrub_newsletter_tokens,
-    before_send_transaction=scrub_newsletter_tokens,
+    before_send_transaction=drop_newsletter_transactions,
     # By default the SDK will try to use the SENTRY_RELEASE
     # environment variable, or infer a git commit
     # SHA as release, however you may want to set

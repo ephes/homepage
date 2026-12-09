@@ -20,7 +20,7 @@ from django.test import Client
 from django.urls import reverse
 from wagtail.models import Locale, Page, PageViewRestriction, Site
 
-from homepage.core.newsletter import scrub_newsletter_tokens
+from homepage.core.newsletter import drop_newsletter_transactions, scrub_newsletter_tokens
 
 READER = "reader@example.org"
 SENDER = "Synthetic Blog <newsletter@example.org>"
@@ -273,3 +273,20 @@ def test_sentry_events_lose_newsletter_tokens():
     assert scrubbed["breadcrumbs"]["values"][0]["message"] == "GET /blogs/newsletter/unsubscribe/[Filtered]/"
     assert "s3cr3t" not in repr(scrubbed) and "OtherKey" not in repr(scrubbed)
     assert scrubbed["level"] == 40
+
+
+def test_sentry_events_lose_repeated_newsletter_keys():
+    key = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde"
+    event = {"request": {"url": f"https://example.org/blogs/newsletter/confirm/{key}/", "query_string": f"k={key}"}}
+
+    assert key not in repr(scrub_newsletter_tokens(event, {}))
+
+
+def test_sentry_drops_newsletter_transactions():
+    confirm = {"transaction": "/blogs/newsletter/confirm/<str:token>/", "spans": [{"data": {"context": "x"}}]}
+    admin = {"transaction": "/cms/x/", "request": {"url": "https://example.org/cms/newsletter-subscribers/"}}
+    blog = {"transaction": "/blogs/<slug>/", "request": {"url": "https://example.org/blogs/b/"}}
+
+    assert drop_newsletter_transactions(confirm, {}) is None
+    assert drop_newsletter_transactions(admin, {}) is None
+    assert drop_newsletter_transactions(blog, {}) == blog

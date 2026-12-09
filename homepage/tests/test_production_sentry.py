@@ -73,5 +73,5 @@ def test_production_sentry_scrubs_newsletter_tokens(tmp_path):
     options = load_production_sentry_options(tmp_path)
 
     assert options["before_send"] == "scrub_newsletter_tokens"
-    assert options["before_send_transaction"] == "scrub_newsletter_tokens"
+    assert options["before_send_transaction"] == "drop_newsletter_transactions"
     assert options["include_local_variables"] is False

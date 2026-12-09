@@ -96,7 +96,7 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
     uv run python manage.py install_json_resume_catalog_themes
 
 2026-12-09 Newsletter integration (django-cast 0ef9514f, Django 6.1.4)
---------------------------------------------------------------------
+----------------------------------------------------------------------
 
 ``uv.lock`` moves django-cast ``develop`` from ``eebb9409`` to ``0ef9514f``
 (0.2.71 development: email newsletter, migration ``cast.0095_newsletter``),

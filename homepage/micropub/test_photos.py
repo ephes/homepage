@@ -55,10 +55,14 @@ def test_photo_values_become_images_with_their_alt_text(properties, expected):
         {"photo": [{"value": PHOTO, "alt": "x", "width": 100}]},
         {"photo": [{"value": 1}]},
         {"photo": [{"value": PHOTO, "alt": ["x"]}]},
+        {"photo": [{"value": PHOTO, "alt": None}]},
         {"photo": [[PHOTO]]},
         {"photo": [42]},
         {"photo": [None]},
         {"photo": [PHOTO], "mp-photo-alt": [{"text": "x"}]},
+        {"photo": [PHOTO], "mp-photo-alt": [None]},
+        {"photo": [PHOTO], "mp-photo-alt": "A cat"},
+        {"photo": [PHOTO], "mp-photo-alt": 3},
     ],
 )
 def test_other_photo_shapes_are_refused(properties):
@@ -105,6 +109,19 @@ def test_json_create_stores_mp_photo_alt(client, blogs, users):  # noqa: F811
     assert response.status_code == 201
     img = BeautifulSoup(body_html(Post.objects.get()), "html.parser").img
     assert (img["src"], img["alt"]) == (PHOTO, "A cat")
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("alt", ["A cat", 3, [None], [["A cat"]]])
+def test_json_create_refuses_malformed_mp_photo_alt(client, blogs, users, alt):  # noqa: F811
+    response = micropub_json(
+        client,
+        users["publisher"],
+        {"content": ["Look"], "mp-channel": ["alpha"], "photo": [PHOTO], "mp-photo-alt": alt},
+    )
+
+    assert response.status_code == 400
+    assert not Post.objects.exists()
 
 
 @pytest.mark.django_db

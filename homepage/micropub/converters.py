@@ -237,7 +237,7 @@ class ContentConverter:
         return blocks
 
     @staticmethod
-    def _photo_url_and_alt(photo: Any, form_alt: Any) -> tuple[str, str] | None:
+    def _photo_url_and_alt(photo: Any, form_alt: str) -> tuple[str, str] | None:
         """Return the URL and alternative text of one ``photo`` value, or ``None`` for a blank one.
 
         Micropub sends a photo as a URL string (form-encoded clients name its
@@ -250,12 +250,10 @@ class ContentConverter:
             url, alt = photo, form_alt
         elif isinstance(photo, dict) and isinstance(photo.get("value"), str) and set(photo) <= {"value", "alt"}:
             url, alt = photo["value"], photo.get("alt", form_alt)
+            if not isinstance(alt, str):
+                raise ValueError("Photo alternative text must be text")
         else:
             raise ValueError("Photo must be a URL or an object with value and alt")
-        if alt is None:
-            alt = ""
-        if not isinstance(alt, str):
-            raise ValueError("Photo alternative text must be text")
         if not url.strip():
             return None
         return url, alt
@@ -266,9 +264,12 @@ class ContentConverter:
         A photo without alternative text gets an empty ``alt``, so screen readers
         skip it instead of announcing a made-up description.
         """
+        if not isinstance(photo_alts, list) or not all(isinstance(alt, str) for alt in photo_alts):
+            raise ValueError("Photo alternative texts must be a list of text")
         blocks = []
         for index, photo in enumerate(photos):
-            form_alt = photo_alts[index] if index < len(photo_alts) else None
+            # A photo without alternative text at its position gets an empty one.
+            form_alt = photo_alts[index] if index < len(photo_alts) else ""
             url_and_alt = self._photo_url_and_alt(photo, form_alt)
             if url_and_alt is None:
                 continue

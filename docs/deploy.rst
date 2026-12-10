@@ -95,6 +95,52 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-10 Media storage outside the settings, media Cache-Control, WhiteNoise order, document allowlist
+-------------------------------------------------------------------------------------------------------
+
+Deployed ``47c4f6c`` (last recorded deploy ``b18c111``) to staging at 09:24 UTC
+and to production on 2026-12-10 at 09:26 UTC with
+``just deploy-one homepage staging`` / ``production`` from ops-control
+``7496111d``, with ``PROJECTS_ROOT`` at the parent of a ``git archive`` export
+of ``47c4f6c``. ``9037b2c`` to ``47c4f6c`` move ``CustomS3Boto3Storage`` to
+``homepage/core/storage.py`` (the storage path no longer imports
+``config.settings.local``, which switched the shared template options to
+debug), write new media objects with ``Cache-Control`` through
+``AWS_S3_OBJECT_PARAMETERS``, list WhiteNoise once directly after
+``SecurityMiddleware``, and limit Wagtail documents to
+``WAGTAILDOCS_EXTENSIONS`` with a fixed ``Content-Type`` per extension
+(``docs/documents.rst``). No migration, no dependency or ``.env`` change.
+Before the deploy production held four documents (``.key``, ``.pdf``, two
+``.zip``), all allowed, and no staged upload (read-only check).
+``just pyinfra-check`` on both hosts showed only the source sync and the steps
+it triggers. Local gates: prek on the range; on PostgreSQL 17
+``test_document_extensions.py``, ``test_production_storage.py``,
+``test_production_middleware.py``, ``test_storage_settings.py``, the other
+``test_production_*.py`` and ``test_owner_security_decisions.py`` (107
+passed); Sphinx build.
+
+Verified on staging and then on production: with the production settings the
+``default`` storage is ``homepage.core.storage.CustomS3Boto3Storage``
+(``public-read``, no overwrite, ``CacheControl`` one week),
+``config.settings.local`` is not imported, template debug is off, WhiteNoise is
+listed once after ``SecurityMiddleware``, an ``.html`` document fails the
+upload form and ``documents/x.pdf`` sent as ``text/html`` gets
+``application/pdf`` (no object written). A static CSS file now answers with
+``Referrer-Policy: same-origin`` and ``Cross-Origin-Opener-Policy:
+same-origin`` (before the deploy only ``nosniff``). On production a rendition
+created after the deploy (``width-97`` of the newest image) is served from
+CloudFront with ``cache-control: max-age=604800, s-maxage=604800,
+must-revalidate``. ``/``, ``/blogs/ephes_blog/``, ``/jochen/``,
+``/sitemap.xml``, the RSS feed and the portfolio host answer 200; both units
+run with new PIDs, ``NRestarts=0``, and their journals since the deploy hold
+no warning. Existing S3 objects keep their metadata; a backfill is a separate
+operations decision.
+
+Rollback, only after the owner authorizes it: revert ``9037b2c`` to
+``47c4f6c`` on main, then run ``just pyinfra-check homepage production`` and
+``just deploy-one homepage production`` with ``PROJECTS_ROOT`` at the parent of
+a clean export of the reverted commit. No database step.
+
 2026-12-10 Feed autodiscovery, Micropub photo alt text, guarded test_micropub
 -----------------------------------------------------------------------------
 

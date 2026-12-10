@@ -53,11 +53,17 @@ list's canonical URL, ``og:title`` and ``og:description`` (and their
 (``search_description``, the title as fallback), ``og:type`` is ``website``
 and ``og:site_name`` the blog's name. A blog with a cover image names it as
 ``og:image``/``twitter:image`` in django-cast's social rendition
-(``SOCIAL_COVER_RENDITION_SPEC``, a 1200x630 JPEG, the same image posts
-without their own cover fall back to) with ``twitter:card`` set to
-``summary_large_image``; without a cover, or when the cover's file cannot be
-read, the card has no image and ``twitter:card`` is ``summary``. The
-rendition is created on the first request after a new cover is set.
+(``SOCIAL_COVER_RENDITION_SPEC``, the same image posts without their own
+cover fall back to) with ``twitter:card`` set to ``summary_large_image``.
+The rendition is a 1200x630 JPEG when the cover is at least that large;
+Wagtail does not upscale, so a smaller cover gives a smaller image of the
+same aspect ratio, and the ``og:image:width``/``height`` tags name its real
+size. Without a cover, or when the rendition cannot be made (missing file,
+storage error, logged), the card has no image and ``twitter:card`` is
+``summary``. ``update_blog_cover_image`` (``docs/development.rst``) creates
+the rendition when it installs a cover; otherwise the first request creates
+it. A rendition whose stored file was deleted is reused as is, as on posts;
+``regenerate_broken_renditions`` (``docs/media_utils.rst``) repairs those.
 
 Pages outside Wagtail
 ---------------------
@@ -146,7 +152,8 @@ After deployment, inspect the rendered ``<head>`` on staging and verify that:
 * title and description tags are non-empty, on ``/``, ``/jochen/``,
   ``/katharina/`` and the blog lists too, which also carry ``og:title``;
 * there is exactly one canonical URL;
-* image tags use absolute URLs and report 1200x630 dimensions;
+* image tags use absolute URLs and report 1200x630 dimensions (smaller for a
+  cover below that size);
 * no empty ``og:image`` or ``twitter:image`` tag is emitted;
 * ``article:published_time`` and ``article:modified_time`` are ISO 8601 values;
 * the ``application/ld+json`` block parses as JSON and identifies a

@@ -102,4 +102,19 @@ def test_blog_list_without_readable_cover_file_names_no_image(client, blog, capl
 
     assert meta(head, property="og:image") == []
     assert meta(head, name="twitter:card") == ["summary"]
-    assert "has no readable file" in caplog.text
+    assert "no social rendition for cover image" in caplog.text
+
+
+def test_blog_list_survives_a_storage_error_on_the_cover(client, blog, caplog, monkeypatch):  # noqa: F811
+    blog.cover_image = cover_image()
+    blog.save_revision().publish()
+
+    def refuse(*args, **kwargs):
+        raise PermissionError("403 Forbidden")  # like an S3 ClientError, not a SourceImageIOError
+
+    monkeypatch.setattr(get_image_model(), "get_rendition", refuse)
+
+    head = head_of(client.get("/blogs/synthetic_blog/"))
+
+    assert meta(head, property="og:image") == []
+    assert "no social rendition for cover image" in caplog.text

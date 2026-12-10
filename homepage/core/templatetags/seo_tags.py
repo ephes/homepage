@@ -12,7 +12,6 @@ from django import template
 from django.http import Http404
 from django.urls import NoReverseMatch, reverse
 from django.utils.html import format_html
-from wagtail.images.models import SourceImageIOError
 
 register = template.Library()
 logger = logging.getLogger(__name__)
@@ -104,19 +103,20 @@ def page_url(context: Any) -> str:
 
 @register.simple_tag(takes_context=True)
 def blog_social_image(context: Any, blog: Blog) -> dict[str, Any] | None:
-    """The blog cover as django-cast's 1200x630 JPEG social rendition, or ``None``.
+    """The blog cover in django-cast's social rendition (a JPEG of up to 1200x630), or ``None``.
 
     Posts use the same rendition (``SOCIAL_COVER_RENDITION_SPEC``) for their
-    ``og:image``, falling back to this blog cover. A cover whose file is
-    missing names no image instead of breaking the blog list.
+    ``og:image``, falling back to this blog cover. The card is an extra: when
+    the rendition cannot be made (a missing file, a storage error such as an
+    S3 ``403``), the list names no image instead of failing.
     """
     cover = blog.cover_image
     if cover is None:
         return None
     try:
         rendition = cover.get_rendition(SOCIAL_COVER_RENDITION_SPEC)
-    except SourceImageIOError:
-        logger.warning("Blog %s: cover image %s has no readable file", blog.pk, cover.pk)
+    except Exception:
+        logger.exception("Blog %s: no social rendition for cover image %s", blog.pk, cover.pk)
         return None
     url = rendition.url
     request = context.get("request")

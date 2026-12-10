@@ -95,6 +95,42 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-10 Wagtail 8.1.1, head metadata of the Django pages and blog lists
+--------------------------------------------------------------------------
+
+Deployed ``58cbdc0`` (last recorded deploy ``47c4f6c``) to staging at 10:29 UTC
+and to production on 2026-12-10 at 10:31 UTC with
+``just deploy-one homepage staging`` / ``production`` from ops-control
+``27766cf4``, with ``PROJECTS_ROOT`` at the parent of a ``git archive`` export
+of ``58cbdc0``. ``f12b091`` to ``58cbdc0`` move the lock from Wagtail 8.1 to
+8.1.1 (seven security fixes, ``docs/development.rst``; no other locked package
+changed, no migration), give ``/``, ``/jochen/`` and ``/katharina/`` a
+description, author and Open Graph website card and ``/katharina/`` its own
+title, and add a website card with the blog cover to the blog lists
+(``docs/seo.rst``). The range also ships ``32da3ae`` and ``f4ce331``, the
+read-only ``content_audit`` command. No setting or ``.env`` change.
+``just pyinfra-check`` on both hosts showed only the source sync and the steps
+it triggers (uv sync, migrate without migrations, collectstatic, search index,
+on production the resume themes, restarts). Local gates on PostgreSQL 17: the
+full suite (1671 passed) and ``tests/migrations`` (8 passed) once on
+``58cbdc0``, prek, ``uv lock --check``, ``makemigrations --check``, Sphinx.
+
+Verified on staging (tailnet route) and then on production: both hosts run
+Wagtail 8.1.1. ``/``, ``/jochen/`` and ``/katharina/`` answer 200 with one
+non-empty description, ``og:title`` equal to the title, ``og:url`` and
+``og:type=website``; ``/katharina/`` is titled "Katharina".
+``/blogs/ephes_blog/`` names the cover as a 1200x630 JPEG rendition from
+CloudFront (answers 200, ``image/jpeg``) with ``summary_large_image``. The
+RSS feed and the portfolio host answer 200. Both production units run with
+new PIDs, ``NRestarts=0``, and their journals since the deploy hold no
+warning.
+
+Rollback, only after the owner authorizes it: revert ``f12b091`` to
+``58cbdc0`` on main, then run ``just pyinfra-check homepage production`` and
+``just deploy-one homepage production`` with ``PROJECTS_ROOT`` at the parent of
+a clean export of the reverted commit. No database step; the rollback returns
+to Wagtail 8.1 without its security fixes.
+
 2026-12-10 Media storage outside the settings, media Cache-Control, WhiteNoise order, document allowlist
 --------------------------------------------------------------------------------------------------------
 

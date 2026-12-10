@@ -88,6 +88,29 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-10 Image worklist in the content audit
+---------------------------------------------
+
+Deployed ``e74e30f`` (last recorded deploy ``c875889``) to staging and then to
+production on 2026-12-10 with ``just deploy-one homepage staging`` /
+``production`` from ops-control ``e853c1e6``, with ``PROJECTS_ROOT`` at the
+parent of a clean worktree of ``e74e30f``. ``e74e30f`` adds
+``content_audit --by-image`` (:doc:`media_utils`); no dependency, migration or
+``.env`` change. ``just pyinfra-check`` on both hosts showed only the source
+sync and the steps it triggers; an ``rsync --checksum`` dry run listed only the
+changed files and the docs of ``00fc98c``. Local gates: pre-commit hooks on the
+changed files and ``homepage/core/tests/test_content_audit.py`` on SQLite
+(3 passed).
+
+Verified on staging and then on production: the deployed command file has the
+sha256 of the worktree, both units are active with ``NRestarts=0``, ``/`` and
+``/blogs/ephes_blog/`` answer 200 and the journal holds no warning since the
+deploy. A read-only ``content_audit --by-image --limit 3`` exits 0 and lists
+one task per image.
+
+Rollback: none needed for data; deploy ``00fc98c`` the same way to remove the
+option.
+
 2026-12-10 Stalled weeknote conversion diagnostic
 -------------------------------------------------
 

@@ -171,7 +171,7 @@ class Command(BaseCommand):
                         boundary = "body budget"
                         if not report:
                             boundary = f"page {next_pk} exceeds the body budget"
-                            retry = "Increase --max-body-bytes and retry with"
+                            retry = "Increase --max-body-bytes, keep the other flags and retry with"
                     break
                 body_bytes += post._body_bytes
                 # What the conversion is computed from. It is compared with the page again
@@ -193,7 +193,7 @@ class Command(BaseCommand):
                     boundary = "report budget"
                     if not report:
                         boundary = f"page {next_pk} exceeds the report budget"
-                        retry = "Increase --max-report-bytes and retry with"
+                        retry = "Increase --max-report-bytes, keep the other flags and retry with"
                     break
                 report_bytes += entry_bytes
                 warning_count += len(conversion.warnings)

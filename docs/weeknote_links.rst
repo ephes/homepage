@@ -294,7 +294,8 @@ to a later run; this ID boundary is not a content snapshot.
 
 If the next body or receipt cannot fit even in a fresh invocation, the error names
 the page ID and the flag to increase (``--max-body-bytes`` or
-``--max-report-bytes``). Retry from the printed cursor with that larger limit.
+``--max-report-bytes``). Retry from the printed cursor with that larger
+limit and the original scope/write/publish/suppression flags.
 If the candidate disappeared from the selection before body admission, the
 command reports its ID separately. Retry from the printed cursor in that case
 with the original budgets.

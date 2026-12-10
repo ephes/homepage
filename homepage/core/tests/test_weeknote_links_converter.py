@@ -1575,7 +1575,7 @@ def test_first_page_exceeds_budget(monkeypatch, tmp_path, flag):
             stdout=io.StringIO(),
             stderr=stderr,
         )
-    assert f"Increase {flag}" in stderr.getvalue()
+    assert f"Increase {flag}, keep the other flags and retry with" in stderr.getvalue()
     assert "--after-pk 3 --through-pk 10" in str(exc.value)
     assert json.loads(report.read_text()) == []
     assert FakeQuerySet.hydrated == ([] if flag == "--max-body-bytes" else [post.pk])
@@ -1594,8 +1594,10 @@ def test_partial_run_when_candidate_disappears_before_admission(monkeypatch, tmp
         return original_filter(queryset, **kwargs)
 
     monkeypatch.setattr(FakeQuerySet, "filter", filter_after_removal)
+    stderr = io.StringIO()
     with pytest.raises(DjangoCommandError, match=f"page {post.pk} is no longer in scope") as exc:
-        call_command("convert_weeknote_links", report=str(tmp_path / "report.json"))
+        call_command("convert_weeknote_links", report=str(tmp_path / "report.json"), stderr=stderr)
+    assert "continue with the same flags" in stderr.getvalue()
     assert f"--after-pk 0 --through-pk {post.pk}" in str(exc.value)
     assert "budget" not in str(exc.value)
 

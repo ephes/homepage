@@ -61,9 +61,18 @@ fi
         "dssim",
         """
 cat "$1" > /dev/null
-cat >> /dev/null
+encoded=$(cat)
 printf '%s\n' "$1" >> references
-if [ -f all_scores ]; then cat scores; else sed -n "$(wc -l < references | tr -d ' ')p" scores; fi
+if [ -f target_quality ]; then
+    awk -v quality="${encoded#encoded at }" -v target="$(cat target_quality)" 'BEGIN {
+        score = 0.015 + (target - quality) * 0.003
+        print (score < 0 ? 0 : score)
+    }'
+elif [ -f all_scores ]; then
+    cat scores
+else
+    sed -n "$(wc -l < references | tr -d ' ')p" scores
+fi
 if [ -f scorer_failure ]; then exit 19; fi
 """,
     )
@@ -96,8 +105,8 @@ def optimize(directory, script=SCRIPT):
     [
         (["0.014250"], [80], 80),
         (["1.5e-2\t/dev/stdin"], [80], 80),
-        (["0.010", "0.016500", "0.015"], [80, 70, 75], 75),
-        (["0.020", "0.017"] + ["0.018"] * 5, [80, 90, 95, 97, 98, 99, 100], 90),
+        (["0.010", "0.016500", "0.015"], [80, 40, 60], 60),
+        (["0.020", "0.017"] + ["0.018"] * 5, [80, 90, 95, 98, 99, 100], 90),
     ],
 )
 def test_final_quality_was_measured(jpeg_tools, tmp_path, scores, trials, chosen):
@@ -109,8 +118,21 @@ def test_final_quality_was_measured(jpeg_tools, tmp_path, scores, trials, chosen
     assert (directory / "clip_cjpeg_dssim.jpg").read_bytes() == f"encoded at {chosen}".encode()
 
 
+@pytest.mark.parametrize("target", [1, 35, 98, 100])
+def test_search_reaches_target_quality(jpeg_tools, tmp_path, target):
+    directory = prepare(tmp_path / "case", [])
+    (directory / "target_quality").write_text(str(target))
+
+    result = optimize(directory)
+
+    assert result.returncode == 0, result.stderr
+    trials = (directory / "references").read_text().splitlines()
+    assert len(trials) <= 7
+    assert (directory / "clip_cjpeg_dssim.jpg").read_bytes() == f"encoded at {target}".encode()
+
+
 def test_reference_is_decoded_once_and_private_to_each_search(jpeg_tools, tmp_path):
-    directories = [prepare(tmp_path / str(index), ["0.020"] * 7) for index in range(2)]
+    directories = [prepare(tmp_path / str(index), ["0.010"] * 7) for index in range(2)]
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         results = list(pool.map(optimize, directories))

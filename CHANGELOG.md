@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- JPEG optimization searches across qualities 1–100, so it can reach the DSSIM
+  target far from the initial quality of 80 within the seven-trial budget.
+
 - `update_blog_cover_image --blog-id` selects a blog by Wagtail page ID when several blogs share a slug.
 
 - Add `content_audit --by-image` to list each missing library description or

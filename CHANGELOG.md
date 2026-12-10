@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Security relock: django-allauth 65.23.1 (rate-limit bypass through
+  IPv4-mapped IPv6 addresses, rate-limit windows sharing a cache entry),
+  gunicorn 27.0.1 (stricter request parsing against request smuggling) and
+  psycopg 3.3.10; no other locked package changes. The dependency-lock test
+  checks the allauth and gunicorn floors. See `docs/development.rst`.
+- Production keeps database connections for 60 seconds
+  (`DJANGO_CONN_MAX_AGE`, `0` restores one connection per request) with health
+  checks, and sets `ATOMIC_REQUESTS = False` explicitly instead of losing it
+  when `DATABASE_URL` replaces the database setting. Sentry profiling uses the
+  regular `profiles_sample_rate` option instead of `_experiments`. See
+  `docs/deploy.rst` (Database Connections).
 - Wagtail 8.1.1 with seven security fixes (stored XSS through `TableBlock`,
   information disclosure when copying pages recursively, among others);
   `pyproject.toml` requires `wagtail>=8.1.1,<8.2` and a test checks the

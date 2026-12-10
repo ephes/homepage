@@ -2121,6 +2121,29 @@ host and renders it into ``.env`` via the ``wagtail_deploy`` role
 (``wagtail_django_sentry_environment``), so staging deploys report
 ``environment=staging``.
 
+.. _database-connections:
+
+Database Connections
+~~~~~~~~~~~~~~~~~~~~
+
+``config.settings.production`` reads ``DATABASE_URL`` and adds three options to
+the ``default`` database:
+
+* ``CONN_MAX_AGE`` from ``DJANGO_CONN_MAX_AGE``, 60 seconds by default: each
+  gunicorn worker and the ``homepage-db-worker`` process keep their
+  connection for up to a minute instead of opening one per request. ``0``
+  restores a connection per request. Every such process holds one
+  PostgreSQL connection while it is alive, so the number of workers counts
+  against ``max_connections``.
+* ``CONN_HEALTH_CHECKS = True``: a kept connection is checked before reuse, so a
+  PostgreSQL restart costs a reconnect instead of a failed request.
+* ``ATOMIC_REQUESTS = False``, unlike ``config/settings/base.py`` (local
+  development and tests). Requests are not wrapped in a transaction; the
+  timing of Webmention delivery depends on it (:doc:`indieweb`). Switching it
+  on is an owner decision.
+
+``homepage/tests/test_production_database.py`` guards the three values.
+
 .. _sentry-privacy:
 
 Sentry Privacy
@@ -2135,7 +2158,8 @@ cookies or request bodies (form posts, JSON payloads, uploads).
 
 These are fixed defaults, not ``.env`` settings; change them in the settings
 module only after an owner decision. ``homepage/tests/test_production_sentry.py``
-guards them.
+guards them, and also that profiling (1 % of the sampled transactions) is set
+with the regular ``profiles_sample_rate`` option instead of ``_experiments``.
 
 .. _hsts:
 

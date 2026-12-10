@@ -122,6 +122,16 @@ TEMPLATES[0]["OPTIONS"]["loaders"] = [
 # Use the Heroku-style specification
 # Raises ImproperlyConfigured exception if DATABASE_URL not in os.environ
 DATABASES["default"] = env.db("DATABASE_URL")
+# Keep a connection per gunicorn worker for up to a minute instead of opening one
+# per request; 0 restores a new connection per request.
+DATABASES["default"]["CONN_MAX_AGE"] = env.int("DJANGO_CONN_MAX_AGE", default=60)
+# Reconnect before reusing a connection closed by a PostgreSQL restart.
+DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
+# Deliberately off, unlike base.py: requests are not wrapped in a transaction,
+# so Webmentions registered with on_commit leave when the publishing code's own
+# transaction commits, not when the admin request ends (docs/indieweb.rst).
+# Turning it on changes that timing and is the owner's decision.
+DATABASES["default"]["ATOMIC_REQUESTS"] = False
 
 # CACHING
 # ------------------------------------------------------------------------------
@@ -199,10 +209,8 @@ sentry_sdk.init(
     # something more human-readable.
     # release="myapp@1.0.0",
     #
-    # set up profiling
-    _experiments={
-        "profiles_sample_rate": 0.01,
-    },
+    # Profile 1 % of the sampled transactions.
+    profiles_sample_rate=0.01,
 )
 
 # Logging

@@ -185,10 +185,11 @@ Only committed publications
      webmentions leave after that transaction has committed;
    * with ``ATOMIC_REQUESTS`` (the default in ``config/settings/base.py``, used
      for local development and tests) it is the request;
-   * ``config/settings/production.py`` replaces the database setting and does
-     not set ``ATOMIC_REQUESTS``, so in production it is the transaction the
-     publishing code itself opened, and the delivery can run before the admin
-     request has finished;
+   * ``config/settings/production.py`` replaces the database setting and sets
+     ``ATOMIC_REQUESTS = False`` on purpose, so in production it is the
+     transaction the publishing code itself opened, and the delivery can run
+     before the admin request has finished. Turning it on would move delivery
+     to the end of the admin request; that is an owner decision;
    * when the publishing connection is in autocommit, ``on_commit`` calls the
      delivery at once, so it runs inside the signal receiver, after Wagtail has
      saved the page as live. There is nothing left to roll back in that case.

@@ -162,6 +162,30 @@ SQLite checks do not substitute for PostgreSQL validation. Deploy with the
 committed lock, apply migrations, and collect static files through the deployment
 workflow.
 
+2026-12-10 django-allauth, gunicorn and psycopg security update
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+``uv lock --upgrade-package`` moves exactly four locked packages:
+django-allauth 65.19.5 to 65.23.1, gunicorn 26.2.0 to 27.0.1, and psycopg and
+psycopg-binary 3.3.6 to 3.3.10. OSV listed nothing for these versions; the
+security notes come from the upstream changelogs:
+
+* django-allauth 65.23.0 fixes a rate-limit bypass through IPv4-mapped IPv6
+  addresses (a denial of service), and 65.21.1 one through rate-limit windows
+  that shared a cache entry. The site relies on allauth's per-IP limits
+  (``ACCOUNT_RATE_LIMITS``). The other fixes in 65.20 to 65.23 concern MFA,
+  social providers and the OpenID provider, none of which the site configures.
+* gunicorn 27.0.0 rejects more malformed requests (``Transfer-Encoding`` that
+  does not end in ``chunked``, whitespace before a header colon, non-digit
+  ``Content-Length``, bare LF line endings), which hardens the parser against
+  request smuggling. Such requests now get 400 instead of being served.
+* psycopg 3.3.7 to 3.3.10 are bug-fix releases (crashes after a closed
+  connection, leaked prepared statements, cancellation).
+
+``pyproject.toml`` keeps its ranges. ``homepage/tests/test_dependency_lock.py``
+now also checks ``django-allauth>=65.23.0`` and ``gunicorn>=27.0.0`` in the
+lock.
+
 2026-12-10 Wagtail security update
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -329,7 +353,7 @@ Deployment
 
 * ``just deploy-staging`` - Deploy to staging via ops-control (SOPS)
 * ``just deploy-production`` - Deploy to production via ops-control (SOPS)
-* Deploy bootstraps ops-control collections via ``uvx ansible-galaxy`` and runs playbooks via ``uvx ansible-playbook``
+* ops-control deploys with pyinfra; no Ansible bootstrap is needed (:doc:`deploy`)
 
 Blog Cover Image
 ~~~~~~~~~~~~~~~~

@@ -41,6 +41,8 @@ print(json.dumps({
     "before_send": getattr(options["before_send"], "__qualname__", None),
     "before_send_transaction": getattr(options["before_send_transaction"], "__qualname__", None),
     "include_local_variables": options["include_local_variables"],
+    "profiles_sample_rate": options["profiles_sample_rate"],
+    "experiments": options["_experiments"],
 }))
 """
 
@@ -75,3 +77,10 @@ def test_production_sentry_scrubs_newsletter_tokens(tmp_path):
     assert options["before_send"] == "scrub_newsletter_tokens"
     assert options["before_send_transaction"] == "drop_newsletter_transactions"
     assert options["include_local_variables"] is False
+
+
+def test_production_sentry_sets_the_profile_rate_as_a_regular_option(tmp_path):
+    options = load_production_sentry_options(tmp_path)
+
+    assert options["profiles_sample_rate"] == 0.01
+    assert "profiles_sample_rate" not in options["experiments"]

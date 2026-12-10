@@ -24,14 +24,14 @@ def jpeg_tools(tmp_path, monkeypatch):
         "mozjpeg",
         """
 printf '%s\n' "$2" >> qualities
-if [ -f final_failure ] && [ "$(wc -l < qualities)" -gt 1 ]; then
-    case "$(cat final_failure)" in
+if [ -f bad_output ]; then
+    case "$(cat bad_output)" in
         partial) printf partial; exit 17;;
         invalid) printf partial; exit 0;;
         empty) exit 0;;
     esac
 fi
-printf 'encoded at %s' "$2"
+printf 'call %d encoded at %s' "$(wc -l < qualities)" "$2"
 if [ -f encoder_failure ]; then exit 17; fi
 """,
     )
@@ -41,7 +41,7 @@ if [ -f encoder_failure ]; then exit 17; fi
 if [ "$1" = -regard-warnings ]; then shift; fi
 if [ "$2" = null: ]; then
     case "$1" in
-        jpeg:*) grep -q '^encoded at [0-9][0-9]*$' "${1#jpeg:}";;
+        jpeg:*) grep -q '^call [0-9][0-9]* encoded at [0-9][0-9]*$' "${1#jpeg:}";;
     esac
 elif [ "$1" = - ]; then
     cat
@@ -62,9 +62,10 @@ fi
         """
 cat "$1" > /dev/null
 encoded=$(cat)
+printf '%s\n' "$encoded" >> measured
 printf '%s\n' "$1" >> references
 if [ -f target_quality ]; then
-    awk -v quality="${encoded#encoded at }" -v target="$(cat target_quality)" 'BEGIN {
+    awk -v quality="${encoded##* }" -v target="$(cat target_quality)" 'BEGIN {
         score = 0.015 + (target - quality) * 0.003
         print (score < 0 ? 0 : score)
     }'
@@ -109,13 +110,14 @@ def optimize(directory, script=SCRIPT):
         (["0.020", "0.017"] + ["0.018"] * 5, [80, 91, 96, 99, 100], 91),
     ],
 )
-def test_final_quality_was_measured(jpeg_tools, tmp_path, scores, trials, chosen):
+def test_publishes_measured_winner(jpeg_tools, tmp_path, scores, trials, chosen):
     directory = prepare(tmp_path / "case", scores)
     result = optimize(directory)
 
     assert result.returncode == 0, result.stderr
-    assert (directory / "qualities").read_text().splitlines() == list(map(str, [*trials, chosen]))
-    assert (directory / "clip_cjpeg_dssim.jpg").read_bytes() == f"encoded at {chosen}".encode()
+    assert (directory / "qualities").read_text().splitlines() == list(map(str, trials))
+    measured = (directory / "measured").read_bytes().splitlines()
+    assert (directory / "clip_cjpeg_dssim.jpg").read_bytes() == measured[trials.index(chosen)]
 
 
 @pytest.mark.parametrize("target", [1, 35, 47, 64, 69, 74, 79, 98, 100])
@@ -128,7 +130,7 @@ def test_search_reaches_target_quality(jpeg_tools, tmp_path, target):
     assert result.returncode == 0, result.stderr
     trials = (directory / "references").read_text().splitlines()
     assert len(trials) <= 7
-    assert (directory / "clip_cjpeg_dssim.jpg").read_bytes() == f"encoded at {target}".encode()
+    assert (directory / "clip_cjpeg_dssim.jpg").read_bytes() == f"call {len(trials)} encoded at {target}".encode()
 
 
 def test_reference_is_decoded_once_and_private_to_each_search(jpeg_tools, tmp_path):
@@ -152,7 +154,7 @@ def test_reference_is_decoded_once_and_private_to_each_search(jpeg_tools, tmp_pa
 
 @pytest.mark.parametrize("failure", ["partial", "invalid", "empty"])
 @pytest.mark.parametrize("overwrite", [False, True])
-def test_destination_survives_bad_final_output(jpeg_tools, tmp_path, failure, overwrite):
+def test_destination_survives_bad_candidate(jpeg_tools, tmp_path, failure, overwrite):
     directory = prepare(tmp_path / "case", ["0.015"])
     source = directory / "clip.jpg"
     destination = directory / "clip_cjpeg_dssim.jpg"
@@ -165,26 +167,28 @@ def test_destination_survives_bad_final_output(jpeg_tools, tmp_path, failure, ov
         destination.write_bytes(b"previous")
     destination.chmod(0o640)
     original = destination.read_bytes()
-    failure_file = directory / "final_failure"
+    failure_file = directory / "bad_output"
     failure_file.write_text(failure)
     original_entries = set(directory.iterdir())
 
     result = optimize(directory, script)
 
     assert result.returncode != 0
-    assert (directory / "qualities").read_text().splitlines() == ["80", "80"]
+    assert (directory / "qualities").read_text().splitlines() == ["80"]
     assert destination.read_bytes() == original
     assert source.read_bytes() == b"original"
-    tool_logs = {directory / name for name in ("qualities", "decodes", "references")}
+    tool_logs = {directory / name for name in ("qualities", "decodes")}
+    if failure != "partial":
+        tool_logs.update({directory / "references", directory / "measured"})
     assert set(directory.iterdir()) == original_entries | tool_logs
     assert not list(jpeg_tools.iterdir())
 
     failure_file.unlink()
-    (directory / "references").unlink()
+    (directory / "references").unlink(missing_ok=True)
     result = optimize(directory, script)
 
     assert result.returncode == 0, result.stderr
-    assert destination.read_bytes() == b"encoded at 80"
+    assert destination.read_bytes() == b"call 2 encoded at 80"
     assert destination.stat().st_mode & 0o777 == 0o640
     if not overwrite:
         assert source.read_bytes() == b"original"
@@ -248,5 +252,19 @@ def test_existing_destination_symlink_keeps_its_target_and_mode(jpeg_tools, tmp_
 
     assert result.returncode == 0, result.stderr
     assert destination.is_symlink()
-    assert target.read_bytes() == b"encoded at 80"
+    assert target.read_bytes() == b"call 1 encoded at 80"
     assert target.stat().st_mode & 0o777 == 0o640
+
+
+def test_failed_measurement_discards_previous_best(jpeg_tools, tmp_path):
+    directory = prepare(tmp_path / "case", ["0.020", "invalid"])
+    destination = directory / "clip_cjpeg_dssim.jpg"
+    destination.write_bytes(b"previous")
+
+    result = optimize(directory)
+
+    assert result.returncode != 0
+    assert (directory / "qualities").read_text().splitlines() == ["80", "91"]
+    assert destination.read_bytes() == b"previous"
+    assert not list(directory.glob(".cjpeg-dssim.*"))
+    assert not list(jpeg_tools.iterdir())

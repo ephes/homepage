@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- JPEG optimization publishes the exact candidate measured by DSSIM, saving a final encoder pass.
+
 - Add `get_video_data.py --display-size` to print square-pixel layout dimensions
   for anamorphic videos, accounting for rotation.
 

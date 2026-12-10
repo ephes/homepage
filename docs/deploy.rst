@@ -96,7 +96,7 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
     uv run python manage.py install_json_resume_catalog_themes
 
 2026-12-10 Media storage outside the settings, media Cache-Control, WhiteNoise order, document allowlist
--------------------------------------------------------------------------------------------------------
+--------------------------------------------------------------------------------------------------------
 
 Deployed ``47c4f6c`` (last recorded deploy ``b18c111``) to staging at 09:24 UTC
 and to production on 2026-12-10 at 09:26 UTC with

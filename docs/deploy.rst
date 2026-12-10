@@ -88,6 +88,45 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-10 Security relock, database connections, single log lines
+------------------------------------------------------------------
+
+Deployed ``c4616a2`` (last recorded deploy ``58cbdc0``) to staging at 12:03 UTC
+and to production on 2026-12-10 at 12:06 UTC with
+``just deploy-one homepage staging`` / ``production`` from ops-control
+``3b0ede08``, with ``PROJECTS_ROOT`` at the parent of a ``git archive`` export
+of ``c4616a2``. ``da6201c`` relocks django-allauth 65.23.1, gunicorn 27.0.1
+and psycopg 3.3.10 (no other locked package, no migration) and sets
+``CONN_MAX_AGE`` 60, ``CONN_HEALTH_CHECKS`` and ``ATOMIC_REQUESTS = False``
+(:ref:`database-connections`); ``23c69c0`` logs the application loggers once
+from ``INFO`` (:ref:`logging`), drops two dead settings and the Ansible
+bootstrap recipe. No ``.env`` change: both new variables have defaults.
+``just pyinfra-check`` on both hosts showed only the source sync and the steps
+it triggers. Before the deploy production held 13 of 100 PostgreSQL
+connections. Local gates on PostgreSQL 17 (Python 3.15.2): the full suite
+(1612 passed) and ``tests/migrations`` (8 passed) on ``c4616a2``, prek,
+``uv lock --check``, ``makemigrations --check``, dependency audit, Sphinx.
+
+Verified on staging and then on production: a read-only ``manage.py shell``
+probe shows the four new package versions, ``CONN_MAX_AGE`` 60, health checks
+on, ``ATOMIC_REQUESTS`` off and the ``cast`` logger at ``INFO`` without a
+handler; ``uv.lock`` and ``config/settings/production.py`` on the host match
+``c4616a2``. ``/``, ``/jochen/``, ``/blogs/ephes_blog/`` and its RSS feed
+answer 200 on the gunicorn origin, the public site and the portfolio host
+answer 200. The site keeps three idle connections to its database (production
+26 of 100 in total). One unauthenticated ``GET /indieweb/micropub/?q=config``
+(401) wrote its ``No authorization token provided`` warning twice into the
+journal before the deploy and once after it. Both production units run with
+new PIDs, ``NRestarts=0``, and their journals since the deploy hold no other
+warning.
+
+Rollback, only after the owner authorizes it: revert ``da6201c`` to
+``c4616a2`` on main, then run ``just pyinfra-check homepage production`` and
+``just deploy-one homepage production`` with ``PROJECTS_ROOT`` at the parent of
+a clean export of the reverted commit. No database step; the rollback returns
+to the old packages without their security fixes. ``DJANGO_CONN_MAX_AGE=0`` in
+``.env`` alone restores a connection per request.
+
 2026-12-10 Wagtail 8.1.1, head metadata of the Django pages and blog lists
 --------------------------------------------------------------------------
 

@@ -95,6 +95,40 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-10 Sitemaps, robots.txt Sitemap line, self-canonical list pages
+-----------------------------------------------------------------------
+
+Deployed ``93f8a5b`` (last recorded deploy ``f402189``) to production on
+2026-12-10 at 03:29 UTC as a routine code-only deploy with
+``just deploy-one homepage production`` from ops-control ``6445d2d9``, with
+``PROJECTS_ROOT`` at the parent of a ``git archive`` export of ``93f8a5b``.
+The change adds ``/sitemap.xml`` on both hosts, the ``Sitemap:`` line in
+``robots.txt`` and self-canonical follow-up pages of the blog list
+(``docs/seo.rst``); ``INSTALLED_APPS`` gains ``django.contrib.sitemaps`` and
+``wagtail.contrib.sitemaps`` (no models, no migration). The range also ships
+the development runner fixes and the removal of unused legacy files
+(``959ef93`` to ``5077b0f``), which do not run on the host.
+``just pyinfra-check homepage production`` showed only the source sync and the
+steps it triggers (uv sync, migrate without migrations, collectstatic, search
+index, restarts); no unit or environment change.
+
+Verified after the deploy: ``https://wersdoerfer.de/sitemap.xml`` answers 200
+with 277 entries, all on ``wersdoerfer.de``: the ephes blog and its 276 live,
+public posts (the read-only count on the host is 277), no family blog entry
+and not the placeholder ``/blogs/``. ``https://design.wersdoerfer.de/sitemap.xml``
+answers 200 with the portfolio page and its 9 projects, all on
+``design.wersdoerfer.de``. Each host's ``robots.txt`` ends with its own
+``Sitemap:`` URL. ``/blogs/ephes_blog/?page=2`` (also with ``utm_source``)
+names itself as canonical, the first page and ``?page=2&search=django`` name
+the list. Both units run with new PIDs, ``NRestarts=0``, and their journals
+since the deploy hold no warning.
+
+Rollback, only after the owner authorizes it: revert ``b992f78`` and
+``93f8a5b`` on main, then run ``just pyinfra-check homepage production`` and
+``just deploy-one homepage production`` with ``PROJECTS_ROOT`` at the parent of
+a clean export of the reverted commit. No database step and no static rebuild
+are needed.
+
 2026-12-09 django-cast d46a0a64 (gallery signature lock, editor placeholders)
 -----------------------------------------------------------------------------
 

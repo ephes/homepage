@@ -150,9 +150,16 @@ JPEG quality search
 
 Run ``scripts/cjpeg-dssim.sh mozjpeg path/to/image.jpg`` (or use ``jpegoptim``
 as the encoder). The search accepts a measured DSSIM score at or above the
-lower bound and below the upper bound. After seven trials outside the band,
-it uses the measured quality with the score closest to the band, keeping
-the first trial on a tie. Quality stays within 1–100.
+lower bound and below the upper bound. The first trial uses quality 80. A score below the band
+narrows the remaining range (initially 1–100) to lower qualities. A score at
+or above the upper bound narrows it to higher qualities. When the score at 80 calls for lower quality, the next trial uses 48.
+Five further measurements can distinguish all 31 qualities between 48 and 80.
+Elsewhere the search uses the midpoint of the remaining range, rounding in the
+direction of the search when the midpoint falls between two integers.
+If the range is empty or seven measurements have been made without a hit,
+the script uses the measured quality closest to the band, keeping the first
+on a tie. This search assumes that increasing quality generally lowers DSSIM.
+Local reversals and the trial limit can leave a better quality unmeasured.
 The source is decoded once into a private temporary PNG shared by all trials.
 The script removes it on exit, including ordinary interrupts.
 The default output is ``image_cjpeg_dssim.jpg``. Set ``OUTPUTFILESUFFIX`` to an

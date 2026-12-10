@@ -65,9 +65,8 @@ fi
 # CONFIGURABLE RUNTIME VARIABLES
 ###############################################################################
 
-# Initial JPEG quality and summand/subtrahend settings to start from
+# First JPEG quality to measure
 INITIAL_JPEG_QUALITY="80"
-JPEG_QUALITY_SUMMAND_SUBTRAHEND="20"
 
 # The dissimilarity range in which we accept a recompressed JPEG image
 DSSIM_LOWER_BOUND="0.014250"
@@ -110,7 +109,7 @@ main () {
 		return 1
 	fi
 	local quality
-	quality=$(optimize_quality_level "$INITIAL_JPEG_QUALITY" "$JPEG_QUALITY_SUMMAND_SUBTRAHEND") || return 1
+	quality=$(optimize_quality_level "$INITIAL_JPEG_QUALITY") || return 1
 	publish_jpeg "$quality"
 }
 
@@ -148,7 +147,7 @@ publish_jpeg () {
 }
 
 function optimize_quality_level () {
-	local quality=$1 step=$2
+	local quality=$1 low=1 high=100
 	local trial score decision direction distance better best_quality best_distance=
 	for (( trial=0; trial<7; trial++ )); do
 		if ! score=$(calculate_dissimilarity "$quality"); then
@@ -175,9 +174,22 @@ function optimize_quality_level () {
 			best_distance=$distance
 		fi
 
-		(( step = step > 1 ? step / 2 : 1 ))
-		(( quality += direction * step ))
-		(( quality = quality < 1 ? 1 : quality > 100 ? 100 : quality ))
+		if (( direction < 0 )); then
+			high=$((quality - 1))
+		else
+			low=$((quality + 1))
+		fi
+		if (( low > high )); then
+			break
+		fi
+		# With five trials after the second probe, bisection can cover
+		# 31 qualities on each side. Keep all of 49..79 reachable.
+		if (( trial == 0 && low == 1 && high == 79 )); then
+			quality=48
+		else
+			# Round toward the direction of travel for even-sized ranges.
+			quality=$(((low + high + (direction > 0)) / 2))
+		fi
 	done
 	printf '%s\n' "$best_quality"
 }

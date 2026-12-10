@@ -9,6 +9,8 @@ should not index:
   render ``<meta name="robots" content="noindex">``);
 * pages of the plain Wagtail ``Page`` type. They have no template of their own;
   the main site's root ``/blogs/`` is such a placeholder;
+* django-cast home pages set up as an alias (``alias_for_page``): they only
+  redirect to the page they stand for;
 * pages whose URL a Django route serves instead of Wagtail. The check resolves
   the path with the URL configuration of the request's host.
 
@@ -28,10 +30,15 @@ from wagtail.contrib.sitemaps import Sitemap
 
 class IndexablePagesSitemap(Sitemap):
     def items(self):
-        from cast.models import Blog
+        from cast.models import Blog, HomePage
         from wagtail.models import Page
 
-        pages = super().items().exclude(content_type=ContentType.objects.get_for_model(Page))
+        pages = (
+            super()
+            .items()
+            .exclude(content_type=ContentType.objects.get_for_model(Page))
+            .exclude(pk__in=HomePage.objects.filter(alias_for_page__isnull=False).values("pk"))
+        )
         noindex_paths = list(Blog.objects.filter(noindex=True).values_list("path", flat=True))
         if noindex_paths:
             below_noindex_blog = Q()

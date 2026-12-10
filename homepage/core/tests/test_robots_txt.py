@@ -11,16 +11,14 @@ def disallows(urlconf: str, path: str) -> bool:
     """Match like RFC 9309 crawlers do (``*`` is a wildcard, rules are prefixes).
 
     ``urllib.robotparser`` treats ``*`` literally before Python 3.14, so the
-    rules are matched here. robots.txt has one group with only Disallow rules,
-    followed by the Sitemap line (test_canonical_and_sitemap.py checks its URL).
+    rules are matched here. robots.txt has one group with only Disallow rules;
+    the Sitemap line after it is checked in homepage/tests/test_canonical_and_sitemap.py.
     """
     view = resolve("/robots.txt", urlconf=urlconf).func
     response = view(RequestFactory().get("/robots.txt"))
     assert response["Content-Type"] == "text/plain; charset=utf-8"
-    group, *rules, blank, sitemap = response.content.decode().splitlines()
+    group, *rules = response.content.decode().split("\n\n")[0].splitlines()
     assert group == "User-agent: *"
-    assert blank == ""
-    assert sitemap.startswith("Sitemap: http") and sitemap.endswith("/sitemap.xml")
     assert all(rule.startswith("Disallow: /") and "$" not in rule for rule in rules)
     patterns = [rule.removeprefix("Disallow: ") for rule in rules]
     return any(re.match(".*".join(map(re.escape, pattern.split("*"))), path) for pattern in patterns)

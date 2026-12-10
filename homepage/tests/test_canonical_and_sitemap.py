@@ -10,7 +10,7 @@ import xml.etree.ElementTree as ET
 import pytest
 from bs4 import BeautifulSoup
 from cast.devdata import create_user
-from cast.models import Blog, Post, TemplateBaseDirectory
+from cast.models import Blog, HomePage, Post, TemplateBaseDirectory
 from django.core.management import call_command
 from wagtail.models import Locale, Page, PageViewRestriction, Site
 
@@ -119,6 +119,9 @@ def test_main_sitemap_lists_only_indexable_live_pages(client, home, blog, owner,
     add_post(blog, owner, "über-python")
     # django-cast serves /blogs/select-theme/ itself, so a page there is never reached.
     home.add_child(instance=Blog(title="Shadowed", slug="select-theme", owner=owner))
+    # A home page alias only redirects to its target; a home page without alias stays listed.
+    home.add_child(instance=HomePage(title="Alias", slug="alias", alias_for_page=blog))
+    home.add_child(instance=HomePage(title="Start", slug="start"))
     add_project(portfolio)
 
     # /blogs/ is the plain Wagtail root page, a placeholder without a template.
@@ -127,6 +130,7 @@ def test_main_sitemap_lists_only_indexable_live_pages(client, home, blog, owner,
         f"{LIST}beitrag/",
         f"{LIST}%C3%BCber-python/",
         "https://testserver/blogs/family_blog_2/",
+        "https://testserver/blogs/start/",
     }
 
 
@@ -157,3 +161,13 @@ def test_robots_txt_names_the_sitemap_of_the_same_site(client, settings, portfol
 
     assert response.status_code == 200
     assert response.content.decode().endswith(f"\n\nSitemap: {expected}\n")
+
+
+def test_robots_txt_names_no_sitemap_without_a_wagtail_site(client):
+    Site.objects.all().delete()
+
+    content = client.get("/robots.txt").content.decode()
+
+    assert "Sitemap:" not in content
+    assert content.endswith("Disallow: /*?*&category_facets=\n")
+    assert client.get("/sitemap.xml").status_code == 404

@@ -60,6 +60,8 @@ its projects. Left out are
 * drafts and pages behind a password, login or group restriction;
 * pages of the plain Wagtail ``Page`` type, which have no template of their
   own. The main site's root ``/blogs/`` is such a placeholder;
+* django-cast home pages set up as an alias (``alias_for_page``), which only
+  redirect to their target;
 * pages whose URL a Django route serves instead of Wagtail. The check resolves
   the path with the URL configuration of the requested host, because Wagtail
   sits below ``/blogs/`` on the main host and at ``/`` on the portfolio host.
@@ -72,7 +74,9 @@ Otherwise the sitemap lists wrong URLs.
 ``robots.txt`` names the sitemap of the same site after its rules:
 ``Sitemap: https://wersdoerfer.de/sitemap.xml`` on the main host,
 ``Sitemap: https://design.wersdoerfer.de/sitemap.xml`` on the portfolio host.
-Hosts without a site of their own fall back to the default site.
+Hosts without a site of their own fall back to the default site. Without
+any Wagtail site (no default either) the sitemap answers 404 and
+``robots.txt`` names none.
 
 Authoring guidance
 ------------------

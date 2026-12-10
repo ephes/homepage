@@ -379,6 +379,12 @@ command flags, including ``--title``, ``--alt-text``, ``--user`` and
 
     just manage update_blog_cover_image --help
 
+Without a selector the command uses the slug ``ephes_blog``. To update a blog
+whose slug is shared by several pages, pass its Wagtail page ID instead of
+``--blog-slug``. For example, to publish a cover for page 42::
+
+    just manage update_blog_cover_image ./cover.png --blog-id 42
+
 Before opening the publication transaction, the command opens the source once
 and stages its bytes privately. The source must be a nonempty regular file
 within ``WAGTAILIMAGES_MAX_UPLOAD_SIZE`` (60 MiB in this project and also the

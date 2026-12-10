@@ -120,6 +120,46 @@ def test_publishes_new_cover_and_keeps_the_old_image(blog, old_cover, new_cover_
     assert stderr == ""
 
 
+def test_selects_only_requested_blog_when_slug_is_ambiguous(blog, old_cover, new_cover_path):
+    root = Page.get_first_root_node()
+    other_home = root.add_child(instance=Page(title="Other home", slug="other-home"))
+    other = other_home.add_child(instance=Blog(title="Other blog", slug=blog.slug, cover_image=old_cover))
+
+    with pytest.raises(CommandError, match="Multiple blogs found"):
+        run(new_cover_path)
+
+    call_command(COMMAND, str(new_cover_path), "--blog-id", str(other.pk), "--user", "cover-editor")
+    other.refresh_from_db()
+    blog.refresh_from_db()
+    assert other.live_revision.as_object().cover_image_id == other.cover_image_id
+    assert other.cover_image_id != old_cover.pk
+    assert blog.cover_image_id == old_cover.pk
+
+
+def test_unknown_blog_id_does_not_fall_back(blog, new_cover_path):
+    with pytest.raises(CommandError, match="No blog found with pk=0"):
+        call_command(COMMAND, str(new_cover_path), "--blog-id", "0", "--user", "cover-editor")
+
+
+@pytest.mark.parametrize("as_keywords", [False, True])
+def test_conflicting_selectors_fail_before_reading_source(tmp_path, as_keywords):
+    path = str(tmp_path / "missing.png")
+    with pytest.raises(CommandError, match="--blog-id") as error:
+        if as_keywords:
+            call_command(COMMAND, path, blog_slug="ephes_blog", blog_id=1)
+        else:
+            call_command(COMMAND, path, "--blog-slug", "ephes_blog", "--blog-id", "1")
+    assert "--blog-slug" in str(error.value)
+
+
+def test_defaults_to_ephes_blog(blog, old_cover, new_cover_path):
+    blog.slug = "ephes_blog"
+    blog.save()
+    call_command(COMMAND, str(new_cover_path), "--user", "cover-editor")
+    blog.refresh_from_db()
+    assert blog.cover_image_id != old_cover.pk
+
+
 def test_no_publish_saves_the_page_without_a_revision(blog, new_cover_path):
     run(new_cover_path, "--title", "new cover", "--no-publish")
 
@@ -521,7 +561,7 @@ def test_publish_refuses_editor_draft_created_during_upload(blog, new_cover_path
 
     monkeypatch.setattr(Image, "save", draft_during_upload)
     with pytest.raises(CommandError, match="changed|draft"):
-        run(new_cover_path)
+        call_command(COMMAND, str(new_cover_path), "--blog-id", str(blog.pk), "--user", "cover-editor")
     assert Blog.objects.get(pk=blog.pk).cover_image_id == blog.cover_image_id
     assert stored_names(storage) == before
 

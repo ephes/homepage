@@ -89,7 +89,7 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
     uv run python manage.py install_json_resume_catalog_themes
 
 2026-12-10 Blog cover target by page ID
---------------------------------------
+---------------------------------------
 
 Deployed ``d483280`` (last recorded deploy ``e74e30f``) to staging and then to
 production on 2026-12-10 with ``just deploy-one homepage staging`` /

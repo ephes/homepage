@@ -2,10 +2,12 @@
 {% load static %}
 {% load webmention_tags %}
 {% load indieweb_tags %}
+{% load seo_tags %}
 
 {% block title %}Jochen{% endblock %}
 
 {% block additionalheaders %}
+  {% blog_feed_links "ephes_blog" %}
   <link rel="authorization_endpoint" href="{% if request.is_secure %}https://{% else %}http://{% endif %}{{ request.get_host }}{% url 'indieweb:auth' %}">
   <link rel="token_endpoint" href="{% if request.is_secure %}https://{% else %}http://{% endif %}{{ request.get_host }}{% url 'indieweb:token' %}">
   <link rel="micropub" href="{% if request.is_secure %}https://{% else %}http://{% endif %}{{ request.get_host }}{% url 'indieweb:micropub' %}">

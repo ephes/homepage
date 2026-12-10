@@ -96,8 +96,12 @@ link to the post. The confirmation still appears if writing the success log fail
 ### Via Management Command
 
 ```bash
-python manage.py test_micropub --title "My Post" --content "Post content" [--blog ephes_blog]
+python manage.py test_micropub --title "My Post" --content "Post content" [--blog ephes_blog] [--publish]
 ```
+
+The command publishes a real post (and sends its webmentions). Outside of
+`DEBUG` it refuses unless `--publish` is given; refusals and failures exit with
+status 1.
 
 ## Handler Details
 
@@ -123,8 +127,11 @@ Supports:
 - Plain text with automatic paragraph breaks
 - Markdown-style code blocks (```language)
 - Headings (# syntax in plain text)
-- Photo URLs (converted to image HTML); the Micropub endpoint only accepts URL
-  strings for `photo` and rejects structured photo objects with `400`
+- Photo URLs (converted to image HTML) with the alternative text from
+  `mp-photo-alt` at the same position, or from a `{"value", "alt"}` object; no
+  alternative text gives an empty `alt`. Other photo shapes are rejected with
+  `400`. django-indieweb's endpoint currently accepts only URL strings for
+  `photo`, so objects only reach the handler when it is called directly
 - Location data (formatted with OpenStreetMap links)
 
 All paragraph HTML (from HTML input, plain text, photos and locations) is

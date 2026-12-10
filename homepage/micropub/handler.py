@@ -56,6 +56,7 @@ LOGGABLE_PROPERTY_NAMES = frozenset(
         "bookmark-of",
         "syndication",
         "mp-slug",
+        "mp-photo-alt",
         "mp-syndicate-to",
         TARGET_BLOG_PROPERTY,
     }
@@ -495,12 +496,15 @@ class CastPostMicropubHandler(MicropubContentHandler):
         """
         Return micropub configuration.
 
-        This tells micropub clients what features are supported.
+        This tells micropub clients what features are supported. There is no
+        ``media-endpoint`` key: django-indieweb fills an empty one with its own
+        media endpoint (``indieweb:media``), which stores uploads in the default
+        storage, so ``q=config`` and ``q=media-endpoint`` name that endpoint.
+        Posts are not syndicated anywhere, so ``syndicate-to`` stays empty.
         """
         return {
             "channels": [{"uid": blog.slug, "name": blog.title} for blog in publishable_blogs_for_user(user)],
-            "media-endpoint": None,  # TODO: Implement media endpoint
-            "syndicate-to": [],  # TODO: Add syndication targets
+            "syndicate-to": [],
             "post-types": [
                 {
                     "type": "note",

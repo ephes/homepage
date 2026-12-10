@@ -47,6 +47,27 @@ python-podcast:
 The rule applies to the Bootstrap 5 theme, the theme both blogs use and
 crawlers see. The other selectable themes keep django-cast's canonical.
 
+Feed autodiscovery
+------------------
+
+Feed readers find a blog's feeds through ``<link rel="alternate">`` in the
+``<head>``. The ``blog_feed_links`` tag
+(``homepage/core/templatetags/seo_tags.py``) writes one link to the RSS feed
+(``/blogs/<blog>/feed/rss.xml``) and one to the Atom feed
+(``/blogs/<blog>/feed/atom.xml``), each titled with the blog's name:
+
+* every page of the Bootstrap 5 theme with a ``blog`` in its context, that is
+  the blog list and the posts (``homepage/templates/cast/bootstrap5/base.html``);
+* the home page ``/`` and the IndieAuth profile ``/jochen/``, which name the
+  feeds of ``ephes_blog``.
+
+The tag uses the same check as django-cast's feed routes: a live blog of the
+requested Wagtail site without view restrictions. A blog behind a password,
+login or group restriction therefore names no feed (its feed answers 404), and
+the portfolio host never names the blog feeds. ``noindex`` does not hide the
+links: the family blog's feeds stay discoverable for feed readers, as its
+pages are.
+
 Sitemap
 -------
 
@@ -105,4 +126,6 @@ After deployment, inspect the rendered ``<head>`` on staging and verify that:
 * unlisted family posts retain their inherited ``noindex`` directive;
 * ``/blogs/<blog>/?page=2`` names itself as canonical; and
 * ``/sitemap.xml`` on both hosts lists public pages of that host only, and
-  ``robots.txt`` names it.
+  ``robots.txt`` names it;
+* a blog list, a post, ``/`` and ``/jochen/`` name the RSS and Atom feeds
+  with ``rel="alternate"``, and the portfolio host names none.

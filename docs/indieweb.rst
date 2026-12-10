@@ -91,10 +91,30 @@ Logging
    they do for pages handled in the admin; production logs from ``WARNING`` up.
 
 Photos
-   ``photo`` values are URL strings. django-indieweb rejects anything else
-   (including ``{"value": ..., "alt": ...}`` objects) with ``400
-   invalid_request`` before the handler runs, so a photo is never dropped
+   Each ``photo`` becomes an image paragraph at the start of the post; the
+   image stays at its URL and is not downloaded. Form clients send the
+   alternative text in ``mp-photo-alt`` at the same position as the photo
+   (``photo[]`` / ``mp-photo-alt[]``); JSON clients may do the same. A photo
+   without alternative text gets an empty ``alt``, so screen readers skip it.
+   The handler also accepts the JSON form ``{"value": url, "alt": text}``,
+   but django-indieweb (locked commit) accepts only URL strings for
+   ``photo`` and rejects such objects with ``400 invalid_request`` before the
+   handler runs. Any other shape (other keys, an ``alt`` that is not text,
+   numbers, lists) is rejected with ``400`` as well; a photo is never dropped
    silently.
+
+Media endpoint and configuration
+   The handler's configuration has no ``media-endpoint`` of its own.
+   django-indieweb fills it with its media endpoint
+   (``/indieweb/media/``, token scope ``media``), which stores uploads in the
+   default storage, so ``q=config`` and ``q=media-endpoint`` name that URL.
+   ``syndicate-to`` is empty: posts are not syndicated.
+
+Test command
+   ``manage.py test_micropub`` creates a post through the handler and
+   publishes it, which also sends webmentions. Outside of ``DEBUG`` it
+   refuses (exit code 1) unless ``--publish`` is given. A missing user or a
+   handler error ends with a ``CommandError`` and exit code 1.
 
 Content sanitization
    The content converter sanitizes every paragraph block with ``nh3`` (a

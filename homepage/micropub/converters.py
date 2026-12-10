@@ -79,11 +79,8 @@ class ContentConverter:
         """
         blocks = []
 
-        # Handle photos first if present
-        photos = properties.get("photo", [])
-        if photos and photos[0]:
-            # Add photo as first block if it's a photo post
-            blocks.extend(self._convert_photos(photos))
+        # Photos come first, as in a photo post.
+        blocks.extend(self._convert_photos(properties.get("photo", []), properties.get("mp-photo-alt", [])))
 
         # Process main content
         if content:
@@ -239,16 +236,45 @@ class ContentConverter:
 
         return blocks
 
-    def _convert_photos(self, photos: list[str]) -> list[tuple[str, Any]]:
-        """Convert photo URLs to image blocks."""
+    @staticmethod
+    def _photo_url_and_alt(photo: Any, form_alt: Any) -> tuple[str, str] | None:
+        """Return the URL and alternative text of one ``photo`` value, or ``None`` for a blank one.
+
+        Micropub sends a photo as a URL string (form-encoded clients name its
+        alternative text in ``mp-photo-alt`` at the same position) or, in JSON,
+        as ``{"value": url, "alt": text}``. Any other shape raises ``ValueError``
+        (``400 invalid_request``) instead of dropping the photo. The message is
+        fixed text: it never quotes the submission.
+        """
+        if isinstance(photo, str):
+            url, alt = photo, form_alt
+        elif isinstance(photo, dict) and isinstance(photo.get("value"), str) and set(photo) <= {"value", "alt"}:
+            url, alt = photo["value"], photo.get("alt", form_alt)
+        else:
+            raise ValueError("Photo must be a URL or an object with value and alt")
+        if alt is None:
+            alt = ""
+        if not isinstance(alt, str):
+            raise ValueError("Photo alternative text must be text")
+        if not url.strip():
+            return None
+        return url, alt
+
+    def _convert_photos(self, photos: list[Any], photo_alts: list[Any]) -> list[tuple[str, Any]]:
+        """Convert photo URLs to image paragraphs with their alternative text.
+
+        A photo without alternative text gets an empty ``alt``, so screen readers
+        skip it instead of announcing a made-up description.
+        """
         blocks = []
-
-        for photo_url in photos:
-            if isinstance(photo_url, str) and photo_url.strip():
-                # For now, we'll add a paragraph with the image
-                # In production, you'd want to download and create Image objects
-                blocks.append(("paragraph", f'<p><img src="{escape(photo_url)}" alt="Photo from micropub"></p>'))
-
+        for index, photo in enumerate(photos):
+            form_alt = photo_alts[index] if index < len(photo_alts) else None
+            url_and_alt = self._photo_url_and_alt(photo, form_alt)
+            if url_and_alt is None:
+                continue
+            url, alt = url_and_alt
+            # The image stays at its source URL; nothing is downloaded.
+            blocks.append(("paragraph", f'<p><img src="{escape(url)}" alt="{escape(alt)}"></p>'))
         return blocks
 
     @staticmethod

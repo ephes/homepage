@@ -1,10 +1,15 @@
-"""Canonical URL of the blog lists (docs/seo.rst)."""
+"""Canonical URL of the blog lists and feed autodiscovery links (docs/seo.rst)."""
 
 from __future__ import annotations
 
 from typing import Any
 
+from cast.models import Blog
+from cast.site_lookup import get_site_specific_unrestricted_page_or_404
 from django import template
+from django.http import Http404
+from django.urls import NoReverseMatch, reverse
+from django.utils.html import format_html
 
 register = template.Library()
 
@@ -36,3 +41,51 @@ def list_canonical_url(context: Any) -> str:
     if page_number > 1 and request is not None and _only_paginated(request):
         return f"{url}?page={page_number}"
     return url
+
+
+def _feed_blog(context: Any, request: Any, slug: str | None) -> Blog | None:
+    """The blog whose feeds the page names, or ``None`` when it has no public feed.
+
+    Uses the same check as django-cast's feed routes (a live blog of the
+    request's Wagtail site without view restrictions), so a link only appears
+    where the feed answers instead of 404.
+    """
+    if slug is None:
+        blog = context.get("blog")
+        if not isinstance(blog, Blog):
+            return None
+        slug = blog.slug
+    try:
+        return get_site_specific_unrestricted_page_or_404(Blog, request, slug=slug)
+    except Http404:
+        return None
+
+
+@register.simple_tag(takes_context=True)
+def blog_feed_links(context: Any, slug: str | None = None) -> str:
+    """``rel="alternate"`` links to the RSS and Atom feeds of a public blog.
+
+    Without ``slug`` the tag uses the page's ``blog`` (blog lists and posts);
+    pages outside a blog name the blog by slug. Only blogs of the request's
+    Wagtail site count, so the portfolio host never names the blog feeds.
+    """
+    request = context.get("request")
+    if request is None:
+        return ""
+    blog = _feed_blog(context, request, slug)
+    if blog is None:
+        return ""
+    try:
+        rss_url = reverse("cast:latest_entries_feed", kwargs={"slug": blog.slug})
+        atom_url = reverse("cast:latest_entries_atom_feed", kwargs={"slug": blog.slug})
+    except NoReverseMatch:
+        # A Unicode slug, which the feed routes' slug converter does not match.
+        return ""
+    return format_html(
+        '<link rel="alternate" type="application/rss+xml" title="{} (RSS)" href="{}">\n'
+        '<link rel="alternate" type="application/atom+xml" title="{} (Atom)" href="{}">',
+        blog.title,
+        rss_url,
+        blog.title,
+        atom_url,
+    )

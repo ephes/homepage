@@ -1,10 +1,12 @@
 {% extends cast_base_template %}
 {% load static %}
 {% load indieweb_tags %}
+{% load seo_tags %}
 
 {% block title %}Welcome - Wersdörfer Family{% endblock %}
 
 {% block additionalheaders %}
+  {% blog_feed_links "ephes_blog" %}
   <link rel="stylesheet" href="{% static 'css/homepage.css' %}">
 {% endblock %}
 

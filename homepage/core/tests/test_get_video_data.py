@@ -300,6 +300,14 @@ def test_wrong_usage_runs_nothing(ffprobe, capsys, argv):
     assert capsys.readouterr().out == ""
 
 
+def test_display_size_requires_an_input(ffprobe, capsys):
+    calls = ffprobe()
+
+    assert get_video_data.main(["--display-size"]) == 2
+    assert calls == []
+    assert "usage:" in capsys.readouterr().err
+
+
 def test_importing_the_script_runs_nothing():
     source = SCRIPT.read_text()
     assert "shell=True" not in source

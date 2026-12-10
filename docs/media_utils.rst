@@ -194,7 +194,8 @@ ratio (including a zero numerator or denominator) uses square pixels.
 
 The path or URL is passed to ``ffprobe`` as the value of ``-i`` in an argument list and
 never through a shell. Quotes, spaces, ``$(...)`` and backticks are therefore plain text,
-and a value starting with ``-`` is still the input. Use a path or URL you trust anyway:
+and inputs may start with ``-``. For a file named exactly ``--display-size``,
+use ``./--display-size``. Use a path or URL you trust anyway:
 ffprobe opens whatever it names.
 
 The script requests frame dimensions, sample aspect ratio and rotation metadata as JSON for the

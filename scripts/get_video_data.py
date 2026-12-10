@@ -168,12 +168,14 @@ def probe(source: str, timeout: float = FFPROBE_TIMEOUT_SECONDS, *, display_size
 
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
-    display_size = len(args) == 2 and args[0] == "--display-size"
-    if len(args) != 1 and not display_size:
+    display_size = args[:1] == ["--display-size"]
+    if display_size:
+        args = args[1:]
+    if len(args) != 1:
         print("usage: get_video_data.py [--display-size] <local path or URL>", file=sys.stderr)
         return 2
     try:
-        width, height = probe(args[-1], display_size=display_size)
+        width, height = probe(args[0], display_size=display_size)
     except VideoProbeError as error:
         print(f"error: {error}", file=sys.stderr)
         return 1

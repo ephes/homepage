@@ -86,7 +86,7 @@ cleanup () {
 		rm -f -- "$OUTPUT_STAGE"
 		rmdir -- "$OUTPUT_STAGE_DIR"
 	fi
-	rm -f -- "$REFERENCE_PNG"
+	rm -f -- "$REFERENCE_PNG" "$TRIAL_JPEG" "$BEST_JPEG"
 	rmdir -- "$REFERENCE_DIR"
 }
 
@@ -100,6 +100,8 @@ main () {
 	OUTPUT_STAGE=
 	REFERENCE_DIR=$(mktemp -d -- "${TMPDIR:-/tmp}/cjpeg-dssim.XXXXXXXX") || return 1
 	REFERENCE_PNG=$REFERENCE_DIR/reference.png
+	TRIAL_JPEG=$REFERENCE_DIR/trial.jpg
+	BEST_JPEG=$REFERENCE_DIR/best.jpg
 	trap cleanup EXIT
 	trap 'exit 129' HUP
 	trap 'exit 130' INT
@@ -108,9 +110,9 @@ main () {
 		printf '%s\n' 'Could not decode JPEG reference' >&2
 		return 1
 	fi
-	local quality
-	quality=$(optimize_quality_level "$INITIAL_JPEG_QUALITY") || return 1
-	publish_jpeg "$quality"
+	optimize_quality_level "$INITIAL_JPEG_QUALITY" || return 1
+	rm -f -- "$TRIAL_JPEG" || return 1
+	publish_jpeg
 }
 
 encode_jpeg () {
@@ -122,9 +124,8 @@ encode_jpeg () {
 }
 
 publish_jpeg () {
-	local quality=$1
-	local destination="${CLEANPATH:-./}${CLEANFILENAME##*/}${OUTPUTFILESUFFIX}.${FILEEXTENSION}"
 	local mode
+	local destination="${CLEANPATH:-./}${CLEANFILENAME##*/}${OUTPUTFILESUFFIX}.${FILEEXTENSION}"
 	if [[ -L $destination ]]; then
 		destination=$(realpath -- "$destination") || return 1
 	fi
@@ -134,7 +135,8 @@ publish_jpeg () {
 	fi
 	OUTPUT_STAGE_DIR=$(mktemp -d -- "${destination%/*}/.cjpeg-dssim.XXXXXXXX") || return 1
 	OUTPUT_STAGE=$OUTPUT_STAGE_DIR/output.jpg
-	encode_jpeg "$quality" > "$OUTPUT_STAGE" || return 1
+	# Copy into a new file: it takes the destination directory's defaults, not the temporary file's metadata.
+	cat -- "$BEST_JPEG" > "$OUTPUT_STAGE" || return 1
 	if [[ ! -s $OUTPUT_STAGE ]] || ! convert -regard-warnings "jpeg:$OUTPUT_STAGE" null:; then
 		printf '%s\n' 'Encoder did not produce a valid JPEG' >&2
 		return 1
@@ -148,9 +150,9 @@ publish_jpeg () {
 
 function optimize_quality_level () {
 	local quality=$1 low=1 high=100
-	local trial score decision direction distance better best_quality best_distance=
+	local trial score decision direction distance better best_distance=
 	for (( trial=0; trial<7; trial++ )); do
-		if ! score=$(calculate_dissimilarity "$quality"); then
+		if ! encode_jpeg "$quality" > "$TRIAL_JPEG" || ! score=$(calculate_dissimilarity < "$TRIAL_JPEG"); then
 			printf 'Could not measure a valid DSSIM score at quality %s\n' "$quality" >&2
 			return 1
 		fi
@@ -166,11 +168,11 @@ function optimize_quality_level () {
 			}') || return 1
 		read -r direction distance better <<< "$decision"
 		if [[ $direction == accept ]]; then
-			printf '%s\n' "$quality"
+			mv -f -- "$TRIAL_JPEG" "$BEST_JPEG"
 			return
 		fi
 		if (( better )); then
-			best_quality=$quality
+			mv -f -- "$TRIAL_JPEG" "$BEST_JPEG" || return 1
 			best_distance=$distance
 		fi
 
@@ -191,11 +193,11 @@ function optimize_quality_level () {
 			quality=$(((low + high + (direction > 0)) / 2))
 		fi
 	done
-	printf '%s\n' "$best_quality"
+	return 0
 }
 
 function calculate_dissimilarity () {
-	encode_jpeg "$1" | convert -regard-warnings - png:- | dssim "$REFERENCE_PNG" /dev/stdin |
+	convert -regard-warnings - png:- | dssim "$REFERENCE_PNG" /dev/stdin |
 		awk '
 			NF {
 				count++

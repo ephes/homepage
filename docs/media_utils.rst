@@ -161,7 +161,10 @@ the script uses the measured quality closest to the band, keeping the first
 on a tie. This search assumes that increasing quality generally lowers DSSIM.
 Local reversals and the trial limit can leave a better quality unmeasured.
 The source is decoded once into a private temporary PNG shared by all trials.
-The script removes it on exit, including ordinary interrupts.
+Each trial encodes one private JPEG in the temporary directory alongside the reference.
+The search keeps at most the current trial and the best JPEG so far. It publishes
+the exact bytes of the winning measurement without running the encoder again.
+The script removes temporary files on exit, including ordinary interrupts.
 The default output is ``image_cjpeg_dssim.jpg``. Set ``OUTPUTFILESUFFIX`` to an
 empty string in the script to replace the source. The script stages and
 validates the JPEG before replacing the destination. An existing file's mode

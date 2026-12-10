@@ -36,9 +36,12 @@ unsupported document format, in the admin and in the document chooser; the
 upload form lists the supported formats.
 
 Wagtail checks the extension case-insensitively and does not look at the file
-content. Existing documents with another extension stay in place and keep
-being served; Wagtail checks the extension on every save, so such a document
-can only be edited together with a new file in an allowed format.
+content. When the allowlist was introduced (December 2026) production held
+four documents (``.key``, ``.pdf`` and two ``.zip``), all in allowed formats.
+Existing documents with another extension stay in place and keep being
+served. Their title, tags and collection stay editable: the document
+form base (below) skips the extension check while a document keeps its stored
+file. A new file for such a document must have an allowed extension.
 
 The stored ``Content-Type``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -58,10 +61,8 @@ image under ``original_images/`` and then deletes it. Other media (images,
 renditions, audio) keep the django-storages default. A name the storage had
 to reduce to a bare suffix and then rename on a collision (e.g. two uploads
 named ``🎙.pdf``) also ends up as ``application/octet-stream``: it downloads
-instead of opening inline, which is safe. Wagtail's extension check sees no
-extension in such a stored name (``.pdf`` or ``.pdf_<random>``), so the
-document's edit form accepts a change only together with a new file; give
-uploads a name with at least one ASCII letter or digit before the suffix.
+instead of opening inline, which is safe. Give uploads a name with at least
+one ASCII letter or digit before the suffix.
 
 Bulk uploads
 ~~~~~~~~~~~~
@@ -71,10 +72,18 @@ change. The bulk upload's edit forms carry no file field, and Django would
 answer the check's error on that missing field with a server error. The
 document form base (``WAGTAILDOCS_DOCUMENT_FORM_BASE``,
 ``homepage/core/document_forms.py``) drops that one error in forms without a
-file field: a staged file was checked when it was uploaded (an upload with a
+file field and in the edit form of an existing document when no new file is
+submitted: a staged file was checked when it was uploaded (an upload with a
 file error is rejected before it is staged), and an existing document's file
 is not changed there. A file is staged when another field of the upload
 fails, e.g. a submitted title over 255 characters.
+
+Limit: the form of a staged upload cannot see the staged file, so a file
+staged before the allowlist (or before an extension is removed from it) could
+still be completed into a document. Its object is written under
+``documents/`` with the fixed ``Content-Type`` above, so an ``.html`` file is
+served as ``application/octet-stream`` and never as a page. When the
+allowlist was introduced production held no staged document upload.
 
 Adding a format
 ~~~~~~~~~~~~~~~

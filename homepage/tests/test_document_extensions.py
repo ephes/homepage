@@ -141,3 +141,42 @@ def test_every_allowed_extension_has_a_fixed_content_type():
     assert set(settings.WAGTAILDOCS_EXTENSIONS) - set(UPLOAD_CONTENT_TYPES) == {"key"}
     active = {"text/html", "application/xhtml+xml", "image/svg+xml", "text/xml", "application/xml", "text/javascript"}
     assert not active & set(UPLOAD_CONTENT_TYPES.values())
+
+
+@pytest.fixture
+def legacy_document(root_collection):
+    # Stored before the allowlist: save() does not run the extension check.
+    return get_document_model().objects.create(
+        title="Old scan", collection=root_collection, file=SimpleUploadedFile("scan.tiff", b"II*\x00")
+    )
+
+
+@pytest.mark.django_db
+def test_existing_document_with_another_extension_keeps_title_edits(admin_client, legacy_document):
+    response = admin_client.post(
+        reverse("wagtaildocs:edit", args=[legacy_document.pk]),
+        {"title": "Renamed scan", "collection": legacy_document.collection_id, "tags": ""},
+    )
+
+    assert response.status_code == 302
+    legacy_document.refresh_from_db()
+    assert legacy_document.title == "Renamed scan"
+    assert legacy_document.file.name.endswith(".tiff")
+
+
+@pytest.mark.django_db
+def test_existing_document_cannot_be_replaced_by_an_html_file(admin_client, legacy_document):
+    response = admin_client.post(
+        reverse("wagtaildocs:edit", args=[legacy_document.pk]),
+        {
+            "title": "Old scan",
+            "collection": legacy_document.collection_id,
+            "tags": "",
+            "file": SimpleUploadedFile("evil.html", b"<script>alert(1)</script>", "text/html"),
+        },
+    )
+
+    assert response.status_code == 200
+    assert "file" in response.context["form"].errors
+    legacy_document.refresh_from_db()
+    assert legacy_document.file.name.endswith(".tiff")

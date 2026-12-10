@@ -17,7 +17,13 @@ class DocumentForm(BaseDocumentForm):
         # changed. Django raises ValueError for an error on a field the form
         # does not have, so the file error is dropped there instead of
         # turning the request into a 500.
-        if "file" not in self.fields and hasattr(errors, "error_dict") and "file" in errors.error_dict:
+        # An existing document whose file is kept (no new upload) was stored
+        # before the allowlist; its title, tags and collection stay editable.
+        # Its object keeps the Content-Type it was written with.
+        keeps_stored_file = "file" not in self.fields or (
+            self.instance.pk is not None and "file" not in self.changed_data
+        )
+        if keeps_stored_file and hasattr(errors, "error_dict") and "file" in errors.error_dict:
             remaining = {field: messages for field, messages in errors.error_dict.items() if field != "file"}
             if not remaining:
                 return

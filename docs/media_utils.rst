@@ -175,18 +175,30 @@ Print video dimensions in presentation orientation for a local file or a URL:
  * uv run python scripts/get_video_data.py path/to/video.mp4
  * uv run python scripts/get_video_data.py "https://media.example/video.mp4?signature=..."
 
-The output is one line, ``<width> <height>``. The values are the stream's
+The output is one line, ``<width> <height>``. By default, the values are the stream's
 frame dimensions, with the axes swapped for an explicit quarter-turn (90 or
 270 degrees). Display-matrix rotation takes precedence over a legacy
 ``rotate`` tag. Native portrait frames keep their orientation without
-rotation. The output does not rescale pixels for the display aspect ratio.
+rotation.
+
+For layout dimensions in square pixels, use::
+
+    uv run python scripts/get_video_data.py --display-size path/to/video.mp4
+
+This mode multiplies the frame width by the sample aspect ratio (pixel width
+divided by pixel height), leaving frame height fixed. It rounds to the nearest
+whole pixel, with halves rounded up and a minimum width of one pixel, before
+applying rotation. A 720×576 frame with a 16:15 sample aspect ratio gives
+``768 576``, or ``576 768`` with a 90-degree rotation. A missing or invalid
+ratio (including a zero numerator or denominator) uses square pixels.
 
 The path or URL is passed to ``ffprobe`` as the value of ``-i`` in an argument list and
 never through a shell. Quotes, spaces, ``$(...)`` and backticks are therefore plain text,
-and a value starting with ``-`` is still the input. Use a path or URL you trust anyway:
+and inputs may start with ``-``. For a file named exactly ``--display-size``,
+use ``./--display-size``. Use a path or URL you trust anyway:
 ffprobe opens whatever it names.
 
-The script requests frame dimensions and rotation metadata as JSON for the
+The script requests frame dimensions, sample aspect ratio and rotation metadata as JSON for the
 first video stream selected by ``ffprobe -select_streams V:0``. The selector
 skips attached pictures, thumbnails and cover art. Cover-only inputs produce
 the same no-video error as audio-only inputs. The script uses POSIX pipes and
@@ -197,4 +209,4 @@ a signed URL does not end up in the terminal scrollback or in logs. Errors go to
 without the input and the exit status is 1: ffprobe missing, ffprobe failing, no video
 stream with a size, an oversized report, or no answer within 60 seconds. On a
 timeout or oversized report the script stops and reaps ffprobe before reporting
-the error. Exactly one argument is expected (exit status 2 otherwise).
+the error. Supply one input, optionally preceded by ``--display-size`` (exit status 2 for incorrect usage).

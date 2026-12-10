@@ -135,7 +135,8 @@ publish_jpeg () {
 	fi
 	OUTPUT_STAGE_DIR=$(mktemp -d -- "${destination%/*}/.cjpeg-dssim.XXXXXXXX") || return 1
 	OUTPUT_STAGE=$OUTPUT_STAGE_DIR/output.jpg
-	mv -- "$BEST_JPEG" "$OUTPUT_STAGE" || return 1
+	# Copy into a new file: it takes the destination directory's defaults, not the temporary file's metadata.
+	cat -- "$BEST_JPEG" > "$OUTPUT_STAGE" || return 1
 	if [[ ! -s $OUTPUT_STAGE ]] || ! convert -regard-warnings "jpeg:$OUTPUT_STAGE" null:; then
 		printf '%s\n' 'Encoder did not produce a valid JPEG' >&2
 		return 1

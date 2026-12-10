@@ -2,6 +2,7 @@
 
 import os
 import subprocess
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -268,3 +269,19 @@ def test_failed_measurement_discards_previous_best(jpeg_tools, tmp_path):
     assert destination.read_bytes() == b"previous"
     assert not list(directory.glob(".cjpeg-dssim.*"))
     assert not list(jpeg_tools.iterdir())
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="uses macOS ACL inheritance")
+def test_published_jpeg_takes_no_metadata_from_the_temporary_directory(jpeg_tools, tmp_path):
+    subprocess.run(
+        ["chmod", "+a", "everyone allow read,write,file_inherit,directory_inherit", str(jpeg_tools)], check=True
+    )
+    directory = prepare(tmp_path / "case", ["0.015"])
+
+    result = optimize(directory)
+
+    assert result.returncode == 0, result.stderr
+    destination = directory / "clip_cjpeg_dssim.jpg"
+    assert destination.read_bytes() == b"call 1 encoded at 80"
+    listing = subprocess.run(["ls", "-le", str(destination)], capture_output=True, text=True, check=True)
+    assert "everyone" not in listing.stdout

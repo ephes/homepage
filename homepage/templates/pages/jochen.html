@@ -6,6 +6,10 @@
 
 {% block title %}Jochen{% endblock %}
 
+{% block meta %}
+  {% include "pages/_page_meta.html" with meta_title="Jochen" meta_description="Jochen Wersdörfer · Software Developer · Python Podcaster" meta_author="Jochen Wersdörfer" %}
+{% endblock %}
+
 {% block additionalheaders %}
   {% blog_feed_links "ephes_blog" %}
   <link rel="authorization_endpoint" href="{% if request.is_secure %}https://{% else %}http://{% endif %}{{ request.get_host }}{% url 'indieweb:auth' %}">

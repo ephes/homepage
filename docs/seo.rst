@@ -47,6 +47,33 @@ python-podcast:
 The rule applies to the Bootstrap 5 theme, the theme both blogs use and
 crawlers see. The other selectable themes keep django-cast's canonical.
 
+The same template adds a website card for link previews: ``og:url`` is the
+list's canonical URL, ``og:title`` and ``og:description`` (and their
+``twitter:`` twins) repeat the HTML title and the description tag
+(``search_description``, the title as fallback), ``og:type`` is ``website``
+and ``og:site_name`` the blog's name. A blog with a cover image names it as
+``og:image``/``twitter:image`` in django-cast's social rendition
+(``SOCIAL_COVER_RENDITION_SPEC``, a 1200x630 JPEG, the same image posts
+without their own cover fall back to) with ``twitter:card`` set to
+``summary_large_image``; without a cover, or when the cover's file cannot be
+read, the card has no image and ``twitter:card`` is ``summary``. The
+rendition is created on the first request after a new cover is set.
+
+Pages outside Wagtail
+---------------------
+
+``/``, ``/jochen/`` and ``/katharina/`` are Django views without a Wagtail
+page or blog, so cast-bootstrap5's ``meta`` block would write an empty
+description and author. Their templates replace that block with
+``homepage/templates/pages/_page_meta.html``, which writes one
+``description`` and ``author`` and a website card (``og:title`` equal to the
+HTML title, ``og:description``, ``og:url`` as the absolute path without
+query, ``og:type=website``, ``og:site_name`` "Wersdörfer Family"). The texts
+reuse what the site already shows: the home page's tagline, the names and
+taglines of the profile cards. Change them in the page templates, together
+with the page's ``title`` block. These pages have no canonical link and are
+not in the sitemap.
+
 Feed autodiscovery
 ------------------
 
@@ -116,7 +143,8 @@ Verification
 
 After deployment, inspect the rendered ``<head>`` on staging and verify that:
 
-* title and description tags are non-empty;
+* title and description tags are non-empty, on ``/``, ``/jochen/``,
+  ``/katharina/`` and the blog lists too, which also carry ``og:title``;
 * there is exactly one canonical URL;
 * image tags use absolute URLs and report 1200x630 dimensions;
 * no empty ``og:image`` or ``twitter:image`` tag is emitted;

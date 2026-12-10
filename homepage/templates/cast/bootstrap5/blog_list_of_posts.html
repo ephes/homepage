@@ -10,10 +10,33 @@
 {# Folgeseiten (?page=N) sind ihre eigene kanonische Seite, Listen mit anderen Parametern #}
 {# zeigen auf die ungefilterte Liste (docs/seo.rst). Der meta-Block von cast-bootstrap5 #}
 {# schreibt canonical_url; er bekommt hier die Listen-URL dieser Seite. #}
+{# Dazu eine Website-Karte für Link-Vorschauen mit derselben Beschreibung wie der Kopf. #}
 {% block meta %}
   {% list_canonical_url as list_canonical %}
   {% with canonical_url=list_canonical %}
     {{ block.super }}
+  {% endwith %}
+  {% blog_social_image blog as social_image %}
+  {% with social_title=page.seo_title|default:page.title social_description=page.search_description|default:page.title|striptags %}
+    <meta name="twitter:card" content="{% if social_image %}summary_large_image{% else %}summary{% endif %}">
+    <meta name="twitter:title" content="{{ social_title }}">
+    <meta name="twitter:description" content="{{ social_description }}">
+    <meta property="og:url" content="{{ list_canonical }}">
+    <meta property="og:title" content="{{ social_title }}">
+    <meta property="og:description" content="{{ social_description }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="{{ blog.title }}">
+    {% if social_image %}
+      <meta name="twitter:image" content="{{ social_image.url }}">
+      <meta property="og:image" content="{{ social_image.url }}">
+      <meta property="og:image:type" content="image/jpeg">
+      <meta property="og:image:width" content="{{ social_image.width }}">
+      <meta property="og:image:height" content="{{ social_image.height }}">
+      {% if social_image.alt %}
+        <meta name="twitter:image:alt" content="{{ social_image.alt }}">
+        <meta property="og:image:alt" content="{{ social_image.alt }}">
+      {% endif %}
+    {% endif %}
   {% endwith %}
   {% webmention_endpoint_link %}
 {% endblock %}

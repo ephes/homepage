@@ -162,6 +162,19 @@ SQLite checks do not substitute for PostgreSQL validation. Deploy with the
 committed lock, apply migrations, and collect static files through the deployment
 workflow.
 
+2026-12-10 Wagtail security update
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The lock advances Wagtail 8.1 to 8.1.1 and ``pyproject.toml`` requires
+``wagtail>=8.1.1,<8.2``; no other locked package changes. Wagtail 8.1.1
+(2026-12-07) carries seven security fixes, among them a stored XSS through
+``TableBlock`` and an information disclosure when copying pages recursively.
+OSV did not list the advisories yet, so the registry audit did not report
+them. ``homepage/tests/test_dependency_lock.py`` checks that the locked
+Wagtail meets the ``~=8.1.1`` floor; add further packages there when a
+security fix sets a floor. See the `Wagtail release notes
+<https://docs.wagtail.org/en/stable/releases/8.1.1.html>`_.
+
 2026-10-24 image and JSON parser security update
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 

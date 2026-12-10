@@ -1,0 +1,13 @@
+{% load seo_tags %}
+{# Kopf der Django-Seiten /, /jochen/ und /katharina/ (docs/seo.rst). Ersetzt den meta-Block #}
+{# von cast-bootstrap5, der ohne Wagtail-Seite und Blog leere description- und author-Tags schreibt. #}
+<meta charset="utf-8">
+<meta http-equiv="x-ua-compatible" content="ie=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="{{ meta_description }}">
+<meta name="author" content="{{ meta_author }}">
+<meta property="og:title" content="{{ meta_title }}">
+<meta property="og:description" content="{{ meta_description }}">
+<meta property="og:url" content="{% page_url %}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Wersdörfer Family">

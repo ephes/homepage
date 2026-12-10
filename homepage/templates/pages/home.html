@@ -5,6 +5,10 @@
 
 {% block title %}Welcome - Wersdörfer Family{% endblock %}
 
+{% block meta %}
+  {% include "pages/_page_meta.html" with meta_title="Welcome - Wersdörfer Family" meta_description="The digital home of Jochen and Katharina" meta_author="Jochen Wersdörfer, Katharina Wersdörfer" %}
+{% endblock %}
+
 {% block additionalheaders %}
   {% blog_feed_links "ephes_blog" %}
   <link rel="stylesheet" href="{% static 'css/homepage.css' %}">

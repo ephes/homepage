@@ -1,17 +1,21 @@
-"""Canonical URL of the blog lists and feed autodiscovery links (docs/seo.rst)."""
+"""Canonical URL, social metadata and feed autodiscovery links (docs/seo.rst)."""
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from cast.models import Blog
+from cast.models.pages import SOCIAL_COVER_RENDITION_SPEC
 from cast.site_lookup import get_site_specific_unrestricted_page_or_404
 from django import template
 from django.http import Http404
 from django.urls import NoReverseMatch, reverse
 from django.utils.html import format_html
+from wagtail.images.models import SourceImageIOError
 
 register = template.Library()
+logger = logging.getLogger(__name__)
 
 # Parameters that never change the list: campaign and click tracking.
 TRACKING_PARAMETERS = frozenset({"fbclid", "gclid", "mc_cid", "mc_eid", "msclkid"})
@@ -89,3 +93,33 @@ def blog_feed_links(context: Any, slug: str | None = None) -> str:
         blog.title,
         atom_url,
     )
+
+
+@register.simple_tag(takes_context=True)
+def page_url(context: Any) -> str:
+    """Absolute URL of the requested path without its query, for ``og:url``."""
+    request = context["request"]
+    return request.build_absolute_uri(request.path)
+
+
+@register.simple_tag(takes_context=True)
+def blog_social_image(context: Any, blog: Blog) -> dict[str, Any] | None:
+    """The blog cover as django-cast's 1200x630 JPEG social rendition, or ``None``.
+
+    Posts use the same rendition (``SOCIAL_COVER_RENDITION_SPEC``) for their
+    ``og:image``, falling back to this blog cover. A cover whose file is
+    missing names no image instead of breaking the blog list.
+    """
+    cover = blog.cover_image
+    if cover is None:
+        return None
+    try:
+        rendition = cover.get_rendition(SOCIAL_COVER_RENDITION_SPEC)
+    except SourceImageIOError:
+        logger.warning("Blog %s: cover image %s has no readable file", blog.pk, cover.pk)
+        return None
+    url = rendition.url
+    request = context.get("request")
+    if request is not None:
+        url = request.build_absolute_uri(url)
+    return {"url": url, "width": rendition.width, "height": rendition.height, "alt": blog.cover_alt_text}

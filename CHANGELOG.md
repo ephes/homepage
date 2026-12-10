@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Wagtail 8.1.1 with seven security fixes (stored XSS through `TableBlock`,
+  information disclosure when copying pages recursively, among others);
+  `pyproject.toml` requires `wagtail>=8.1.1,<8.2` and a test checks the
+  locked version against that floor. See `docs/development.rst`.
+- `/`, `/jochen/` and `/katharina/` get a non-empty description and author and
+  an Open Graph website card built from text the pages already show;
+  `/katharina/` is titled "Katharina" instead of "Jochen". Blog lists get a
+  website card with the blog cover as a 1200x630 JPEG. See `docs/seo.rst`.
 - The media storage (`CustomS3Boto3Storage`) moves to `homepage/core/storage.py`.
   Its old path pointed into `config.settings.local`, so the first media access
   in production imported the development settings, which switched the shared

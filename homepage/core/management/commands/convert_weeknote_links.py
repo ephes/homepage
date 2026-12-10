@@ -144,6 +144,7 @@ class Command(BaseCommand):
         body_bytes = 0
         report_bytes = REPORT_FRAMING_BYTES
         boundary = ""
+        retry = "continue with the same flags and"
         report: list[dict[str, Any]] = []
         warning_count = 0
         changed_count = 0
@@ -164,7 +165,13 @@ class Command(BaseCommand):
                 # Repeat the size predicate on hydration to cover concurrent growth.
                 post = queryset.filter(pk=next_pk, _body_bytes__lte=options["max_body_bytes"] - body_bytes).first()
                 if post is None:
-                    boundary = f"body budget (or removed page {next_pk})"
+                    if not queryset.filter(pk=next_pk).exists():
+                        boundary = f"page {next_pk} is no longer in scope"
+                    else:
+                        boundary = "body budget"
+                        if not report:
+                            boundary = f"page {next_pk} exceeds the body budget"
+                            retry = "Increase --max-body-bytes and retry with"
                     break
                 body_bytes += post._body_bytes
                 # What the conversion is computed from. It is compared with the page again
@@ -184,6 +191,9 @@ class Command(BaseCommand):
                 entry_bytes = _report_entry_bytes(reserved)
                 if report_bytes + entry_bytes > options["max_report_bytes"]:
                     boundary = "report budget"
+                    if not report:
+                        boundary = f"page {next_pk} exceeds the report budget"
+                        retry = "Increase --max-report-bytes and retry with"
                     break
                 report_bytes += entry_bytes
                 warning_count += len(conversion.warnings)
@@ -216,8 +226,9 @@ class Command(BaseCommand):
         )
         if boundary:
             continuation = f"--after-pk {cursor} --through-pk {through_pk}"
-            self.stderr.write(f"Partial run: {boundary}; continue with the same flags and {continuation}.")
-            raise CommandError(f"Partial run: {boundary}; {continuation}. Completed receipts were retained.")
+            message = f"Partial run: {boundary}; {retry} {continuation}."
+            self.stderr.write(message)
+            raise CommandError(f"{message} Completed receipts were retained.")
         self.stdout.write(f"Complete through page ID {through_pk}.")
         if conflict_count:
             self.stderr.write(

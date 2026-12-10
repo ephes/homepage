@@ -292,8 +292,12 @@ report under a separate name. Every processed receipt includes ``page_id`` and
 explicitly says ``Complete through page ID M``. Concurrent inserts above M belong
 to a later run; this ID boundary is not a content snapshot.
 
-If the next body or receipt cannot fit even in a fresh invocation, increase the
-relevant budget explicitly or inspect that post separately with ``--slug``.
+If the next body or receipt cannot fit even in a fresh invocation, the error names
+the page ID and the flag to increase (``--max-body-bytes`` or
+``--max-report-bytes``). Retry from the printed cursor with that larger limit.
+If the candidate disappeared from the selection before body admission, the
+command reports its ID separately. Retry from the printed cursor in that case
+with the original budgets.
 Never advance past an unprocessed page to make a run appear complete. Existing
 conflict/draft skips remain in the report: revisit those separately, since
 continuation moves past every processed page, including skips and warnings.

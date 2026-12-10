@@ -951,6 +951,9 @@ class FakeQuerySet:
         self.hydrated.append(self.posts[0].pk)
         return self.posts[0]
 
+    def exists(self):
+        return bool(self.posts)
+
     def __iter__(self):
         return iter(self.posts)
 
@@ -1530,6 +1533,7 @@ def test_inventory_budget_stops_before_next_save_and_resumes_exactly(monkeypatch
     assert FakeQuerySet.hydrated == list(range(1, last + 1)) + ([last + 1] if budget == "report" else [])
     assert all(entry["revision_id"] == 42 and entry["published"] for entry in entries)
     assert f"--after-pk {last} --through-pk 1000" in stderr.getvalue()
+    assert "continue with the same flags" in stderr.getvalue()
     old_revisions = [post.saved_revision for post in posts[:last]]
     # A new row is outside this invocation's frozen upper boundary.
     new_post = FakePost(body=_overview(_paragraph(LEGACY_ARTICLES)), slug="weeknotes-new")
@@ -1552,21 +1556,48 @@ def test_inventory_budget_stops_before_next_save_and_resumes_exactly(monkeypatch
     assert new_post.saved_revision is None
 
 
-def test_oversize_body_is_not_hydrated_or_saved(monkeypatch, tmp_path):
+@pytest.mark.parametrize("flag", ["--max-body-bytes", "--max-report-bytes"])
+def test_first_page_exceeds_budget(monkeypatch, tmp_path, flag):
     post = FakePost(body=_overview(_paragraph("x" * 10000)))
     _patch_post_model(monkeypatch, [post])
     FakeQuerySet.hydrated = []
-    with pytest.raises(DjangoCommandError, match="Partial run"):
+    report = tmp_path / "report.json"
+    stderr = io.StringIO()
+    with pytest.raises(DjangoCommandError, match=f"page {post.pk}.*Increase {flag}") as exc:
         call_command(
             "convert_weeknote_links",
-            max_body_bytes=100,
+            flag,
+            "100",
+            after_pk=3,
+            through_pk=10,
             write=True,
-            report=str(tmp_path / "report.json"),
+            report=str(report),
             stdout=io.StringIO(),
-            stderr=io.StringIO(),
+            stderr=stderr,
         )
-    assert FakeQuerySet.hydrated == []
+    assert f"Increase {flag}" in stderr.getvalue()
+    assert "--after-pk 3 --through-pk 10" in str(exc.value)
+    assert json.loads(report.read_text()) == []
+    assert FakeQuerySet.hydrated == ([] if flag == "--max-body-bytes" else [post.pk])
     assert post.saved_revision is None
+
+
+def test_partial_run_when_candidate_disappears_before_admission(monkeypatch, tmp_path):
+    post = FakePost(body=_overview(_paragraph("x" * 10000)))
+    posts = [post]
+    _patch_post_model(monkeypatch, posts)
+    original_filter = FakeQuerySet.filter
+
+    def filter_after_removal(queryset, **kwargs):
+        if "_body_bytes__lte" in kwargs:
+            queryset.posts.clear()
+        return original_filter(queryset, **kwargs)
+
+    monkeypatch.setattr(FakeQuerySet, "filter", filter_after_removal)
+    with pytest.raises(DjangoCommandError, match=f"page {post.pk} is no longer in scope") as exc:
+        call_command("convert_weeknote_links", report=str(tmp_path / "report.json"))
+    assert f"--after-pk 0 --through-pk {post.pk}" in str(exc.value)
+    assert "budget" not in str(exc.value)
 
 
 @pytest.mark.django_db

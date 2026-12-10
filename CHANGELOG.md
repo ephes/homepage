@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- When the first weeknote exceeds a conversion budget, `convert_weeknote_links`
+  identifies the page and the byte limit to increase before retrying.
+
 - Add `--check-only` to `regenerate_broken_renditions` to count present, missing
   and unknown rendition files per blog before a repair.
 

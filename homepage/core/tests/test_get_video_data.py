@@ -34,7 +34,7 @@ EXPECTED_OPTIONS = [
     "-select_streams",
     "V:0",
     "-show_entries",
-    "stream=width,height:stream_side_data=rotation:stream_tags=rotate",
+    "stream=width,height,sample_aspect_ratio:stream_side_data=rotation:stream_tags=rotate",
     "-of",
     "json",
     "-i",
@@ -232,6 +232,38 @@ def test_report_layouts(ffprobe, capsys, output, expected):
     else:
         assert status == 0
         assert captured.out == f"{expected[0]} {expected[1]}\n"
+
+
+@pytest.mark.parametrize(
+    ("metadata", "expected"),
+    [
+        ({"sample_aspect_ratio": "16:15"}, "768 576"),
+        ({"sample_aspect_ratio": "16:15", "side_data_list": [{"rotation": 90}]}, "576 768"),
+        ({"sample_aspect_ratio": "1:1"}, "720 576"),
+        ({}, "720 576"),
+        ({"sample_aspect_ratio": "N/A"}, "720 576"),
+        ({"sample_aspect_ratio": "0:1"}, "720 576"),
+        ({"sample_aspect_ratio": "1:0"}, "720 576"),
+        ({"sample_aspect_ratio": "-2:-1"}, "720 576"),
+        ({"sample_aspect_ratio": 2}, "720 576"),
+        ({"sample_aspect_ratio": "1:64"}, "11 576"),
+        ({"sample_aspect_ratio": "1:32"}, "23 576"),  # 22.5 rounds up
+        ({"sample_aspect_ratio": "1:2000"}, "1 576"),
+    ],
+)
+def test_display_size(ffprobe, capsys, metadata, expected):
+    calls = ffprobe(output=report(720, 576, **metadata))
+
+    assert get_video_data.main(["--display-size", "-clip.mp4"]) == 0
+    assert capsys.readouterr().out == f"{expected}\n"
+    assert [cmd for cmd, _ in calls] == [[*EXPECTED_OPTIONS, "-clip.mp4"]]
+
+
+def test_default_size_ignores_sample_aspect_ratio_before_rotation(ffprobe, capsys):
+    ffprobe(output=report(720, 576, sample_aspect_ratio="16:15", tags={"rotate": "90"}))
+
+    assert get_video_data.main(["clip.mp4"]) == 0
+    assert capsys.readouterr().out == "576 720\n"
 
 
 def test_size_is_not_guessed_from_a_file_name(tmp_path, monkeypatch, capsys):

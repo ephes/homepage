@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `get_video_data.py --display-size` to print square-pixel layout dimensions
+  for anamorphic videos, accounting for rotation.
+
 - JPEG optimization searches across qualities 1–100, so it can reach the DSSIM
   target far from the initial quality of 80 within the seven-trial budget.
 

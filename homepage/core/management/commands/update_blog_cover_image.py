@@ -126,7 +126,9 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("image_path", type=Path)
-        parser.add_argument("--blog-slug", default="ephes_blog")
+        target = parser.add_mutually_exclusive_group()
+        target.add_argument("--blog-slug", help="Blog slug (default: ephes_blog when no target is given).")
+        target.add_argument("--blog-id", type=int, help="Wagtail page ID of the blog.")
         parser.add_argument("--title", default="wersdoerfer-de-blogs-ephes_blog")
         parser.add_argument("--alt-text", default="Just a screenshot of the blog overview page.")
         parser.add_argument(
@@ -141,6 +143,9 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        # call_command keyword options can bypass argparse's mutually exclusive group.
+        if options["blog_id"] is not None and options["blog_slug"] is not None:
+            raise CommandError("Choose only one of --blog-id and --blog-slug.")
         image_path = options["image_path"]
         with TemporaryFile() as staged:
             _stage_source(image_path, staged)
@@ -148,13 +153,17 @@ class Command(BaseCommand):
 
     def _publish(self, source, options):
         alias = router.db_for_write(Blog)
-        blog_slug = options["blog_slug"]
+        if options["blog_id"] is not None:
+            field, value = "pk", options["blog_id"]
+        else:
+            slug = options["blog_slug"]
+            field, value = "slug", "ephes_blog" if slug is None else slug
         try:
-            blog = Blog.objects.using(alias).get(slug=blog_slug)
+            blog = Blog.objects.using(alias).get(**{field: value})
         except Blog.DoesNotExist as exc:
-            raise CommandError(f"No blog found with slug={blog_slug!r}") from exc
+            raise CommandError(f"No blog found with {field}={value!r}") from exc
         except Blog.MultipleObjectsReturned as exc:
-            raise CommandError(f"Multiple blogs found with slug={blog_slug!r}") from exc
+            raise CommandError(f"Multiple blogs found with slug={value!r}; use --blog-id to select one") from exc
 
         expected_revisions = (blog.latest_revision_id, blog.live_revision_id)
         username = options["user"]

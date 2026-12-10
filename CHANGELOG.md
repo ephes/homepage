@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `update_blog_cover_image --blog-id` selects a blog by Wagtail page ID when several blogs share a slug.
+
 - Add `content_audit --by-image` to list each missing library description or
   page-owned cover alt text once, with all affected public post IDs.
 

@@ -182,13 +182,13 @@ function optimize_quality_level () {
 		if (( low > high )); then
 			break
 		fi
-		# Split at the middle of the full scale when it is still available.
-		# From 80 this leaves just 29 qualities between 50 and the start,
-		# all reachable with the remaining five measurements.
-		if (( trial == 0 && low <= 50 && 50 <= high )); then
-			quality=50
+		# With five trials after the second probe, bisection can cover
+		# 31 qualities on each side. Keep all of 49..79 reachable.
+		if (( trial == 0 && low == 1 && high == 79 )); then
+			quality=48
 		else
-			quality=$(((low + high) / 2))
+			# Round toward the direction of travel for even-sized ranges.
+			quality=$(((low + high + (direction > 0)) / 2))
 		fi
 	done
 	printf '%s\n' "$best_quality"

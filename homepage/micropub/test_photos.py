@@ -125,6 +125,28 @@ def test_json_create_refuses_malformed_mp_photo_alt(client, blogs, users, alt): 
 
 
 @pytest.mark.django_db
+def test_flat_json_create_reads_a_scalar_mp_photo_alt_as_one_value(client, blogs, users):  # noqa: F811
+    """Flat JSON (no ``properties`` envelope) wraps every scalar in a list, as for ``photo`` itself.
+
+    The whole string is the first photo's alternative text, the same as a
+    form-encoded ``mp-photo-alt=...``; it is never indexed character by character.
+    """
+    token = Token.objects.create(
+        owner=users["publisher"], me=f"http://{HOST}/", client_id="https://client.example/", scope="create"
+    )
+    response = client.post(
+        reverse("indieweb:micropub"),
+        json.dumps({"h": "entry", "content": "Look", "mp-channel": "alpha", "photo": PHOTO, "mp-photo-alt": "A cat"}),
+        content_type="application/json",
+        HTTP_AUTHORIZATION=f"Bearer {token.key}",
+    )
+
+    assert response.status_code == 201
+    img = BeautifulSoup(body_html(Post.objects.get()), "html.parser").img
+    assert (img["src"], img["alt"]) == (PHOTO, "A cat")
+
+
+@pytest.mark.django_db
 def test_json_photo_object_is_refused_by_the_endpoint_not_dropped(client, blogs, users):  # noqa: F811
     """django-indieweb (locked commit) accepts only URL strings for ``photo``.
 

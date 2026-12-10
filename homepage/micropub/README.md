@@ -128,9 +128,10 @@ Supports:
 - Markdown-style code blocks (```language)
 - Headings (# syntax in plain text)
 - Photo URLs (converted to image HTML) with the alternative text from
-  `mp-photo-alt` at the same position, or from a `{"value", "alt"}` object; no
-  alternative text gives an empty `alt`. Other photo shapes are rejected with
-  `400`. django-indieweb's endpoint currently accepts only URL strings for
+  `mp-photo-alt` (a list of strings aligned with `photo`) at the same position,
+  or from a `{"value", "alt"}` object; no entry at a photo's position gives an
+  empty `alt`. Other photo shapes and an `mp-photo-alt` that is not a list of
+  strings (e.g. a `null` element) are rejected with `400`. django-indieweb's endpoint currently accepts only URL strings for
   `photo`, so objects only reach the handler when it is called directly
 - Location data (formatted with OpenStreetMap links)
 

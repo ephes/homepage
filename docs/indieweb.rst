@@ -94,14 +94,19 @@ Photos
    Each ``photo`` becomes an image paragraph at the start of the post; the
    image stays at its URL and is not downloaded. Form clients send the
    alternative text in ``mp-photo-alt`` at the same position as the photo
-   (``photo[]`` / ``mp-photo-alt[]``); JSON clients may do the same. A photo
-   without alternative text gets an empty ``alt``, so screen readers skip it.
-   The handler also accepts the JSON form ``{"value": url, "alt": text}``,
-   but django-indieweb (locked commit) accepts only URL strings for
-   ``photo`` and rejects such objects with ``400 invalid_request`` before the
-   handler runs. Any other shape (other keys, an ``alt`` that is not text,
-   numbers, lists) is rejected with ``400`` as well; a photo is never dropped
-   silently.
+   (``photo[]`` / ``mp-photo-alt[]``). In JSON with a ``properties`` envelope
+   ``mp-photo-alt`` is an array of strings, aligned with ``photo``; flat JSON
+   may give a single string, which django-indieweb wraps in a list like every
+   other flat property. A photo with no entry at its position gets an empty
+   ``alt``, so screen readers skip it. An ``mp-photo-alt`` that is not an
+   array of strings (a string inside ``properties``, a number, a ``null``
+   element) is rejected with ``400 invalid_request`` and creates nothing.
+   The handler also accepts the JSON form ``{"value": url, "alt": text}``
+   (``alt`` must be a string when given), but django-indieweb (locked commit)
+   accepts only URL strings for ``photo`` and rejects such objects with ``400
+   invalid_request`` before the handler runs. Any other photo shape (other
+   keys, numbers, lists) is rejected with ``400`` as well; a photo is never
+   dropped silently.
 
 Media endpoint and configuration
    The handler's configuration has no ``media-endpoint`` of its own.

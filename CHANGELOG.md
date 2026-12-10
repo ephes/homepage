@@ -6,10 +6,11 @@
   Atom feeds with `<link rel="alternate">` for feed readers. Only blogs of the
   requested site without view restrictions get them, the same check as the
   feeds themselves; the portfolio host names none. See `docs/seo.rst`.
-- Micropub photos keep their alternative text: `mp-photo-alt` (same position
-  as the photo) and the JSON form `{"value", "alt"}` are read, and a photo
-  without one gets an empty `alt` instead of "Photo from micropub". Other photo
-  shapes are rejected with `400` instead of being dropped. django-indieweb's
+- Micropub photos keep their alternative text: `mp-photo-alt` (a list of
+  strings, same position as the photo) and the JSON form `{"value", "alt"}` are
+  read, and a photo without one gets an empty `alt` instead of "Photo from
+  micropub". Other photo shapes, and an `mp-photo-alt` that is not a list of
+  strings, are rejected with `400` instead of being dropped or mangled. django-indieweb's
   endpoint still rejects photo objects before the handler runs, so JSON clients
   send the URL and `mp-photo-alt` for now. See `docs/indieweb.rst`.
 - `manage.py test_micropub` no longer publishes a post (with webmentions)

@@ -130,8 +130,11 @@ Supports:
 - Photo URLs (converted to image HTML) with the alternative text from
   `mp-photo-alt` (a list of strings aligned with `photo`) at the same position,
   or from a `{"value", "alt"}` object; no entry at a photo's position gives an
-  empty `alt`. Other photo shapes and an `mp-photo-alt` that is not a list of
-  strings (e.g. a `null` element) are rejected with `400`. django-indieweb's endpoint currently accepts only URL strings for
+  empty `alt`. Other photo shapes are rejected with `400`, and so is an
+  `mp-photo-alt` that is not a list of strings after django-indieweb's
+  normalization: inside a JSON `properties` envelope it must be an array (a
+  `null` element is refused); flat JSON and forms may send a single string,
+  which becomes a one-element list. django-indieweb's endpoint currently accepts only URL strings for
   `photo`, so objects only reach the handler when it is called directly
 - Location data (formatted with OpenStreetMap links)
 

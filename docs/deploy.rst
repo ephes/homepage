@@ -95,6 +95,35 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-10 Feed autodiscovery, Micropub photo alt text, guarded test_micropub
+-----------------------------------------------------------------------------
+
+Deployed ``b18c111`` (last recorded deploy ``93f8a5b``) to staging at 05:30 UTC
+and to production on 2026-12-10 at 05:33 UTC as a routine code-only deploy
+with ``just deploy-one homepage staging`` / ``production`` from ops-control
+``b6d5053e``, with ``PROJECTS_ROOT`` at the parent of a ``git archive`` export
+of ``b18c111``. The change adds RSS and Atom ``rel="alternate"`` links to the
+blog list, the posts, ``/`` and ``/jochen/`` (``docs/seo.rst``), keeps the
+alternative text of Micropub photos, and makes ``manage.py test_micropub``
+refuse outside of ``DEBUG`` without ``--publish`` (``docs/indieweb.rst``). No
+model, migration, setting or dependency change. ``just pyinfra-check`` on both
+hosts showed only the source sync and the steps it triggers (uv sync, migrate
+without migrations, collectstatic, search index, restarts).
+
+Verified on staging (tailnet route) and then on production:
+``/blogs/ephes_blog/``, a post, ``/`` and ``/jochen/`` answer 200 and name
+``/blogs/ephes_blog/feed/rss.xml`` and ``/blogs/ephes_blog/feed/atom.xml``,
+which both answer 200; the portfolio host's ``/`` names no alternate.
+``manage.py test_micropub`` without ``--publish`` exits with 1 and creates
+nothing on both hosts. Both production units run with new PIDs,
+``NRestarts=0``, and their journals since the deploy hold no warning.
+
+Rollback, only after the owner authorizes it: revert ``14908cf`` to
+``b18c111`` on main, then run ``just pyinfra-check homepage production`` and
+``just deploy-one homepage production`` with ``PROJECTS_ROOT`` at the parent of
+a clean export of the reverted commit. No database step and no static rebuild
+are needed.
+
 2026-12-10 Sitemaps, robots.txt Sitemap line, self-canonical list pages
 -----------------------------------------------------------------------
 

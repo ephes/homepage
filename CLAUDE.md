@@ -21,7 +21,7 @@ This is a Django-based personal website/blog implementing IndieWeb standards wit
 ## Development Environment
 - Python 3.12+ with uv for dependency management
 - PostgreSQL database (local installation required for development)
-- Redis for background tasks (production only)
+- Background tasks run in a database-backed worker (django-tasks-db); no Redis
 - Use `uv run` prefix for all Python commands
 
 ## Key Commands
@@ -73,6 +73,7 @@ This is a Django-based personal website/blog implementing IndieWeb standards wit
 ## Deployment
 - Staging: `just deploy-staging`
 - Production: `just deploy-production`
+- Both run ops-control's `deploy-one`, which deploys with pyinfra (no Ansible)
 - Use environment variables for sensitive configuration
 - Static files served via WhiteNoise
 

@@ -7,11 +7,14 @@ Ops-control Prerequisites
 -------------------------
 
 * An ops-control clone (set ``OPS_CONTROL`` if not located at ``../ops-control``)
-* An ops-library clone (set ``OPS_LIBRARY_PATH`` if not located at ``$PROJECTS_ROOT/ops-library``)
 * SOPS age key configured (``SOPS_AGE_KEY_FILE`` defaults to ``~/.config/sops/age/keys.txt``)
 * ``PROJECTS_ROOT`` pointing at the parent directory that contains this repo
-* ``just`` and ``uv`` installed locally; ops-control selects the deployment engine
-  from its current service metadata for the requested host.
+* ``just`` and ``uv`` installed locally
+
+ops-control deploys homepage with pyinfra on both hosts (its
+``services-metadata.yml`` names ``engine: pyinfra``; the site spec is
+``pyinfra_support/homepage.py``). The Ansible playbook and its collection
+bootstrap are gone; no second checkout besides ops-control is needed.
 
 Deployment Commands
 -------------------
@@ -29,29 +32,19 @@ Deploy to production via ops-control::
 
 The recipes call ``just deploy-one homepage staging`` or
 ``just deploy-one homepage production`` inside ``OPS_CONTROL``. This respects
-ops-control's current per-host Ansible/pyinfra routing and safety guards; do not
-bypass those guards with a direct Ansible invocation. Update ops-control before
-deploying so its metadata reflects the intended engine.
+ops-control's safety guards (deploy lock, protected-service checks); do not
+bypass them by running pyinfra directly. Update ops-control before deploying.
+``just pyinfra-check homepage <host>`` in ops-control shows the planned
+changes without applying them.
 
 ``PROJECTS_ROOT`` defaults to this checkout's parent. The dispatcher always deploys
 ``$PROJECTS_ROOT/homepage``: name this checkout ``homepage`` when using that
 default. A checkout named differently would select a sibling ``homepage`` instead;
 set ``PROJECTS_ROOT`` explicitly to the parent of the intended ``homepage`` source
 and verify it before deployment.
-``SOPS_AGE_KEY_FILE`` and ``OPS_LIBRARY_PATH`` are forwarded to the dispatcher.
-The legacy Ansible Homepage branch in ops-control currently selects its default
-SOPS key internally; a custom forwarded key is effective on the pyinfra path.
+``SOPS_AGE_KEY_FILE`` is forwarded to the dispatcher.
 These commands deploy the selected local source, including uncommitted changes;
 inspect its status and diff before deployment.
-
-For an Ansible target, prepare collections when needed with ``just deploy-bootstrap``.
-It installs the required collections and the local ``ops-library`` collection.
-Pyinfra deployments do not need that bootstrap. Its launcher remains configurable::
-
-    ANSIBLE_GALAXY_CMD="uvx --python 3.14 --from ansible-core ansible-galaxy" just deploy-bootstrap
-
-Ansible bootstrap runs on Python 3.14 because ansible-core 2.21 does not start on
-Python 3.15. Deployment launcher selection belongs to ops-control.
 
 Database Backup
 ---------------
@@ -85,8 +78,8 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
   (``DJANGO_RESUME_JSON_RESUME_ALLOW_CATALOG_THEME_INSTALL`` stays ``False``).
   **Preview render** and **Use render theme** work for themes in the cache and
   answer 403 with "... is not installed on this site ..." otherwise.
-* Production: the ops-control playbook installs Node.js 24 (NodeSource, role
-  ``nodejs_install``) and runs
+* Production: the ops-control deploy (``pyinfra_support/homepage.py``)
+  installs Node.js 24 (NodeSource) and runs
   ``python manage.py install_json_resume_catalog_themes`` on every deploy,
   where ``homepage_resume_themes_enabled`` is set for the host. The cache
   directory is excluded from the rsync, so it survives deploys. Staging has
@@ -2074,9 +2067,9 @@ Transcript Worker
 -----------------
 
 Voxhelm transcript generation from Wagtail admin queues completion work on the
-``cast_transcripts`` Django Tasks database backend. The ops-control
-``deploy-homepage.yml`` playbook enables a managed systemd worker in addition
-to Gunicorn::
+``cast_transcripts`` Django Tasks database backend. The ops-control deploy
+(``pyinfra_support/homepage.py``) enables a managed systemd worker
+(``homepage-db-worker``) in addition to Gunicorn::
 
     uv run python manage.py db_worker --backend cast_transcripts --worker-id homepage-transcripts
 
@@ -2116,10 +2109,9 @@ tags events ``production`` whenever no environment is supplied, so staging error
 would otherwise be indistinguishable from production ones.
 
 ``DJANGO_SENTRY_ENVIRONMENT`` sets the tag explicitly and defaults to
-``production`` when unset. The ops-control playbook derives it from the target
-host and renders it into ``.env`` via the ``wagtail_deploy`` role
-(``wagtail_django_sentry_environment``), so staging deploys report
-``environment=staging``.
+``production`` when unset. The ops-control deploy derives it from the target
+host and renders it into ``.env`` (``pyinfra_support/homepage.py``), so
+staging deploys report ``environment=staging``.
 
 .. _database-connections:
 
@@ -2143,6 +2135,25 @@ the ``default`` database:
   on is an owner decision.
 
 ``homepage/tests/test_production_database.py`` guards the three values.
+
+.. _logging:
+
+Logging
+~~~~~~~
+
+``config.settings.production`` writes log lines to stderr, which systemd puts
+into the journal of ``homepage`` and ``homepage-db-worker``. Only the root
+logger has the ``console`` handler (plus ``django.db.backends`` and
+``django.security.DisallowedHost``, which do not propagate). The application
+loggers ``cast``, ``indieweb`` and ``homepage.micropub`` have no handler of
+their own; their records propagate to root, so each line appears once.
+Before 2026-12-10 they had their own handler and also propagated, so every
+line appeared twice, and ``cast`` logged at ``DEBUG``.
+
+Their threshold is ``DJANGO_APP_LOG_LEVEL`` (default ``INFO``); set it to
+``DEBUG`` in ``.env`` to see django-cast's debug lines again. Other loggers
+reach the journal from ``WARNING``. ``homepage/tests/test_production_logging.py``
+applies the configuration in a fresh process and counts the lines.
 
 .. _sentry-privacy:
 
@@ -2168,8 +2179,9 @@ HSTS
 
 Two layers send ``Strict-Transport-Security``:
 
-* Traefik, through the ``wagtail_deploy`` headers middleware in ops-library:
-  ``stsSeconds: 15552000`` (180 days), ``stsIncludeSubdomains`` and
+* Traefik, through the headers middleware of the ``django_site`` route in
+  ops-deploy (``wagtail-route.traefik.yml.j2``, deployed by ops-control):
+  ``stsSeconds: 15552000`` (180 days) and ``stsIncludeSubdomains``, without
   ``stsPreload``. This is the header visitors see while that middleware is in
   place.
 * Django's ``SecurityMiddleware`` (``config.settings.production``), as the
@@ -2191,10 +2203,9 @@ The settings can be overridden from ``.env``:
 
 Upgrade path to preload (owner decision): confirm every subdomain of the domain
 serves HTTPS, set ``DJANGO_SECURE_HSTS_SECONDS=31536000`` and
-``DJANGO_SECURE_HSTS_PRELOAD=True``, raise ``stsSeconds`` in the Traefik
-middleware to match, then submit the domain at https://hstspreload.org/.
-Until then the ``stsPreload`` flag in the Traefik middleware should be dropped
-in ops-library so both layers agree.
+``DJANGO_SECURE_HSTS_PRELOAD=True``, raise ``stsSeconds`` and add ``stsPreload`` in the Traefik
+middleware (ops-deploy) to match, then submit the domain at
+https://hstspreload.org/.
 
 Static Files
 ~~~~~~~~~~~~

@@ -36,10 +36,10 @@ class DeployRecipeTests(unittest.TestCase):
                     recorder.chmod(0o755)
                     env = os.environ.copy()
                     env.pop("PROJECTS_ROOT", None)
+                    env.pop("OPS_LIBRARY_PATH", None)
                     env.update(
                         PATH=str(bin_dir) + os.pathsep + env["PATH"],
                         OPS_CONTROL=str(control),
-                        OPS_LIBRARY_PATH=str(root / "ops library"),
                         SOPS_AGE_KEY_FILE=str(root / "age key"),
                         RECORD=str(root / "record.json"),
                     )
@@ -62,7 +62,8 @@ class DeployRecipeTests(unittest.TestCase):
                         self.assertEqual(record["args"], ["deploy-one", "homepage", host])
                         self.assertEqual(record["cwd"], str(control.resolve()))
                         self.assertEqual(record["env"]["PROJECTS_ROOT"], str(expected_root))
-                        self.assertEqual(record["env"]["OPS_LIBRARY_PATH"], env["OPS_LIBRARY_PATH"])
+                        # pyinfra needs no library checkout; the recipes no longer pass a path for one.
+                        self.assertIsNone(record["env"]["OPS_LIBRARY_PATH"])
                         self.assertEqual(record["env"]["SOPS_AGE_KEY_FILE"], env["SOPS_AGE_KEY_FILE"])
 
 

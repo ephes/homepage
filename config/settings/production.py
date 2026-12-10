@@ -4,10 +4,9 @@ Production Configurations
 - Use WhiteNoise for serving static files
 - Use Amazon's S3 for storing uploaded media
 - Use mailgun to send emails
-- Use Redis for cache
+- Use file-based caches
 """
 
-import logging
 import os
 
 import sentry_sdk
@@ -44,13 +43,12 @@ MIDDLEWARE.insert(
 # and https://docs.djangoproject.com/en/dev/howto/deployment/checklist/#run-manage-py-check-deploy
 
 # HSTS: 180 days with includeSubDomains, matching the Traefik headers middleware
-# (ops-library wagtail_deploy). No preload by default: preloading is an owner
+# (ops-deploy django_site route). No preload by default: preloading is an owner
 # decision that is slow to undo. See docs/deploy.rst for the upgrade path.
 SECURE_HSTS_SECONDS = env.int("DJANGO_SECURE_HSTS_SECONDS", default=15552000)
 SECURE_HSTS_INCLUDE_SUBDOMAINS = env.bool("DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS", default=True)
 SECURE_HSTS_PRELOAD = env.bool("DJANGO_SECURE_HSTS_PRELOAD", default=False)
 SECURE_CONTENT_TYPE_NOSNIFF = env.bool("DJANGO_SECURE_CONTENT_TYPE_NOSNIFF", default=True)
-SECURE_BROWSER_XSS_FILTER = True
 SESSION_COOKIE_SECURE = True
 SESSION_COOKIE_HTTPONLY = True
 SECURE_SSL_REDIRECT = env.bool("DJANGO_SECURE_SSL_REDIRECT", default=True)
@@ -169,6 +167,9 @@ CACHES = {
         "OPTIONS": {"MAX_ENTRIES": 100000},
     },
 }
+# No cache middleware is installed, but django-cast's feed cache
+# (cast.feeds.restriction_aware_cache_page) stores the RSS/Atom responses in
+# CACHE_MIDDLEWARE_ALIAS under CACHE_MIDDLEWARE_KEY_PREFIX. Keep these settings.
 CACHE_MIDDLEWARE_ALIAS = "default"
 CACHE_MIDDLEWARE_SECONDS = 600
 CACHE_MIDDLEWARE_KEY_PREFIX = "homepage"
@@ -214,6 +215,12 @@ sentry_sdk.init(
 )
 
 # Logging
+# Everything goes to stderr once, through the root logger's console handler
+# (systemd's journal). The application loggers below have no handler of their
+# own: they only lower the threshold for their records, which then propagate
+# to root. DJANGO_APP_LOG_LEVEL (default INFO) sets that threshold, e.g. DEBUG
+# to see django-cast's debug lines again.
+APP_LOG_LEVEL = env("DJANGO_APP_LOG_LEVEL", default="INFO")
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
@@ -244,30 +251,11 @@ LOGGING = {
             ],
             "propagate": False,
         },
-        "cast": {
-            "handlers": [
-                "console",
-            ],
-            "propagate": True,
-            "level": "DEBUG",
-        },
-        "indieweb": {
-            "handlers": [
-                "console",
-            ],
-            "propagate": True,
-            "level": "DEBUG",
-        },
-        "homepage.micropub": {
-            "handlers": [
-                "console",
-            ],
-            "propagate": True,
-            "level": "DEBUG",
-        },
+        "cast": {"level": APP_LOG_LEVEL},
+        "indieweb": {"level": APP_LOG_LEVEL},
+        "homepage.micropub": {"level": APP_LOG_LEVEL},
     },
 }
-SENTRY_CELERY_LOGLEVEL = env.int("DJANGO_SENTRY_LOG_LEVEL", logging.INFO)
 
 # Custom Admin URL, use {% url 'admin:index' %}
 ADMIN_URL = env("DJANGO_ADMIN_URL")

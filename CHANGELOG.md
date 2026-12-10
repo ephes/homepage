@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Production log lines of `cast`, `indieweb` and `homepage.micropub` appear
+  once in the journal instead of twice: the loggers lost their own console
+  handler and propagate to root. They log from `INFO` (`cast` was at `DEBUG`);
+  `DJANGO_APP_LOG_LEVEL` sets the level. See `docs/deploy.rst` (Logging).
+- Removed dead production settings: `SENTRY_CELERY_LOGLEVEL` (no Celery) and
+  `SECURE_BROWSER_XSS_FILTER` (ignored since Django 4.0; Traefik still sends
+  `X-XSS-Protection`). `CACHE_MIDDLEWARE_*` stays and is commented: django-cast's
+  feed cache uses the alias and key prefix.
+- `just deploy-bootstrap` and `OPS_LIBRARY_PATH` are gone: ops-control deploys
+  homepage with pyinfra on both hosts, and the Ansible bootstrap could no
+  longer work. The deploy docs describe the pyinfra path.
+- Removed the Docker-era `scripts/prod_backup.py` and the legacy
+  `scripts/prod_to_local.py` helper that ran it on the host; production has no
+  Docker. Use `just production-db-to-local`.
 - Security relock: django-allauth 65.23.1 (rate-limit bypass through
   IPv4-mapped IPv6 addresses, rate-limit windows sharing a cache entry),
   gunicorn 27.0.1 (stricter request parsing against request smuggling) and

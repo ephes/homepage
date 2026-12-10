@@ -10,7 +10,7 @@ domain while the actual server runs at ``https://fedi.wersdoerfer.de``.
 ``/.well-known/webfinger``, ``/.well-known/host-meta``, ``/.well-known/nodeinfo``
    On production these paths never reach Django: Traefik routes them on
    ``wersdoerfer.de`` straight to Mastodon (router ``mastodon-local-wellknown``
-   from ops-library's ``mastodon_deploy``, switched on in ops-control with
+   from ops-deploy's ``mastodon`` service, switched on in ops-control with
    ``mastodon_traefik_local_domain_wellknown``; see ops-control
    ``docs/MASTODON.md``). Where that route is absent (development, staging, or
    after switching it off) the homepage fetches them from the same path on the

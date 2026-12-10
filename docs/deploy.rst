@@ -88,6 +88,29 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-10 Blog cover target by page ID
+--------------------------------------
+
+Deployed ``d483280`` (last recorded deploy ``e74e30f``) to staging and then to
+production on 2026-12-10 with ``just deploy-one homepage staging`` /
+``production`` from ops-control ``f73d714c``, with ``PROJECTS_ROOT`` at the
+parent of a ``git archive`` export of ``d483280``. ``d483280`` adds
+``update_blog_cover_image --blog-id`` (:doc:`development`); no dependency,
+migration or ``.env`` change. ``just pyinfra-check`` on both hosts showed only
+the source sync and the steps it triggers (plus the usual Node.js checks on
+production). Local gates: pre-commit hooks on the changed files and
+``homepage/core/tests/test_update_blog_cover_image.py`` on PostgreSQL 17
+(43 passed).
+
+Verified on staging and then on production: the deployed command file has the
+sha256 of the export, both units are active with ``NRestarts=0``, the command
+help lists ``--blog-id``, ``/`` answers 200 (production also
+``/blogs/ephes_blog/`` and ``/sitemap.xml``) and the journal holds no warning
+since the deploy.
+
+Rollback: none needed for data; deploy ``6933cb3`` the same way to remove the
+option.
+
 2026-12-10 Image worklist in the content audit
 ---------------------------------------------
 

@@ -19,7 +19,6 @@
   See `docs/documents.rst`.
 - Add the read-only `content_audit` management command for missing image descriptions,
   cover alt text and post search descriptions. See `docs/media_utils.rst`.
-
 - Blog lists and posts, the home page and `/jochen/` name the blog's RSS and
   Atom feeds with `<link rel="alternate">` for feed readers. Only blogs of the
   requested site without view restrictions get them, the same check as the

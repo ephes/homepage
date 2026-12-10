@@ -33,6 +33,14 @@ def audit(*args):
     return out.getvalue()
 
 
+def is_read_only(sql):
+    # PostgreSQL runs QuerySet.iterator() through a server-side cursor: DECLARE ... CURSOR FOR SELECT.
+    sql = sql.lstrip().upper()
+    if sql.startswith("DECLARE "):
+        sql = sql.partition(" CURSOR ")[2].partition("FOR ")[2]
+    return sql.startswith("SELECT")
+
+
 def make_image(title, description=""):
     return get_image_model().objects.create(title=title, description=description, file=get_test_image_file())
 
@@ -53,7 +61,7 @@ def test_read_only_editorial_findings(blog):
 
     with CaptureQueriesContext(connection) as queries:
         report = json.loads(audit("--json"))["blogs"][0]
-    assert all(query["sql"].lstrip().upper().startswith("SELECT") for query in queries)
+    assert all(is_read_only(query["sql"]) for query in queries)
     assert report["counts"] == dict(posts=3, images=6, missing_images=4, missing_search_descriptions=1)
     first, second = report["findings"]
     assert first["id"] == inherited.pk

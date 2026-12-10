@@ -105,7 +105,7 @@ def optimize(directory, script=SCRIPT):
     [
         (["0.014250"], [80], 80),
         (["1.5e-2\t/dev/stdin"], [80], 80),
-        (["0.010", "0.016500", "0.015"], [80, 40, 60], 60),
+        (["0.010", "0.016500", "0.015"], [80, 50, 65], 65),
         (["0.020", "0.017"] + ["0.018"] * 5, [80, 90, 95, 98, 99, 100], 90),
     ],
 )
@@ -118,7 +118,7 @@ def test_final_quality_was_measured(jpeg_tools, tmp_path, scores, trials, chosen
     assert (directory / "clip_cjpeg_dssim.jpg").read_bytes() == f"encoded at {chosen}".encode()
 
 
-@pytest.mark.parametrize("target", [1, 35, 98, 100])
+@pytest.mark.parametrize("target", [1, 35, 64, 69, 74, 79, 98, 100])
 def test_search_reaches_target_quality(jpeg_tools, tmp_path, target):
     directory = prepare(tmp_path / "case", [])
     (directory / "target_quality").write_text(str(target))

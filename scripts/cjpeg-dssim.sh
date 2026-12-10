@@ -182,7 +182,14 @@ function optimize_quality_level () {
 		if (( low > high )); then
 			break
 		fi
-		quality=$(((low + high) / 2))
+		# Split at the middle of the full scale when it is still available.
+		# From 80 this leaves just 29 qualities between 50 and the start,
+		# all reachable with the remaining five measurements.
+		if (( trial == 0 && low <= 50 && 50 <= high )); then
+			quality=50
+		else
+			quality=$(((low + high) / 2))
+		fi
 	done
 	printf '%s\n' "$best_quality"
 }

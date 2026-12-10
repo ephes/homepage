@@ -78,12 +78,13 @@ file error is rejected before it is staged), and an existing document's file
 is not changed there. A file is staged when another field of the upload
 fails, e.g. a submitted title over 255 characters.
 
-Limit: the form of a staged upload cannot see the staged file, so a file
-staged before the allowlist (or before an extension is removed from it) could
-still be completed into a document. Its object is written under
-``documents/`` with the fixed ``Content-Type`` above, so an ``.html`` file is
-served as ``application/octet-stream`` and never as a page. When the
-allowlist was introduced production held no staged document upload.
+Wagtail copies a staged file into the document only after the edit form is
+valid, and that form has no file field. The form base therefore looks up the
+staged file of its upload (Wagtail names the form ``uploaded-document-<id>``)
+and checks its extension against the current allowlist: a file staged before
+the allowlist, or before an extension was removed from it, gets a form error
+and stays staged until it is deleted. When the allowlist was introduced
+production held no staged document upload.
 
 Adding a format
 ~~~~~~~~~~~~~~~

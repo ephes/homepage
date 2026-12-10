@@ -7,6 +7,7 @@ page there (HTML, SVG, XML, JavaScript) must not be uploadable.
 
 import pytest
 from django.conf import settings
+from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
@@ -180,3 +181,25 @@ def test_existing_document_cannot_be_replaced_by_an_html_file(admin_client, lega
     assert "file" in response.context["form"].errors
     legacy_document.refresh_from_db()
     assert legacy_document.file.name.endswith(".tiff")
+
+
+@pytest.mark.django_db
+def test_bulk_upload_does_not_complete_a_file_staged_with_another_extension(admin_client, admin_user, root_collection):
+    # Staged before the allowlist (or before an extension left it).
+    staged = UploadedFile.objects.create(
+        for_content_type=ContentType.objects.get_for_model(get_document_model()),
+        uploaded_by_user=admin_user,
+        file=SimpleUploadedFile("evil.html", b"<script>alert(1)</script>", "text/html"),
+    )
+
+    prefix = f"uploaded-document-{staged.pk}"
+    response = admin_client.post(
+        reverse("wagtaildocs:create_multiple_from_uploaded_document", args=[staged.pk]),
+        {f"{prefix}-title": "Evil", f"{prefix}-collection": root_collection.pk, f"{prefix}-tags": ""},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["success"] is False
+    assert "html" in response.json()["form"]
+    assert not get_document_model().objects.exists()
+    assert UploadedFile.objects.filter(pk=staged.pk).exists()

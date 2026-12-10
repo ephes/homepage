@@ -22,6 +22,7 @@ Contents:
    newsletter
    admin_login_throttle
    csp
+   documents
    fediverse
    deploy
    tests

@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- The media storage (`CustomS3Boto3Storage`) moves to `homepage/core/storage.py`.
+  Its old path pointed into `config.settings.local`, so the first media access
+  in production imported the development settings, which switched the shared
+  template options to debug. The dead `_save_content` override is gone;
+  `public-read` and the fresh names for existing keys stay.
+- New media objects get `Cache-Control: max-age=604800, s-maxage=604800,
+  must-revalidate` through `AWS_S3_OBJECT_PARAMETERS`; the unused
+  `AWS_HEADERS` is removed. Objects uploaded earlier keep their metadata.
+- WhiteNoise is listed once, directly after `SecurityMiddleware`, so static
+  files get `Referrer-Policy`, `Cross-Origin-Opener-Policy`, `nosniff` and the
+  HTTPS redirect.
+- Wagtail document uploads are limited to `WAGTAILDOCS_EXTENSIONS` (no `.html`,
+  `.svg`, `.xml` or `.js`), and documents and staged bulk uploads are stored
+  with a fixed `Content-Type` per extension instead of the browser's header.
+  See `docs/documents.rst`.
 - Blog lists and posts, the home page and `/jochen/` name the blog's RSS and
   Atom feeds with `<link rel="alternate">` for feed readers. Only blogs of the
   requested site without view restrictions get them, the same check as the

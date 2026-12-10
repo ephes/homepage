@@ -388,57 +388,20 @@ AWS_S3_CLIENT_PARAMS = {
     "config": BotocoreConfig(connect_timeout=60, read_timeout=300),
 }
 
-# AWS cache settings, don't change unless you know what you're doing:
+# Cache public media for one week. django-storages 1.14 reads object metadata
+# from AWS_S3_OBJECT_PARAMETERS; the old AWS_HEADERS setting is no longer used.
+# Objects uploaded before this setting keep their metadata (docs/documents.rst).
 AWS_EXPIRY = 60 * 60 * 24 * 7
-
-# TODO See: https://github.com/jschneier/django-storages/issues/47
-# Revert the following and use str after the above-mentioned bug is fixed in
-# either django-storage-redux or boto
 control = "max-age=%d, s-maxage=%d, must-revalidate" % (AWS_EXPIRY, AWS_EXPIRY)
-AWS_HEADERS = {"Cache-Control": bytes(control, encoding="latin-1")}
+AWS_S3_OBJECT_PARAMETERS = {"CacheControl": control}
 
-from storages.backends.s3boto3 import S3Boto3Storage
-
-
-class CustomS3Boto3Storage(S3Boto3Storage):
-    """
-    This is our custom version of S3Boto3Storage that fixes a bug in
-    boto3 where the passed in file is closed upon upload.
-
-    https://github.com/boto/boto3/issues/929
-    https://github.com/matthewwithanm/django-imagekit/issues/391
-    """
-
-    file_overwrite = False
-    default_acl = "public-read"
-
-    def _save_content(self, obj, content, parameters):
-        """
-        We create a clone of the content file as when this is passed to boto3
-        it wrongly closes the file upon upload where as the storage backend
-        expects it to still be open
-        """
-        # Seek our content back to the start
-        content.seek(0, os.SEEK_SET)
-
-        # Create a temporary file that will write to disk after a specified size
-        content_autoclose = SpooledTemporaryFile()
-
-        # Write our original content into our copy that will be closed by boto3
-        content_autoclose.write(content.read())
-
-        # Upload the object which will auto close the content_autoclose instance
-        super()._save_content(obj, content_autoclose, parameters)
-
-        # Cleanup if this is fixed upstream our duplicate should always close
-        if not content_autoclose.closed:
-            content_autoclose.close()
-
-
+# Backends must live outside config.settings: Django imports them by dotted
+# path at runtime, and importing a settings module there re-runs its
+# assignments (local.py, for example, turns on template debug).
 STORAGES = {
-    "default": {"BACKEND": "config.settings.local.CustomS3Boto3Storage"},
+    "default": {"BACKEND": "homepage.core.storage.CustomS3Boto3Storage"},
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
-    "production": {"BACKEND": "config.settings.local.CustomS3Boto3Storage"},
+    "production": {"BACKEND": "homepage.core.storage.CustomS3Boto3Storage"},
     "backup": {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
         "OPTIONS": {
@@ -477,6 +440,25 @@ CAST_FOLLOW_LINKS = {
 WAGTAIL_SITE_NAME = "homepage"
 WAGTAILIMAGES_MAX_UPLOAD_SIZE = 60 * 1024 * 1024
 WAGTAILADMIN_BASE_URL = "cms/"
+# Documents are served from the media origin, so only formats a browser does
+# not run as a page there: no .html, .svg, .xml or .js (docs/documents.rst).
+WAGTAILDOCS_EXTENSIONS = [
+    "csv",
+    "docx",
+    "epub",
+    "key",
+    "odp",
+    "ods",
+    "odt",
+    "pdf",
+    "pptx",
+    "rtf",
+    "txt",
+    "xlsx",
+    "zip",
+]
+# Keeps the bulk upload forms working with the allowlist (docs/documents.rst).
+WAGTAILDOCS_DOCUMENT_FORM_BASE = "homepage.core.document_forms.DocumentForm"
 
 WAGTAILADMIN_RICH_TEXT_EDITORS = {
     "default": {

@@ -9,7 +9,6 @@ Production Configurations
 
 import logging
 import os
-from tempfile import SpooledTemporaryFile
 
 import sentry_sdk
 from sentry_sdk.integrations.django import DjangoIntegration
@@ -29,12 +28,15 @@ SECRET_KEY = env("DJANGO_SECRET_KEY")
 # properly on Heroku.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
-# Use Whitenoise to serve static files
-# See: https://whitenoise.readthedocs.io/
-WHITENOISE_MIDDLEWARE = [
+# WhiteNoise serves the static files
+# https://whitenoise.readthedocs.io/en/latest/django.html#enable-whitenoise
+# Exactly once, directly after SecurityMiddleware: static responses get its
+# headers (nosniff, Referrer-Policy, COOP) and the HTTPS redirect, and WhiteNoise
+# answers before the CSP middleware (docs/documents.rst, docs/csp.rst).
+MIDDLEWARE.insert(
+    MIDDLEWARE.index("django.middleware.security.SecurityMiddleware") + 1,
     "whitenoise.middleware.WhiteNoiseMiddleware",
-]
-MIDDLEWARE = WHITENOISE_MIDDLEWARE + MIDDLEWARE
+)
 
 # SECURITY CONFIGURATION
 # ------------------------------------------------------------------------------

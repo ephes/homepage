@@ -88,6 +88,30 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-10 Rendition check before a repair
+------------------------------------------
+
+Deployed ``bde3c61`` (last recorded deploy ``c4616a2``) to staging at 13:35 UTC
+and to production on 2026-12-10 at 13:38 UTC with
+``just deploy-one homepage staging`` / ``production`` from ops-control
+``450cc782``, with ``PROJECTS_ROOT`` at the parent of a ``git archive`` export
+of ``bde3c61``. ``bde3c61`` adds ``regenerate_broken_renditions --check-only``
+(:doc:`media_utils`); no dependency, migration or ``.env`` change.
+``just pyinfra-check`` on both hosts showed only the source sync and the steps
+it triggers. Local gates: flake8, black and isort on the changed files and
+``homepage/core/tests/test_regenerate_broken_renditions.py`` on PostgreSQL 17
+(57 passed).
+
+Verified on staging and then on production: ``manage.py
+regenerate_broken_renditions ephes_blog --check-only --limit 20`` reports
+``present 19`` (staging) and ``present 20`` (production) with no missing or
+unknown renditions and exit 0. Both units run with new PIDs and
+``NRestarts=0``; ``/`` and ``/blogs/ephes_blog/`` answer 200 and the
+production journal holds no warning since the deploy.
+
+Rollback: none needed for data; revert ``bde3c61`` on main and redeploy as
+above to remove the option.
+
 2026-12-10 Security relock, database connections, single log lines
 ------------------------------------------------------------------
 

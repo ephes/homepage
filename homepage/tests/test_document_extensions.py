@@ -203,3 +203,23 @@ def test_bulk_upload_does_not_complete_a_file_staged_with_another_extension(admi
     assert "html" in response.json()["form"]
     assert not get_document_model().objects.exists()
     assert UploadedFile.objects.filter(pk=staged.pk).exists()
+
+
+@pytest.mark.django_db
+def test_bulk_upload_completes_a_staged_file_reduced_to_its_suffix(admin_client, admin_user, root_collection):
+    # Django's name cleaning stores "🎙.pdf" as ".pdf".
+    staged = UploadedFile.objects.create(
+        for_content_type=ContentType.objects.get_for_model(get_document_model()),
+        uploaded_by_user=admin_user,
+        file=SimpleUploadedFile("🎙.pdf", b"%PDF-1.4", "application/pdf"),
+    )
+    assert staged.file.name.rsplit("/", 1)[-1].startswith(".pdf")
+
+    prefix = f"uploaded-document-{staged.pk}"
+    response = admin_client.post(
+        reverse("wagtaildocs:create_multiple_from_uploaded_document", args=[staged.pk]),
+        {f"{prefix}-title": "Mic", f"{prefix}-collection": root_collection.pk, f"{prefix}-tags": ""},
+    )
+
+    assert response.json()["success"] is True
+    assert get_document_model().objects.get().title == "Mic"

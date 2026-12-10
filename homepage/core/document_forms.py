@@ -10,9 +10,11 @@ import re
 
 from django.conf import settings
 from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
-from django.core.validators import FileExtensionValidator
+from django.utils.translation import gettext as _
 from wagtail.documents.forms import BaseDocumentForm
 from wagtail.models import UploadedFile
+
+from homepage.core.storage import upload_extension
 
 # Wagtail's CreateFromUploadedDocumentView names the form of staged upload
 # <id> "uploaded-document-<id>" (edit_upload_form_prefix).
@@ -29,11 +31,15 @@ class DocumentForm(BaseDocumentForm):
         upload = UploadedFile.objects.filter(pk=int(match[1])).first()
         if upload is None:
             return []
-        try:
-            FileExtensionValidator(allowed_extensions)(upload.file)
-        except ValidationError as error:
-            return error.messages
-        return []
+        # The suffix rule of the storage, not FileExtensionValidator: Django
+        # may store "🎙.pdf" as ".pdf", which that validator sees as no suffix.
+        extension = upload_extension(upload.file.name)
+        if extension in {allowed.lower() for allowed in allowed_extensions}:
+            return []
+        return [
+            _("File extension “%(extension)s” is not allowed. Allowed extensions are: %(allowed_extensions)s.")
+            % {"extension": extension, "allowed_extensions": ", ".join(allowed_extensions)}
+        ]
 
     def _update_errors(self, errors):
         # Document.clean() checks the extension of ``instance.file`` on every

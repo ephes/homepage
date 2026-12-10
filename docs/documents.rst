@@ -81,9 +81,12 @@ fails, e.g. a submitted title over 255 characters.
 Wagtail copies a staged file into the document only after the edit form is
 valid, and that form has no file field. The form base therefore looks up the
 staged file of its upload (Wagtail names the form ``uploaded-document-<id>``)
-and checks its extension against the current allowlist: a file staged before
-the allowlist, or before an extension was removed from it, gets a form error
-and stays staged until it is deleted. When the allowlist was introduced
+and checks its last suffix against the current allowlist, by the same rule
+as the ``Content-Type`` table (a name reduced to ``.pdf`` counts as ``pdf``):
+a file staged before the allowlist, or before an extension was removed from
+it, gets a form error and stays staged until it is deleted. A reduced name
+that was also renamed on a collision (``.pdf_<random>``) is rejected the same
+way; upload it again under a name with a letter or digit before the suffix. When the allowlist was introduced
 production held no staged document upload.
 
 Adding a format

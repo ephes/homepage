@@ -9,7 +9,9 @@
 - `/`, `/jochen/` and `/katharina/` get a non-empty description and author and
   an Open Graph website card built from text the pages already show;
   `/katharina/` is titled "Katharina" instead of "Jochen". Blog lists get a
-  website card with the blog cover as a 1200x630 JPEG. See `docs/seo.rst`.
+  website card with the blog cover as a JPEG of up to 1200x630 (django-cast's
+  social rendition); when that rendition fails, the card has no image and the
+  list still renders. See `docs/seo.rst`.
 - The media storage (`CustomS3Boto3Storage`) moves to `homepage/core/storage.py`.
   Its old path pointed into `config.settings.local`, so the first media access
   in production imported the development settings, which switched the shared

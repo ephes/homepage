@@ -62,8 +62,8 @@ size. Without a cover, or when the rendition cannot be made (missing file,
 storage error, logged), the card has no image and ``twitter:card`` is
 ``summary``. ``update_blog_cover_image`` (``docs/development.rst``) creates
 the rendition when it installs a cover; otherwise the first request creates
-it. A rendition whose stored file was deleted is reused as is, as on posts;
-``regenerate_broken_renditions`` (``docs/media_utils.rst``) repairs those.
+it. A rendition whose stored file was deleted is reused as is, as on posts:
+Wagtail does not check the storage for existing renditions.
 
 Pages outside Wagtail
 ---------------------

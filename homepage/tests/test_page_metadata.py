@@ -105,14 +105,28 @@ def test_blog_list_without_readable_cover_file_names_no_image(client, blog, capl
     assert "no social rendition for cover image" in caplog.text
 
 
-def test_blog_list_survives_a_storage_error_on_the_cover(client, blog, caplog, monkeypatch):  # noqa: F811
+class FileWithoutName:
+    def __getattr__(self, name):
+        raise ValueError("The 'file' attribute has no file associated with it.")
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        PermissionError("403 Forbidden"),  # a storage error, not a SourceImageIOError
+        None,  # an existing rendition whose file has no name: reading its URL fails
+    ],
+)
+def test_blog_list_survives_a_failing_cover_rendition(client, blog, caplog, monkeypatch, failure):  # noqa: F811
     blog.cover_image = cover_image()
     blog.save_revision().publish()
 
-    def refuse(*args, **kwargs):
-        raise PermissionError("403 Forbidden")  # like an S3 ClientError, not a SourceImageIOError
+    def get_rendition(*args, **kwargs):
+        if failure is not None:
+            raise failure
+        return FileWithoutName()
 
-    monkeypatch.setattr(get_image_model(), "get_rendition", refuse)
+    monkeypatch.setattr(get_image_model(), "get_rendition", get_rendition)
 
     head = head_of(client.get("/blogs/synthetic_blog/"))
 

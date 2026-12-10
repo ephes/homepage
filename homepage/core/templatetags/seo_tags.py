@@ -115,10 +115,10 @@ def blog_social_image(context: Any, blog: Blog) -> dict[str, Any] | None:
         return None
     try:
         rendition = cover.get_rendition(SOCIAL_COVER_RENDITION_SPEC)
+        url = rendition.url
     except Exception:
         logger.exception("Blog %s: no social rendition for cover image %s", blog.pk, cover.pk)
         return None
-    url = rendition.url
     request = context.get("request")
     if request is not None:
         url = request.build_absolute_uri(url)

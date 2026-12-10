@@ -1,8 +1,34 @@
-Replace
-=======
+Audit public post content
+=========================
 
-Replace a file on s3 with a local version. Useful for compressed videos etc.:
- * uv run python manage.py s3_replace blogs_videos/cwdW8U8bQ16ahPa6h2mgSg.MOV
+Run the read-only editorial audit on a local production database copy::
+
+    uv run python manage.py content_audit
+    uv run python manage.py content_audit --blog ephes_blog --since 2026-01-01 --limit 20 --json
+
+Each blog summary counts scanned posts, checked images, missing image descriptions
+and missing search descriptions. Findings include the Wagtail edit path and
+image IDs. Drafts and pages under view restrictions are excluded. The optional
+date includes the whole first day in the site timezone, using the visible date.
+The limit selects the newest posts per blog before checking for findings.
+
+Direct and gallery references to the same image count once per post. Both roles
+are listed when they overlap. Supply the library image description for these
+findings. Wagtail 8.1 uses the title when the description is empty; the report
+distinguishes a title fallback from an empty or whitespace-only rendered alt.
+A cover counts separately because its alt text belongs to the post, or to the
+blog when the post inherits its cover. Edit that owner's cover alt text.
+Enter a missing search description in the post's Promote tab.
+
+Issue #26 comment template (fill in after reviewing the images)::
+
+    Blog and audit filters:
+    Posts checked / images checked / missing descriptions:
+    Post title and admin edit path:
+    Image ID and role (direct, gallery, post cover or blog cover):
+    Proposed description or reason to keep the image decorative:
+    Proposed search description, if missing:
+    Editor and review status:
 
 Regenerate missing renditions
 =============================

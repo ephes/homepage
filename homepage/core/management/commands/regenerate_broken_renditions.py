@@ -1,3 +1,4 @@
+from collections import Counter
 from contextlib import suppress
 from dataclasses import dataclass, field
 from functools import partial
@@ -113,6 +114,14 @@ def regenerate_renditions_for_image(image) -> RepairResult:
     return result
 
 
+def _stored_file_exists(rendition):
+    name = rendition.file.name
+    try:
+        return bool(name) and rendition.file.storage.exists(name), None
+    except Exception as error:  # noqa: BLE001 - any storage error leaves existence unknown
+        return None, f"storage check failed: {error!r}"
+
+
 def _regenerate_missing_renditions(image, alias, result: RepairResult) -> None:
     for rendition in image.renditions.using(alias):
         stored_name = rendition.file.name
@@ -124,10 +133,9 @@ def _regenerate_missing_renditions(image, alias, result: RepairResult) -> None:
             rendition.width,
             rendition.height,
         )
-        try:
-            exists = bool(stored_name) and rendition.file.storage.exists(stored_name)
-        except Exception as error:  # noqa: BLE001 - any storage error means "we do not know"
-            result.unknown.append((rendition.pk, stored_name, f"storage check failed: {error!r}"))
+        exists, error_message = _stored_file_exists(rendition)
+        if error_message:
+            result.unknown.append((rendition.pk, stored_name, error_message))
             continue
         if exists:
             continue
@@ -219,22 +227,20 @@ def _regenerate_missing_renditions(image, alias, result: RepairResult) -> None:
             failures.append((rendition.pk, stored_name, f"{failure_context}: {error!r}{cleanup_problem}"))
 
 
+def _post_images(post, alias):
+    yield from post.images.db_manager(alias).all()
+    for gallery in post.galleries.db_manager(alias).all():
+        yield from gallery.images.db_manager(alias).all()
+
+
 def _iter_post_repairs(post, seen_images):
     alias = _repair_alias(get_image_model().get_rendition_model(), instance=post)
-
-    def repair_once(image):
+    for image in _post_images(post, alias):
         identity = (image._state.db, image.pk)
         if identity not in seen_images:
             result = regenerate_renditions_for_image(image)
-            # Unknown/failed/cache-pending outcomes also belong to this one attempt.
             seen_images.add(identity)
             yield result
-
-    for image in post.images.db_manager(alias).all():
-        yield from repair_once(image)
-    for gallery in post.galleries.db_manager(alias).all():
-        for image in gallery.images.db_manager(alias).all():
-            yield from repair_once(image)
 
 
 def regenerate_renditions_for_post(post, *, seen_images: set | None = None) -> RepairResult:
@@ -247,6 +253,22 @@ def regenerate_renditions_for_post(post, *, seen_images: set | None = None) -> R
     return result
 
 
+def _blog_posts(blog, alias, image_model, limit):
+    post_queryset = (
+        Post.objects.using(alias)
+        .descendant_of(blog)
+        .order_by("-visible_date", "-pk")
+        .prefetch_related(
+            Prefetch("images", queryset=image_model.objects.using(alias)),
+            Prefetch("galleries", queryset=Gallery.objects.using(alias)),
+            Prefetch("galleries__images", queryset=image_model.objects.using(alias)),
+        )
+    )
+    if limit is not None:
+        post_queryset = post_queryset[:limit]
+    return post_queryset.iterator(chunk_size=100)
+
+
 class Command(BaseCommand):
     help = (
         "When the renditions were deleted from s3 - regenerate the ones that are missing. "
@@ -256,6 +278,7 @@ class Command(BaseCommand):
     )
 
     def add_arguments(self, parser):
+        parser.add_argument("--check-only", action="store_true", help="Count rendition states without repairing.")
         parser.add_argument("blog_slugs", nargs="*", type=str)
         parser.add_argument(
             "--retry-cache-purge",
@@ -282,6 +305,8 @@ class Command(BaseCommand):
             raise CommandError("--limit must be a positive number")
         alias = options["database"]
         if options["retry_cache_purge"]:
+            if options["check_only"]:
+                raise CommandError("--check-only cannot be combined with --retry-cache-purge")
             if options["blog_slugs"] or limit is not None:
                 raise CommandError("--retry-cache-purge is used without blog slugs or --limit")
             if alias is None:
@@ -317,7 +342,8 @@ class Command(BaseCommand):
         if not options["blog_slugs"]:
             raise CommandError("Provide blog slugs or --retry-cache-purge")
         image_model = get_image_model()
-        alias = _repair_alias(image_model.get_rendition_model())
+        rendition_model = image_model.get_rendition_model()
+        alias = router.db_for_write(rendition_model) if options["check_only"] else _repair_alias(rendition_model)
         blog_queryset = Blog.objects.using(alias)
         blogs = {}
         for slug in options["blog_slugs"]:
@@ -336,26 +362,18 @@ class Command(BaseCommand):
 
             blogs.setdefault(blog.pk, blog)
 
+        if options["check_only"]:
+            self._check_blogs(blogs.values(), alias, image_model, limit)
+            return
+
         total = RepairCounts()
         seen_images = set()
         try:
             for blog in blogs.values():
                 self.stdout.write(f"Blog: {blog.slug} {blog.title}")
-                post_queryset = (
-                    Post.objects.using(alias)
-                    .descendant_of(blog)
-                    .order_by("-visible_date", "-pk")
-                    .prefetch_related(
-                        Prefetch("images", queryset=image_model.objects.using(alias)),
-                        Prefetch("galleries", queryset=Gallery.objects.using(alias)),
-                        Prefetch("galleries__images", queryset=image_model.objects.using(alias)),
-                    )
-                )
-                if limit is not None:
-                    post_queryset = post_queryset[:limit]
                 blog_counts = RepairCounts()
                 post_count = 0
-                for post in post_queryset.iterator(chunk_size=100):
+                for post in _blog_posts(blog, alias, image_model, limit):
                     post_count += 1
                     blog_counts.add(self._repair_and_report_post(post, seen_images, total))
                 self.stdout.write(
@@ -379,6 +397,46 @@ class Command(BaseCommand):
                 f"{total.cache_pending} committed repairs have cache purge pending; "
                 "use --retry-cache-purge with the reported IDs and --database alias."
             )
+
+    def _check_image(self, image, alias):
+        states = Counter()
+        for rendition in image.renditions.using(alias):
+            exists, error = _stored_file_exists(rendition)
+            if error:
+                states["unknown"] += 1
+                self.stderr.write(f"rendition {rendition.pk} ({rendition.file.name}): {error}")
+            else:
+                states["present" if exists else "missing"] += 1
+        return states
+
+    def _check_blogs(self, blogs, alias, image_model, limit):
+        by_image = {}
+        total = Counter()
+        for blog in blogs:
+            seen = set()
+            counts = Counter()
+            post_count = 0
+            for post in _blog_posts(blog, alias, image_model, limit):
+                post_count += 1
+                for image in _post_images(post, alias):
+                    if image.pk in seen:
+                        continue
+                    seen.add(image.pk)
+                    if image.pk not in by_image:
+                        states = self._check_image(image, alias)
+                        by_image[image.pk] = states
+                        total.update(states)
+                    counts.update(by_image[image.pk])
+            self.stdout.write(
+                f"Blog {blog.slug}: checked {post_count} posts, present {counts['present']}, "
+                f"missing {counts['missing']}, unknown {counts['unknown']}"
+            )
+        self.stdout.write(
+            f"checked images: {len(by_image)}, present {total['present']}, "
+            f"missing {total['missing']}, unknown {total['unknown']}"
+        )
+        if total["unknown"]:
+            raise CommandError(f"{total['unknown']} renditions could not be checked")
 
     def _repair_and_report_post(self, post, seen_images, total: RepairCounts) -> RepairCounts:
         counts = RepairCounts()

@@ -36,7 +36,18 @@ Regenerate missing renditions
 When rendition files were deleted from s3, regenerate them for one or more blogs:
  * uv run python manage.py regenerate_broken_renditions ephes_blog other_blog
 
-The command checks every post of each blog, including gallery images, and prints a
+To size a repair before a maintenance window, run::
+
+    uv run python manage.py regenerate_broken_renditions ephes_blog other_blog --check-only --limit 20
+
+The check counts existing rendition rows whose files are present, missing or
+unknown. Each blog's summary includes all its selected images. The final total
+counts a shared image's renditions once across all blogs. Missing files alone
+give exit status zero. If any storage lookup fails, the command prints the
+counts and exits with an error. The check only reads rows and tests file
+existence. A later repair checks storage again.
+
+The repair command checks every post of each blog, including gallery images, and prints a
 summary per post and per blog. Use ``--limit N`` to check only the newest ``N`` posts
 of each blog; without it nothing is skipped. Before accessing storage, the command
 checks that every requested slug identifies exactly one blog. After validation,

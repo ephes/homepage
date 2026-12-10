@@ -1233,3 +1233,64 @@ def test_standalone_post_helper_deduplicates_overlap_but_rechecks_on_next_call(s
         result = repair.regenerate_renditions_for_post(post)
         assert not result.incomplete
     assert checked == [rendition.file.name, rendition.file.name]
+
+
+@pytest.mark.parametrize("denied", [False, True])
+def test_check_only_counts_shared_renditions_per_blog_without_writes(
+    site_root, monkeypatch, forbid_regeneration, denied
+):
+    first = site_root.add_child(instance=Blog(title="First check", slug="first-check"))
+    second = site_root.add_child(instance=Blog(title="Second check", slug="second-check"))
+    image = make_image("checked")
+    present, missing, uncertain = [make_rendition(image, f"width-{n}") for n in (10, 20, 30)]
+    remove_file(missing)
+    older = make_rendition(make_image("older"))
+    for blog in (first, second):
+        make_post(blog, f"{blog.slug}-older", images=[older.image])
+        make_post(blog, f"{blog.slug}-newer", images=[image], gallery_images=[image])
+
+    forbid_regeneration()
+
+    def forbid_write(*args, **kwargs):
+        pytest.fail("check-only wrote storage or invalidated the cache")
+
+    storage = present.file.storage
+    original_exists = storage.exists
+    checked = []
+
+    def exists(name):
+        checked.append(name)
+        if denied and name == uncertain.file.name:
+            raise PermissionError("access denied")
+        return original_exists(name)
+
+    monkeypatch.setattr(storage, "exists", exists)
+    monkeypatch.setattr(storage, "delete", forbid_write)
+    monkeypatch.setattr(storage, "save", forbid_write)
+    monkeypatch.setattr(type(present), "purge_from_cache", forbid_write)
+    stdout, stderr = io.StringIO(), io.StringIO()
+
+    def invoke():
+        call_command(
+            "regenerate_broken_renditions",
+            first.slug,
+            second.slug,
+            "--limit",
+            "1",
+            "--check-only",
+            stdout=stdout,
+            stderr=stderr,
+        )
+
+    if denied:
+        with pytest.raises(CommandError, match="1 renditions could not be checked"):
+            invoke()
+        assert "access denied" in stderr.getvalue()
+    else:
+        invoke()
+        assert not stderr.getvalue()
+    counts = "present 1, missing 1, unknown 1" if denied else "present 2, missing 1, unknown 0"
+    for blog in (first, second):
+        assert f"Blog {blog.slug}: checked 1 posts, {counts}" in stdout.getvalue()
+    assert f"checked images: 1, {counts}" in stdout.getvalue()
+    assert Counter(checked) == Counter(r.file.name for r in (present, missing, uncertain))

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `--check-only` to `regenerate_broken_renditions` to count present, missing
+  and unknown rendition files per blog before a repair.
+
 - Production log lines of `cast`, `indieweb` and `homepage.micropub` appear
   once in the journal instead of twice: the loggers lost their own console
   handler and propagate to root. They log from `INFO` (`cast` was at `DEBUG`);

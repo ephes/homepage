@@ -284,4 +284,4 @@ def test_published_jpeg_takes_no_metadata_from_the_temporary_directory(jpeg_tool
     destination = directory / "clip_cjpeg_dssim.jpg"
     assert destination.read_bytes() == b"call 1 encoded at 80"
     listing = subprocess.run(["ls", "-le", str(destination)], capture_output=True, text=True, check=True)
-    assert "everyone" not in listing.stdout
+    assert listing.stdout.splitlines()[1:] == []  # ACL entries follow the file line

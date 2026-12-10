@@ -88,6 +88,32 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-10 Stalled weeknote conversion diagnostic
+-----------------------------------------------
+
+Deployed ``c875889`` (last recorded deploy ``bde3c61``) to staging and then to
+production on 2026-12-10 with ``just deploy-one homepage staging`` /
+``production`` from ops-control ``450cc782``, with ``PROJECTS_ROOT`` at the
+parent of a ``git archive`` export of ``c875889``. ``f97759a`` to ``c875889``
+make ``convert_weeknote_links`` name the page ID and the budget flag to raise
+when the first candidate of an invocation does not fit (:doc:`weeknote_links`);
+no dependency, migration or ``.env`` change. ``just pyinfra-check`` on both
+hosts showed only the source sync and the steps it triggers. Local gates:
+flake8, black and isort on the changed files, Sphinx ``-W`` and
+``homepage/core/tests/test_weeknote_links_converter.py`` on PostgreSQL 17
+(185 passed).
+
+Verified on staging and then on production: the deployed command file has the
+sha256 of the export, both units are active with ``NRestarts=0``, ``/`` and
+``/blogs/ephes_blog/`` answer 200 and the journal holds no warning since the
+deploy. A read-only call ``convert_weeknote_links --max-body-bytes 1`` exits 1
+with ``Partial run: page 244 exceeds the body budget; Increase
+--max-body-bytes, keep the other flags and retry with --after-pk 0
+--through-pk 815.``
+
+Rollback: none needed for data; deploy ``bde3c61`` the same way to restore the
+previous message.
+
 2026-12-10 Rendition check before a repair
 ------------------------------------------
 

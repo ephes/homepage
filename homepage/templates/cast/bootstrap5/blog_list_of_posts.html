@@ -1,5 +1,5 @@
 {% extends "cast/bootstrap5/blog_list_of_posts.html" %}
-{% load static webmention_tags cast_newsletter wagtailsettings_tags %}
+{% load static webmention_tags cast_newsletter wagtailsettings_tags seo_tags %}
 
 {# Die Einleitung im Blog-Kopf ist kursiv: Saira kursiv gleich mitladen. #}
 {% block font_preloads %}
@@ -7,8 +7,14 @@
   <link rel="preload" href="{% static 'fonts/saira-italic-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
 {% endblock font_preloads %}
 
+{# Folgeseiten (?page=N) sind ihre eigene kanonische Seite, Listen mit anderen Parametern #}
+{# zeigen auf die ungefilterte Liste (docs/seo.rst). Der meta-Block von cast-bootstrap5 #}
+{# schreibt canonical_url; er bekommt hier die Listen-URL dieser Seite. #}
 {% block meta %}
-  {{ block.super }}
+  {% list_canonical_url as list_canonical %}
+  {% with canonical_url=list_canonical %}
+    {{ block.super }}
+  {% endwith %}
   {% webmention_endpoint_link %}
 {% endblock %}
 

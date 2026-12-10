@@ -43,6 +43,7 @@ DJANGO_APPS = [
     # 'django.contrib.humanize',
     # Admin
     "django.contrib.admin",
+    "django.contrib.sitemaps",
 ]
 THIRD_PARTY_APPS = [
     "crispy_forms",  # Form layouts
@@ -64,6 +65,7 @@ THIRD_PARTY_APPS = [
     "wagtail.contrib.forms",
     "wagtail.contrib.settings",
     "wagtail.contrib.redirects",
+    "wagtail.contrib.sitemaps",
     "wagtail.embeds",
     "wagtail.sites",
     "wagtail.users",

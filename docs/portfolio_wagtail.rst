@@ -177,7 +177,8 @@ setting ``PORTFOLIO_HOSTS``) lists these hostnames, e.g. ``design.wersdoerfer.de
   takes precedence and is redirected to. The portfolio footer only links to these
   pages when the portfolio is the site's root page.
 * ``/portfolio/501/`` renders the editable placeholder with HTTP status 501.
-* ``robots.txt`` and ``favicon.ico`` as on the main host. Errors (400, 403, 404, 500)
+* ``robots.txt`` and ``favicon.ico`` as on the main host; ``robots.txt`` names this
+  host's ``/sitemap.xml``, which lists the portfolio pages (``docs/seo.rst``). Errors (400, 403, 404, 500)
   use the plain ``portfolio/http_error.html`` instead of the blog's error pages.
 * The Wagtail admin (``/cms/``) and ``/documents/`` are available too. On a portfolio
   host the admin uses the portfolio's brand theme (``static/portfolio/admin.css``); the

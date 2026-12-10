@@ -24,6 +24,56 @@ reads. Homepage's matching cast-bootstrap5 templates expose that contract in
 production, and Daybook's validated metadata sidecar delivers the owned
 weeknote fields with the draft overview.
 
+Blog lists
+----------
+
+The blog list (``/blogs/<blog>/``) has exactly one ``<link rel="canonical">``.
+django-cast sets it to the blog URL on every page of the list, so follow-up
+pages would point to the first page. Homepage's
+``homepage/templates/cast/bootstrap5/blog_list_of_posts.html`` replaces that
+value with the ``list_canonical_url`` tag
+(``homepage/core/templatetags/seo_tags.py``), the same rule as on
+python-podcast:
+
+* page 1 points to the list without parameters;
+* follow-up pages (``?page=2``, also ``?page=last``) point to themselves with
+  only the ``page`` parameter. Only ``page`` and tracking parameters
+  (``utm_*``, ``gclid``, ``fbclid``, ``msclkid``, ``mc_cid``, ``mc_eid``) are
+  allowed for that;
+* a list with any other parameter, even an empty one, points to the
+  unfiltered list. That covers the facets (closed to crawlers in
+  ``robots.txt``), the date range, searches and orderings.
+
+The rule applies to the Bootstrap 5 theme, the theme both blogs use and
+crawlers see. The other selectable themes keep django-cast's canonical.
+
+Sitemap
+-------
+
+``/sitemap.xml`` (``homepage.core.sitemaps``, built on
+``wagtail.contrib.sitemaps``) lists the live, public Wagtail pages of the
+requested site. The main host lists the blogs and their posts, the portfolio
+host (``PORTFOLIO_HOSTS``, ``design.wersdoerfer.de``) the portfolio page and
+its projects. Left out are
+
+* blogs with ``noindex`` and everything below them (the family blog);
+* drafts and pages behind a password, login or group restriction;
+* pages of the plain Wagtail ``Page`` type, which have no template of their
+  own. The main site's root ``/blogs/`` is such a placeholder;
+* pages whose URL a Django route serves instead of Wagtail. The check resolves
+  the path with the URL configuration of the requested host, because Wagtail
+  sits below ``/blogs/`` on the main host and at ``/`` on the portfolio host.
+
+Entries use the hostname and port of the Wagtail ``Site``, like the canonical
+links. Both sites must name their public host with port 443 in Wagtail
+(Settings → Sites): ``wersdoerfer.de`` and ``design.wersdoerfer.de``.
+Otherwise the sitemap lists wrong URLs.
+
+``robots.txt`` names the sitemap of the same site after its rules:
+``Sitemap: https://wersdoerfer.de/sitemap.xml`` on the main host,
+``Sitemap: https://design.wersdoerfer.de/sitemap.xml`` on the portfolio host.
+Hosts without a site of their own fall back to the default site.
+
 Authoring guidance
 ------------------
 
@@ -48,4 +98,7 @@ After deployment, inspect the rendered ``<head>`` on staging and verify that:
 * ``article:published_time`` and ``article:modified_time`` are ISO 8601 values;
 * the ``application/ld+json`` block parses as JSON and identifies a
   ``BlogPosting``; and
-* unlisted family posts retain their inherited ``noindex`` directive.
+* unlisted family posts retain their inherited ``noindex`` directive;
+* ``/blogs/<blog>/?page=2`` names itself as canonical; and
+* ``/sitemap.xml`` on both hosts lists public pages of that host only, and
+  ``robots.txt`` names it.

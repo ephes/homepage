@@ -8,10 +8,12 @@ from django.views.generic import TemplateView
 from wagtail import urls as wagtail_urls
 from wagtail.admin import urls as wagtailadmin_urls
 from wagtail.admin.views import account as wagtailadmin_account
+from wagtail.contrib.sitemaps.views import sitemap
 from wagtail.documents import urls as wagtaildocs_urls
 
 from homepage.core import csp
 from homepage.core import views as core_views
+from homepage.core.sitemaps import IndexablePagesSitemap
 from homepage.portfolio import views as portfolio_views
 from homepage.users import login_throttle
 
@@ -24,6 +26,8 @@ handler403 = default_views_cast.permission_denied
 urlpatterns = [
     path("", core_views.home, name="home"),
     path("robots.txt", core_views.robots_txt, name="robots_txt"),
+    # Indexable Wagtail pages of the requested site (docs/seo.rst)
+    path("sitemap.xml", sitemap, {"sitemaps": {"pages": IndexablePagesSitemap}}, name="sitemap"),
     path("favicon.ico", core_views.favicon),
     # Content-Security-Policy-Report-Only reports (docs/csp.rst)
     path("csp-report/", csp.csp_report, name="csp_report"),

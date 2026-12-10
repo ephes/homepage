@@ -4,8 +4,10 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.http import FileResponse, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, render
+from django.urls import reverse
 from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_http_methods
+from wagtail.models import Site
 
 User = get_user_model()
 
@@ -18,6 +20,17 @@ def favicon(request: HttpRequest) -> HttpResponse:
         with file:
             return HttpResponse(headers=FileResponse(file).headers)
     return FileResponse(file)
+
+
+def sitemap_url(request: HttpRequest) -> str:
+    """Absolute sitemap URL on the Wagtail site's host, like the sitemap entries.
+
+    The main site and the portfolio host each name their own sitemap.
+    """
+    site = Site.find_for_request(request)
+    if site is None:
+        return request.build_absolute_uri(reverse("sitemap"))
+    return f"{site.root_url}{reverse('sitemap')}"
 
 
 @require_http_methods(["GET", "HEAD"])
@@ -38,6 +51,8 @@ def robots_txt(request: HttpRequest) -> HttpResponse:
             "Disallow: /*?*&tag_facets=",
             "Disallow: /*?category_facets=",
             "Disallow: /*?*&category_facets=",
+            "",
+            f"Sitemap: {sitemap_url(request)}",
         ]
     )
     return HttpResponse(f"{content}\n", content_type="text/plain; charset=utf-8")

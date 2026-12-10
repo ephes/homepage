@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Add `/sitemap.xml` on both hosts: `wersdoerfer.de` lists the live, public
+  blog pages, `design.wersdoerfer.de` the portfolio pages, each with the
+  Wagtail site's host. The noindex family blog, restricted pages, the
+  placeholder root `/blogs/` and paths served by Django routes are left out.
+  `robots.txt` names the sitemap of the same host. Follow-up pages of a blog
+  list (`?page=2`) are now their own canonical page instead of pointing to
+  the first page; lists with filters, searches or orderings still point to
+  the unfiltered list. See `docs/seo.rst`.
 - Fix a race in the development runner's shutdown on macOS: when TERM had
   already taken the whole group down, the final KILL could meet `EPERM` before
   `waitid` reported the leader's exit, so `just cleanup` or a stop signal

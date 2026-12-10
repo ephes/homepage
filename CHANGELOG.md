@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `content_audit --by-image` to list each missing library description or
+  page-owned cover alt text once, with all affected public post IDs.
+
 - When the first weeknote exceeds a conversion budget, `convert_weeknote_links`
   identifies the page and the byte limit to increase before retrying.
 

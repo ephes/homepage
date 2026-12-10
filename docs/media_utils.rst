@@ -20,6 +20,19 @@ A cover counts separately because its alt text belongs to the post, or to the
 blog when the post inherits its cover. Edit that owner's cover alt text.
 Enter a missing search description in the post's Promote tab.
 
+To prepare a worklist of image and cover edits, run::
+
+    uv run python manage.py content_audit --by-image
+    uv run python manage.py content_audit --by-image --blog ephes_blog --limit 20 --json
+
+Each entry lists the image ID, its roles and all affected post IDs within the
+selection. A shared library image needs one description across blogs. A blog
+cover needs one edit on the blog for all posts inheriting it. Each post with
+its own cover has a separate alt text to edit, even when it uses the same
+image. In JSON, ``image_tasks`` identifies each edit by ``owner_type`` and
+``owner_id``. An ``empty_alt`` value of ``false`` indicates a title fallback.
+Use the default post report for missing search descriptions.
+
 Issue #26 comment template (fill in after reviewing the images)::
 
     Blog and audit filters:

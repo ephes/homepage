@@ -108,3 +108,37 @@ def test_filters_apply_before_per_blog_limit(blog):
         audit("--blog", other.slug)
     with pytest.raises(CommandError, match="positive"):
         audit("--limit", "0")
+
+
+def test_by_image_lists_each_edit_once(blog):
+    image = make_image("Camera")
+    gallery = Gallery.objects.create()
+    gallery.images.add(image)
+    blog.cover_image = image
+    blog.save(update_fields=["cover_image"])
+    first = blog.add_child(instance=Post(title="First"))
+    second = blog.add_child(instance=Post(title="Second"))
+    for post in (first, second):
+        post.galleries.add(gallery)
+    second.images.add(image)
+    other_blog = blog.get_parent().add_child(instance=Blog(title="Other"))
+    separate = other_blog.add_child(instance=Post(title="Own cover", cover_image=image))
+    separate.images.add(image)
+    hidden = blog.add_child(instance=Post(title="Draft", live=False, cover_image=image))
+    hidden.galleries.add(gallery)
+
+    tasks = json.loads(audit("--by-image", "--json"))["image_tasks"]
+    assert len(tasks) == 3
+    assert {task["image_id"] for task in tasks} == {image.pk}
+    assert {
+        (task["owner_type"], task["owner_id"]): (task["roles"], task["post_ids"], task["empty_alt"]) for task in tasks
+    } == {
+        ("image", image.pk): (["direct", "gallery"], [first.pk, second.pk, separate.pk], False),
+        ("blog", blog.pk): (["blog cover"], [first.pk, second.pk], True),
+        ("post", separate.pk): (["post cover"], [separate.pk], True),
+    }
+
+    assert set(audit("--by-image", "--blog", blog.slug).splitlines()) == {
+        f"Image {image.pk} (direct, gallery): title fallback; edit image {image.pk}; posts: {first.pk}, {second.pk}",
+        f"Image {image.pk} (blog cover): empty alt; edit blog {blog.pk}; posts: {first.pk}, {second.pk}",
+    }

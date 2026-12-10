@@ -49,6 +49,32 @@ def audit_blog(blog, since, limit):
     return {"id": blog.pk, "slug": blog.slug, "counts": counts, "findings": findings}
 
 
+def image_tasks(reports):
+    groups = {}
+    for report in reports:
+        for post in report["findings"]:
+            for image in post["missing_images"]:
+                roles = image["roles"]
+                owner_type, owner_id = "image", image["id"]
+                if "post cover" in roles:
+                    owner_type, owner_id = "post", post["id"]
+                elif "blog cover" in roles:
+                    owner_type, owner_id = "blog", report["id"]
+                key = (owner_type, owner_id)
+                if key not in groups:
+                    groups[key] = {
+                        "image_id": image["id"],
+                        "owner_type": owner_type,
+                        "owner_id": owner_id,
+                        "empty_alt": image["empty_alt"],
+                        "roles": set(),
+                        "post_ids": set(),
+                    }
+                groups[key]["roles"].update(roles)
+                groups[key]["post_ids"].add(post["id"])
+    return [{**task, "roles": sorted(task["roles"]), "post_ids": sorted(task["post_ids"])} for task in groups.values()]
+
+
 class Command(BaseCommand):
     help = "Audit public posts for missing image descriptions, cover alt text and search descriptions."
 
@@ -56,6 +82,9 @@ class Command(BaseCommand):
         parser.add_argument("--blog", metavar="SLUG", help="Audit one public blog (default: all).")
         parser.add_argument("--since", type=date.fromisoformat, metavar="YYYY-MM-DD", help="Inclusive visible date.")
         parser.add_argument("--limit", type=int, help="Check at most this many newest posts per blog.")
+        parser.add_argument(
+            "--by-image", action="store_true", help="List one task per image description or cover owner."
+        )
         parser.add_argument("--json", action="store_true", help="Emit a JSON report.")
 
     def handle(self, *args, **options):
@@ -72,6 +101,21 @@ class Command(BaseCommand):
                 raise CommandError("Ambiguous public blog slug") from error
 
         reports = [audit_blog(blog, options["since"], limit) for blog in blogs]
+        if options["by_image"]:
+            tasks = image_tasks(reports)
+            if options["json"]:
+                self.stdout.write(json.dumps({"image_tasks": tasks}))
+            elif tasks:
+                for task in tasks:
+                    alt = "empty alt" if task["empty_alt"] else "title fallback"
+                    posts = ", ".join(map(str, task["post_ids"]))
+                    self.stdout.write(
+                        f"Image {task['image_id']} ({', '.join(task['roles'])}): {alt}; "
+                        f"edit {task['owner_type']} {task['owner_id']}; posts: {posts}"
+                    )
+            else:
+                self.stdout.write("No missing image descriptions or cover alt text.")
+            return
         if options["json"]:
             self.stdout.write(json.dumps({"blogs": reports}, ensure_ascii=False))
             return

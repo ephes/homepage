@@ -2121,14 +2121,17 @@ Database Connections
 ``config.settings.production`` reads ``DATABASE_URL`` and adds three options to
 the ``default`` database:
 
-* ``CONN_MAX_AGE`` from ``DJANGO_CONN_MAX_AGE``, 60 seconds by default: each
-  gunicorn worker and the ``homepage-db-worker`` process keep their
-  connection for up to a minute instead of opening one per request. ``0``
-  restores a connection per request. Every such process holds one
-  PostgreSQL connection while it is alive, so the number of workers counts
-  against ``max_connections``.
-* ``CONN_HEALTH_CHECKS = True``: a kept connection is checked before reuse, so a
-  PostgreSQL restart costs a reconnect instead of a failed request.
+* ``CONN_MAX_AGE`` from ``DJANGO_CONN_MAX_AGE``, 60 seconds by default: a
+  connection is reused instead of opening one per request. Django checks its
+  age only at request boundaries (and ``homepage-db-worker`` in its polling
+  loop), so an idle gunicorn worker keeps an older connection until its next
+  request closes it. ``0`` restores a connection per request. Count one
+  PostgreSQL connection per gunicorn worker and per worker process against
+  ``max_connections``.
+* ``CONN_HEALTH_CHECKS = True``: a kept connection is checked before its first
+  use in a request, so a connection broken by an earlier PostgreSQL restart is
+  replaced instead of failing the request. Requests during the restart itself
+  still fail.
 * ``ATOMIC_REQUESTS = False``, unlike ``config/settings/base.py`` (local
   development and tests). Requests are not wrapped in a transaction; the
   timing of Webmention delivery depends on it (:doc:`indieweb`). Switching it
@@ -2151,8 +2154,10 @@ Before 2026-12-10 they had their own handler and also propagated, so every
 line appeared twice, and ``cast`` logged at ``DEBUG``.
 
 Their threshold is ``DJANGO_APP_LOG_LEVEL`` (default ``INFO``); set it to
-``DEBUG`` in ``.env`` to see django-cast's debug lines again. Other loggers
-reach the journal from ``WARNING``. ``homepage/tests/test_production_logging.py``
+``DEBUG`` in ``.env`` to see django-cast's debug lines again. Loggers that
+inherit the root level reach the journal from ``WARNING``; libraries that set
+their own level keep it (the ``db_worker`` command, for example, logs
+``django_tasks`` at ``INFO``). ``homepage/tests/test_production_logging.py``
 applies the configuration in a fresh process and counts the lines.
 
 .. _sentry-privacy:

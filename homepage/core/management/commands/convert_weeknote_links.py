@@ -267,7 +267,11 @@ class Command(BaseCommand):
             self.stderr.write(
                 f"{conflict_count} post(s) changed or were being saved while they were being converted "
                 "and were left untouched; "
-                "run the command again to convert them from their current content."
+                + (
+                    f"check the current slug of page {selected_pk} before running the command again."
+                    if selected_pk is not None
+                    else "run the command again to convert them from their current content."
+                )
             )
         if warning_count and options["fail_on_warnings"]:
             raise CommandError(f"Conversion produced {warning_count} warning(s).")

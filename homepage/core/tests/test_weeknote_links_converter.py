@@ -2504,7 +2504,16 @@ def test_command_leaves_a_page_renamed_out_of_scope_before_the_save(monkeypatch,
     monkeypatch.setattr(Command, "_save_conversion", rename_before_save)
     before = Revision.objects.count()
     report = tmp_path / "report.json"
-    call_command("convert_weeknote_links", slug="weeknotes-selected", write=True, publish=True, report=str(report))
+    errors = io.StringIO()
+    call_command(
+        "convert_weeknote_links",
+        slug="weeknotes-selected",
+        write=True,
+        publish=True,
+        report=str(report),
+        stderr=errors,
+    )
+    assert f"check the current slug of page {post.pk}" in errors.getvalue()
     [entry] = json.loads(report.read_text())
     assert (entry["page_id"], entry["skipped"], entry["revision_id"]) == (post.pk, "changed_since_read", None)
     assert Revision.objects.count() == before

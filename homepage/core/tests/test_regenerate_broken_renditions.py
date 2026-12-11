@@ -173,6 +173,21 @@ def test_stale_focal_key_is_skipped_before_rendering(site_root, monkeypatch):
     assert stored(rendition).file.name == rendition.file.name
 
 
+def test_new_crop_seen_through_an_outdated_image_is_retryable():
+    outdated = make_split_image()
+    type(outdated).objects.filter(pk=outdated.pk).update(focal_point_x=60)
+    current = type(outdated).objects.get(pk=outdated.pk)
+    rendition = make_rendition(current, "fill-20x20-c100")
+    remove_file(rendition)
+
+    result = repair.regenerate_renditions_for_image(outdated)
+    assert "Source image changed before regeneration" in result.failed[0][2]
+    assert not result.stale
+    assert not file_exists(rendition)
+    assert not repair.regenerate_renditions_for_image(current).incomplete
+    assert file_exists(rendition)
+
+
 @pytest.mark.parametrize(
     ("spec", "update", "conflict"),
     [

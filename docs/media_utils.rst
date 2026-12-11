@@ -112,7 +112,8 @@ name/error. Inspect those named objects before removing them manually. A forced
 process exit or a storage write that raises before returning a name can still leave
 an object behind. Before rendering, the stored focal point key must match the
 source image for the selected filter. Wagtail can retain rows for earlier crops
-after a focus edit. The command reports these as skipped and continues. At attachment the command locks both the
+after a focus edit. Each skipped row is listed on stdout and excluded
+from the repair and failure totals. At attachment the command locks both the
 source image and the rendition on the writer database. A change to the source
 filename, file hash, dimensions or filter-dependent fields prevents attachment.
 For example, moving the focal point invalidates a fill crop, while a width-only

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add `just smoke staging|production`: it checks the deployed public pages
+  under the site names. `docs/deploy.rst` lists SSH host and site name per
+  host; staging's SSH host `staging.wersdoerfer.de` is no site name, and probes
+  with it ended as `DisallowedHost` errors in Sentry.
+
 - Rendition repair skips obsolete crops and detects changes to the source
   image before attaching a replacement. Width-only repairs tolerate focus edits.
 

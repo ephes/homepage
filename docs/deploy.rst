@@ -46,6 +46,48 @@ and verify it before deployment.
 These commands deploy the selected local source, including uncommitted changes;
 inspect its status and diff before deployment.
 
+Hosts and Site Names
+--------------------
+
+The SSH host name is not the site name. Check a deploy under the site name:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Host
+     - SSH (``root@``)
+     - Site
+     - Portfolio
+   * - staging
+     - ``staging.wersdoerfer.de``
+     - ``https://homepage.staging.django-cast.com``
+     - ``https://design.staging.django-cast.com``
+   * - production
+     - ``wersdoerfer.de``
+     - ``https://wersdoerfer.de``
+     - ``https://design.wersdoerfer.de``
+
+``staging.wersdoerfer.de`` serves no homepage: an old ``django_cast`` Traefik
+route on staging answers it with 502. ``ALLOWED_HOSTS`` holds only the site
+names and ``localhost`` (ops-control ``homepage_django_allowed_hosts``), so a
+request with ``Host: staging.wersdoerfer.de``, or a curl to the app port
+without its own ``Host`` header (curl then sends ``127.0.0.1:10013``), fails
+with ``DisallowedHost`` and reaches Sentry as an error. A probe on the host
+itself sets the site name and, as Traefik does, the forwarded protocol (else
+Django answers with its HTTPS redirect)::
+
+    curl -sS -o /dev/null -w '%{http_code}\n' \
+        -H 'Host: homepage.staging.django-cast.com' \
+        -H 'X-Forwarded-Proto: https' http://127.0.0.1:10013/
+
+After a deploy, check the public pages with::
+
+    just smoke staging      # or: just smoke production
+
+It requests the front page, ``/blogs/``, ``/jochen/``, ``/katharina/``,
+``/cms/login/``, ``robots.txt`` and the portfolio front page under the site
+names above and fails unless each answers 200.
+
 Database Backup
 ---------------
 

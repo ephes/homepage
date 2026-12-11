@@ -142,6 +142,29 @@ deploy-staging:
 deploy-production:
     cd "{{OPS_CONTROL}}" && PROJECTS_ROOT="{{PROJECTS_ROOT}}" SOPS_AGE_KEY_FILE="{{SOPS_AGE_KEY_FILE}}" just deploy-one homepage production
 
+# Check a deployed host's public pages (staging or production) under the site's own name.
+# The SSH host names (staging.wersdoerfer.de, wersdoerfer.de) are not the staging site.
+smoke $host:
+    #!/usr/bin/env bash
+    set -uo pipefail
+    case "$host" in
+        staging) bases=(https://homepage.staging.django-cast.com https://design.staging.django-cast.com) ;;
+        production) bases=(https://wersdoerfer.de https://design.wersdoerfer.de) ;;
+        *) echo "smoke: host must be staging or production" >&2; exit 2 ;;
+    esac
+    failed=0
+    check() {
+        local code
+        code=$(curl -q -sS -o /dev/null -w '%{http_code}' --max-time 20 "$1") || code=000
+        echo "$code $1"
+        [ "$code" = 200 ] || failed=1
+    }
+    for path in / /blogs/ /jochen/ /katharina/ /cms/login/ /robots.txt; do
+        check "${bases[0]}$path"
+    done
+    check "${bases[1]}/"
+    exit "$failed"
+
 # Rebuild the main site's Saira subsets and their @font-face block from the portfolio fonts.
 site-fonts:
     uvx --with brotli --from fonttools python scripts/subset_saira_fonts.py

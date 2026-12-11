@@ -74,6 +74,7 @@ This is a Django-based personal website/blog implementing IndieWeb standards wit
 - Staging: `just deploy-staging`
 - Production: `just deploy-production`
 - Both run ops-control's `deploy-one`, which deploys with pyinfra (no Ansible)
+- Check a deploy with `just smoke staging|production`. Staging's site is `homepage.staging.django-cast.com`; `staging.wersdoerfer.de` is only its SSH host and is not in `ALLOWED_HOSTS` (see `docs/deploy.rst`, "Hosts and Site Names")
 - Use environment variables for sensitive configuration
 - Static files served via WhiteNoise
 

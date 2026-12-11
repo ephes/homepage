@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import os
@@ -47,6 +48,15 @@ RECEIPT_FORMAT = "homepage-weeknote-receipt-v1"
 RECEIPT_FRAME_ALLOWANCE = 64 * 1024
 RECEIPT_MAX_NESTING = 64
 REPORT_FRAMING_BYTES = len("[]\n")
+_SLUG_OMITTED = object()
+
+
+def _slug_argument(value):
+    # argparse silently drops a value identical to its SUPPRESS sentinel, which
+    # would turn a single-page run into an archive run.
+    if value is argparse.SUPPRESS:
+        raise argparse.ArgumentTypeError("--slug requires a weeknote slug.")
+    return value
 
 
 def _report_entry_bytes(entry: dict[str, Any]) -> int:
@@ -92,7 +102,9 @@ class Command(BaseCommand):
             default=4 * 1024 * 1024,
             help="Maximum JSON report and admitted receipt bytes (default: 4 MiB).",
         )
-        parser.add_argument("--slug", help="Convert only one weeknote post slug.")
+        parser.add_argument(
+            "--slug", type=_slug_argument, default=_SLUG_OMITTED, help="Convert the weeknote with this unique slug."
+        )
         parser.add_argument("--write", action="store_true", help="Create Wagtail revisions with converted bodies.")
         parser.add_argument(
             "--publish", action="store_true", help="Publish converted live pages without draft changes."
@@ -116,6 +128,13 @@ class Command(BaseCommand):
             options["through_pk"] is not None and options["through_pk"] < options["after_pk"]
         ):
             raise CommandError("Require 0 <= --after-pk <= --through-pk.")
+        # A private default object tells an omitted option from every value a caller can pass.
+        slug = options.get("slug", _SLUG_OMITTED)
+        if slug is _SLUG_OMITTED:
+            slug = None
+        elif not isinstance(slug, str) or not slug.strip():
+            raise CommandError("--slug requires a non-empty weeknote slug.")
+        options["slug"] = slug
         if options["recover_receipt"]:
             self._recover_receipt(options)
             return
@@ -131,12 +150,21 @@ class Command(BaseCommand):
             )
             .order_by("pk")
         )
-        if options["slug"]:
-            queryset = queryset.filter(slug=options["slug"])
-
         cursor = options["after_pk"]
         through_pk = options["through_pk"]
-        if through_pk is None:
+        selected_pk = None
+        if slug is not None:
+            matches = list(queryset.filter(slug=slug).values_list("pk", flat=True)[:2])
+            if not matches:
+                raise CommandError(f"No weeknote matches --slug {slug!r}.")
+            if len(matches) > 1:
+                raise CommandError(f"Multiple weeknotes match --slug {slug!r}.")
+            # Scan by the resolved ID; a later rename must neither add nor drop pages.
+            selected_pk = matches[0]
+            queryset = queryset.filter(pk=selected_pk)
+            if through_pk is None:
+                through_pk = max(selected_pk, cursor)
+        elif through_pk is None:
             last_pk = queryset.order_by("-pk").values_list("pk", flat=True).first()
             # Never start with an upper bound below the continuation cursor.
             through_pk = max(last_pk or 0, cursor)
@@ -167,6 +195,8 @@ class Command(BaseCommand):
                 if post is None:
                     if not queryset.filter(pk=next_pk).exists():
                         boundary = f"page {next_pk} is no longer in scope"
+                        if selected_pk is not None:
+                            retry = f"check the current slug of page {next_pk} before retrying with"
                     else:
                         boundary = "body budget"
                         if not report:
@@ -216,6 +246,9 @@ class Command(BaseCommand):
                     self._checkpoint_report(receipt, entry)
                 run["after_pk"] = cursor
                 del post, source, conversion, entry
+            if selected_pk is not None and not boundary and cursor < selected_pk <= through_pk:
+                boundary = f"page {selected_pk} is no longer in scope"
+                retry = f"check the current slug of page {selected_pk} before retrying with"
             run["status"] = "partial" if boundary else "complete"
 
         action_count = saved_count if options["write"] else changed_count
@@ -234,7 +267,11 @@ class Command(BaseCommand):
             self.stderr.write(
                 f"{conflict_count} post(s) changed or were being saved while they were being converted "
                 "and were left untouched; "
-                "run the command again to convert them from their current content."
+                + (
+                    f"check the current slug of page {selected_pk} before running the command again."
+                    if selected_pk is not None
+                    else "run the command again to convert them from their current content."
+                )
             )
         if warning_count and options["fail_on_warnings"]:
             raise CommandError(f"Conversion produced {warning_count} warning(s).")
@@ -588,7 +625,8 @@ class Command(BaseCommand):
             if not self._lock_rows(post, alias):
                 yield None
                 return
-            current = Post.objects.using(alias).filter(pk=post.pk)
+            # A page renamed out of the weeknote scope since it was read is left untouched.
+            current = Post.objects.using(alias).filter(pk=post.pk, slug__startswith="weeknotes-")
             if hasattr(post, "_body_bytes"):
                 # Do not hydrate an unadmitted replacement body while checking conflicts.
                 current = current.annotate(

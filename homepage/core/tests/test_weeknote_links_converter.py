@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import io
 import json
 import re
@@ -943,7 +944,11 @@ class FakeQuerySet:
         return self
 
     def values_list(self, field, *, flat):
-        return SimpleNamespace(first=lambda: getattr(self.posts[0], field) if self.posts else None)
+        class Values(list):
+            def first(self):
+                return self[0] if self else None
+
+        return Values(getattr(post, field) for post in self.posts)
 
     def first(self):
         if not self.posts:
@@ -1084,7 +1089,7 @@ def _patch_locked_current_post(monkeypatch):
     monkeypatch.setattr(Command, "_locked_current_post", locked_current_post)
 
 
-def _weeknote_post(*, slug, overview_html, pk=None):
+def _weeknote_post(*, slug, overview_html, pk=None, blog_slug=None):
     from cast.models import Blog, Post
     from wagtail.models import Locale, Page
 
@@ -1092,13 +1097,111 @@ def _weeknote_post(*, slug, overview_html, pk=None):
     if root is None:
         Locale.objects.get_or_create(language_code="en")
         root = Page.add_root(instance=Page(title="Root", slug="root"))
-    blog = root.add_child(instance=Blog(title="Weeknote blog", slug=f"blog-{slug}"))
+    blog = root.add_child(instance=Blog(title="Weeknote blog", slug=blog_slug or f"blog-{slug}"))
     body = json.dumps([{"type": "overview", "value": [{"type": "paragraph", "value": overview_html}]}])
     return blog.add_child(instance=Post(pk=pk, title=slug, slug=slug, body=body))
 
 
 def _overview_blocks(page):
     return [(child["type"], child["value"]) for child in page.body.raw_data[0]["value"]]
+
+
+@pytest.mark.parametrize("args,kwargs", [(("--slug", ""), {}), ((), {"slug": ""}), ((), {"slug": None})])
+def test_command_rejects_empty_slug_before_accessing_posts(args, kwargs):
+    with pytest.raises(DjangoCommandError, match="--slug requires a non-empty"):
+        call_command("convert_weeknote_links", *args, **kwargs, write=True, publish=True)
+
+
+@pytest.mark.django_db
+def test_command_pins_page_id_before_another_post_acquires_the_slug(monkeypatch, tmp_path):
+    post = _weeknote_post(slug="weeknotes-selected", overview_html=LEGACY_ARTICLES)
+    other = _weeknote_post(slug="weeknotes-other", overview_html=LEGACY_ARTICLES)
+    report_file = Command._report_file
+
+    def change_slug_before_scan(command, *args):
+        other.slug = post.slug
+        other.save(update_fields=["slug"])
+        return report_file(command, *args)
+
+    monkeypatch.setattr(Command, "_report_file", change_slug_before_scan)
+    report = tmp_path / "report.json"
+    call_command("convert_weeknote_links", slug=post.slug, through_pk=other.pk, report=str(report))
+    assert [entry["page_id"] for entry in json.loads(report.read_text())] == [post.pk]
+
+
+@pytest.mark.django_db
+def test_command_treats_argparse_suppress_text_from_argv_as_a_slug():
+    _weeknote_post(slug="weeknotes-archive", overview_html=LEGACY_ARTICLES)
+    # Command-line strings are never argparse's own sentinel object, only equal to it.
+    argv_slug = "".join(["==SUPP", "RESS=="])
+    assert argv_slug == argparse.SUPPRESS and argv_slug is not argparse.SUPPRESS
+    with pytest.raises(DjangoCommandError, match="No weeknote matches"):
+        call_command("convert_weeknote_links", "--slug", argv_slug, write=True, publish=True)
+    with pytest.raises(DjangoCommandError, match="requires a weeknote slug"):
+        call_command("convert_weeknote_links", "--slug", argparse.SUPPRESS, write=True, publish=True)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("new_slug", ["weeknotes-renamed", "renamed-away"])
+def test_command_scans_the_resolved_page_after_a_rename(monkeypatch, tmp_path, new_slug):
+    post = _weeknote_post(slug="weeknotes-selected", overview_html=LEGACY_ARTICLES)
+    report_file = Command._report_file
+
+    def rename_before_scan(command, *args):
+        post.slug = new_slug
+        post.save(update_fields=["slug"])
+        return report_file(command, *args)
+
+    monkeypatch.setattr(Command, "_report_file", rename_before_scan)
+    report = tmp_path / "report.json"
+    if new_slug.startswith("weeknotes-"):
+        call_command("convert_weeknote_links", slug="weeknotes-selected", report=str(report))
+        assert [entry["page_id"] for entry in json.loads(report.read_text())] == [post.pk]
+    else:
+        with pytest.raises(DjangoCommandError, match=f"page {post.pk} is no longer in scope; check the current slug"):
+            call_command("convert_weeknote_links", slug="weeknotes-selected", report=str(report))
+
+
+@pytest.mark.django_db
+def test_command_slug_resolution_precedes_bounds_and_writes(tmp_path):
+    from wagtail.models import Revision
+
+    slug = "weeknotes-shared"
+    first = _weeknote_post(slug=slug, overview_html=LEGACY_ARTICLES)
+    second = _weeknote_post(slug=slug, overview_html=LEGACY_ARTICLES, blog_slug="other-blog")
+    unique = _weeknote_post(slug="weeknotes-unique", overview_html=LEGACY_ARTICLES)
+    for post in (first, second, unique):
+        post.save_revision().publish()
+    report = tmp_path / "report.json"
+    options = dict(write=True, publish=True, suppress_webmentions=True, report=str(report))
+    before = Revision.objects.count()
+
+    for selection, message in [
+        ({"slug": ""}, "non-empty"),
+        ({"slug": "weeknotes-missing"}, "No weeknote"),
+        ({"slug": slug, "after_pk": first.pk}, "Multiple weeknotes"),
+        ({"slug": slug, "through_pk": first.pk}, "Multiple weeknotes"),
+    ]:
+        with pytest.raises(DjangoCommandError, match=message):
+            call_command("convert_weeknote_links", **selection, **options)
+        assert Revision.objects.count() == before
+        assert not report.exists()
+
+    for bounds in [{"after_pk": unique.pk}, {"through_pk": second.pk}]:
+        call_command("convert_weeknote_links", slug=unique.slug, **bounds, **options)
+        assert json.loads(report.read_text()) == []
+        assert Revision.objects.count() == before
+
+    call_command("convert_weeknote_links", slug=unique.slug, **options)
+    [entry] = json.loads(report.read_text())
+    unique.refresh_from_db()
+    assert entry["page_id"] == unique.pk
+    assert entry["revision_id"] == unique.live_revision_id
+    assert entry["published"] is True
+    assert Revision.objects.count() == before + 1
+
+    call_command("convert_weeknote_links", report=str(report))
+    assert [entry["page_id"] for entry in json.loads(report.read_text())] == [first.pk, second.pk, unique.pk]
 
 
 @pytest.mark.django_db
@@ -2384,3 +2487,33 @@ def test_weeknote_conversion_rejects_unsupported_write_route_before_opening_rece
     with pytest.raises(DjangoCommandError, match="database.*legacy"):
         call_command("convert_weeknote_links", write=True, through_pk=0, report=str(tmp_path / "report.json"))
     assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.django_db
+def test_command_leaves_a_page_renamed_out_of_scope_before_the_save(monkeypatch, tmp_path):
+    from wagtail.models import Revision
+
+    post = _weeknote_post(slug="weeknotes-selected", overview_html=LEGACY_ARTICLES)
+    post.save_revision().publish()
+    save_conversion = Command._save_conversion
+
+    def rename_before_save(command, page, *args, **kwargs):
+        type(post).objects.filter(pk=page.pk).update(slug="renamed-away")
+        return save_conversion(command, page, *args, **kwargs)
+
+    monkeypatch.setattr(Command, "_save_conversion", rename_before_save)
+    before = Revision.objects.count()
+    report = tmp_path / "report.json"
+    errors = io.StringIO()
+    call_command(
+        "convert_weeknote_links",
+        slug="weeknotes-selected",
+        write=True,
+        publish=True,
+        report=str(report),
+        stderr=errors,
+    )
+    assert f"check the current slug of page {post.pk}" in errors.getvalue()
+    [entry] = json.loads(report.read_text())
+    assert (entry["page_id"], entry["skipped"], entry["revision_id"]) == (post.pk, "changed_since_read", None)
+    assert Revision.objects.count() == before

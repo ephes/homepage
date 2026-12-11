@@ -1137,6 +1137,8 @@ def test_command_treats_argparse_suppress_text_from_argv_as_a_slug():
     assert argv_slug == argparse.SUPPRESS and argv_slug is not argparse.SUPPRESS
     with pytest.raises(DjangoCommandError, match="No weeknote matches"):
         call_command("convert_weeknote_links", "--slug", argv_slug, write=True, publish=True)
+    with pytest.raises(DjangoCommandError, match="requires a weeknote slug"):
+        call_command("convert_weeknote_links", "--slug", argparse.SUPPRESS, write=True, publish=True)
 
 
 @pytest.mark.django_db
@@ -1156,7 +1158,7 @@ def test_command_scans_the_resolved_page_after_a_rename(monkeypatch, tmp_path, n
         call_command("convert_weeknote_links", slug="weeknotes-selected", report=str(report))
         assert [entry["page_id"] for entry in json.loads(report.read_text())] == [post.pk]
     else:
-        with pytest.raises(DjangoCommandError, match=f"page {post.pk} is no longer in scope"):
+        with pytest.raises(DjangoCommandError, match=f"page {post.pk} is no longer in scope; check the current slug"):
             call_command("convert_weeknote_links", slug="weeknotes-selected", report=str(report))
 
 

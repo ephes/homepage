@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import os
@@ -50,6 +51,14 @@ REPORT_FRAMING_BYTES = len("[]\n")
 _SLUG_OMITTED = object()
 
 
+def _slug_argument(value):
+    # argparse silently drops a value identical to its SUPPRESS sentinel, which
+    # would turn a single-page run into an archive run.
+    if value is argparse.SUPPRESS:
+        raise argparse.ArgumentTypeError("--slug requires a weeknote slug.")
+    return value
+
+
 def _report_entry_bytes(entry: dict[str, Any]) -> int:
     payload = json.dumps(entry, indent=2, ensure_ascii=False, allow_nan=False)
     # Each entry gains two spaces per line and two bytes for its surrounding line breaks or separator.
@@ -93,7 +102,9 @@ class Command(BaseCommand):
             default=4 * 1024 * 1024,
             help="Maximum JSON report and admitted receipt bytes (default: 4 MiB).",
         )
-        parser.add_argument("--slug", default=_SLUG_OMITTED, help="Convert the weeknote with this unique slug.")
+        parser.add_argument(
+            "--slug", type=_slug_argument, default=_SLUG_OMITTED, help="Convert the weeknote with this unique slug."
+        )
         parser.add_argument("--write", action="store_true", help="Create Wagtail revisions with converted bodies.")
         parser.add_argument(
             "--publish", action="store_true", help="Publish converted live pages without draft changes."
@@ -235,6 +246,7 @@ class Command(BaseCommand):
                 del post, source, conversion, entry
             if selected_pk is not None and not boundary and cursor < selected_pk <= through_pk:
                 boundary = f"page {selected_pk} is no longer in scope"
+                retry = f"check the current slug of page {selected_pk} before retrying with"
             run["status"] = "partial" if boundary else "complete"
 
         action_count = saved_count if options["write"] else changed_count

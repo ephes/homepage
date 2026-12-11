@@ -4,7 +4,10 @@
 
 - Relock django-cast to develop `3a59ca70` (from `d46a0a64`). Migration
   `cast.0097` adds `ItunesArtWork.feed_image` and makes the feed JPEG of
-  every existing artwork from its stored original. It reads and writes the
+  existing artwork from its stored original; an artwork whose original is
+  missing or unreadable keeps `feed_image` empty (logged as a warning), so
+  check after the migration that every artwork has a readable JPEG and that
+  the podcast feeds serve it as `image/jpeg`. It reads and writes the
   configured media storage: let the deploy run it on each host, and do not
   rehearse it with `just db-migrate` against a copy of the production
   database while the local settings point at the live bucket, since the

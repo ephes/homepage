@@ -115,7 +115,9 @@ source image stored on the writer database for the selected filter. Wagtail can
 retain rows for earlier crops after a focus edit. Each skipped row is listed on stdout
 and excluded from the repair and failure totals. At attachment the command locks the
 source image and then the rendition on the writer database, the order Wagtail's image
-replacement uses. A change to the source
+replacement uses. The rendition lock does not wait: while another change (such as an
+image deletion) holds the row, the repair reports a retryable failure and removes its
+own output. A change to the source
 filename, file hash, dimensions or filter-dependent fields prevents attachment.
 For example, moving the focal point invalidates a fill crop, while a width-only
 resize can still be repaired. The rendition row's

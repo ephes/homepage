@@ -219,6 +219,32 @@ def test_attachment_locks_the_image_before_the_rendition():
     assert f"FROM {rendition_table}" in locked[1]
 
 
+def test_locked_rendition_is_a_retryable_failure_without_waiting(monkeypatch, repair_storage):
+    from django.db import DatabaseError, connection
+
+    image = make_split_image()
+    rendition = make_rendition(image, "width-40")
+    remove_file(rendition)
+    rendition_model = type(rendition)
+    calls = []
+    original = QuerySet.select_for_update
+
+    def select_for_update(self, *args, **kwargs):
+        if self.model is rendition_model:
+            calls.append(kwargs)
+            raise DatabaseError("could not obtain lock on row")
+        return original(self, *args, **kwargs)
+
+    monkeypatch.setattr(connection.features, "has_select_for_update_nowait", True)
+    monkeypatch.setattr(QuerySet, "select_for_update", select_for_update)
+    result = repair.regenerate_renditions_for_image(image)
+
+    assert calls == [{"of": ("self",), "nowait": True}]
+    assert "Rendition is locked by another change" in result.failed[0][2]
+    assert stored(rendition).file.name == rendition.file.name
+    assert repair_storage.listdir("images")[1] == []
+
+
 @pytest.mark.parametrize(
     ("spec", "update", "conflict"),
     [

@@ -10,7 +10,7 @@ from uuid import uuid4
 
 from cast.models import Blog, Gallery, Post
 from django.core.management.base import BaseCommand, CommandError
-from django.db import connections, router, transaction
+from django.db import DatabaseError, connections, router, transaction
 from django.db.models import Prefetch
 from wagtail.images import get_image_model
 
@@ -197,16 +197,25 @@ def _regenerate_missing_renditions(image, alias, result: RepairResult) -> None:
             # run after the transaction exits, so a database failure cannot poison them.
             with transaction.atomic(using=alias, durable=True):
                 # Lock the image before the rendition, the order in which Wagtail's image
-                # replacement updates the image and then deletes its renditions.
-                no_key = connections[alias].features.has_select_for_no_key_update
-                locked_image = type(image).objects.using(alias).select_for_update(no_key=no_key).get(pk=image.pk)
-                current = (
-                    type(rendition)
+                # replacement updates the image and then deletes its renditions. Image deletion
+                # removes renditions first, so the rendition lock must not wait.
+                features = connections[alias].features
+                locked_image = (
+                    type(image)
                     .objects.using(alias)
-                    .select_related("image")  # later steps must not read the image through the router
-                    .select_for_update(of=("self",))
-                    .get(pk=rendition.pk)
+                    .select_for_update(no_key=features.has_select_for_no_key_update)
+                    .get(pk=image.pk)
                 )
+                try:
+                    current = (
+                        type(rendition)
+                        .objects.using(alias)
+                        .select_related("image")  # later steps must not read the image through the router
+                        .select_for_update(of=("self",), nowait=features.has_select_for_update_nowait)
+                        .get(pk=rendition.pk)
+                    )
+                except DatabaseError as error:
+                    raise RuntimeError("Rendition is locked by another change; retry later") from error
                 identity = (
                     current.file.name,
                     current.image_id,

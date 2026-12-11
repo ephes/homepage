@@ -119,9 +119,11 @@ Dry run one post::
 Omit ``--slug`` to scan the archive. When supplied, the slug must match
 exactly one weeknote across all blogs. An empty, unknown or ambiguous slug
 stops the command before it creates a report or saves a revision. The command
-resolves the page ID before applying continuation bounds. If the selected page
-is at or below ``--after-pk`` or above ``--through-pk``, the run completes
-with an empty report.
+resolves the page ID before applying continuation bounds and then follows that
+ID, so a rename during the run neither adds nor drops a page. If the selected
+page is at or below ``--after-pk`` or above ``--through-pk``, the run completes
+with an empty report. If it stops being a weeknote before it is converted, the
+run ends as partial with an error.
 
 Write a JSON report while staying in dry-run mode::
 

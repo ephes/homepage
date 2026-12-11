@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import argparse
 import json
 import math
 import os
@@ -48,6 +47,7 @@ RECEIPT_FORMAT = "homepage-weeknote-receipt-v1"
 RECEIPT_FRAME_ALLOWANCE = 64 * 1024
 RECEIPT_MAX_NESTING = 64
 REPORT_FRAMING_BYTES = len("[]\n")
+_SLUG_OMITTED = object()
 
 
 def _report_entry_bytes(entry: dict[str, Any]) -> int:
@@ -93,7 +93,7 @@ class Command(BaseCommand):
             default=4 * 1024 * 1024,
             help="Maximum JSON report and admitted receipt bytes (default: 4 MiB).",
         )
-        parser.add_argument("--slug", default=argparse.SUPPRESS, help="Convert the weeknote with this unique slug.")
+        parser.add_argument("--slug", default=_SLUG_OMITTED, help="Convert the weeknote with this unique slug.")
         parser.add_argument("--write", action="store_true", help="Create Wagtail revisions with converted bodies.")
         parser.add_argument(
             "--publish", action="store_true", help="Publish converted live pages without draft changes."
@@ -117,9 +117,13 @@ class Command(BaseCommand):
             options["through_pk"] is not None and options["through_pk"] < options["after_pk"]
         ):
             raise CommandError("Require 0 <= --after-pk <= --through-pk.")
-        if "slug" in options and (not isinstance(options["slug"], str) or not options["slug"].strip()):
+        # A private default object tells an omitted option from every value a caller can pass.
+        slug = options.get("slug", _SLUG_OMITTED)
+        if slug is _SLUG_OMITTED:
+            slug = None
+        elif not isinstance(slug, str) or not slug.strip():
             raise CommandError("--slug requires a non-empty weeknote slug.")
-        slug = options.setdefault("slug", None)
+        options["slug"] = slug
         if options["recover_receipt"]:
             self._recover_receipt(options)
             return
@@ -137,16 +141,18 @@ class Command(BaseCommand):
         )
         cursor = options["after_pk"]
         through_pk = options["through_pk"]
+        selected_pk = None
         if slug is not None:
-            queryset = queryset.filter(slug=slug)
-            matches = list(queryset.values_list("pk", flat=True)[:2])
+            matches = list(queryset.filter(slug=slug).values_list("pk", flat=True)[:2])
             if not matches:
                 raise CommandError(f"No weeknote matches --slug {slug!r}.")
             if len(matches) > 1:
                 raise CommandError(f"Multiple weeknotes match --slug {slug!r}.")
-            queryset = queryset.filter(pk=matches[0])
+            # Scan by the resolved ID; a later rename must neither add nor drop pages.
+            selected_pk = matches[0]
+            queryset = queryset.filter(pk=selected_pk)
             if through_pk is None:
-                through_pk = max(matches[0], cursor)
+                through_pk = max(selected_pk, cursor)
         elif through_pk is None:
             last_pk = queryset.order_by("-pk").values_list("pk", flat=True).first()
             # Never start with an upper bound below the continuation cursor.
@@ -227,6 +233,8 @@ class Command(BaseCommand):
                     self._checkpoint_report(receipt, entry)
                 run["after_pk"] = cursor
                 del post, source, conversion, entry
+            if selected_pk is not None and not boundary and cursor < selected_pk <= through_pk:
+                boundary = f"page {selected_pk} is no longer in scope"
             run["status"] = "partial" if boundary else "complete"
 
         action_count = saved_count if options["write"] else changed_count

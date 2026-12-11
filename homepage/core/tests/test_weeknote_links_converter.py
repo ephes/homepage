@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import io
 import json
 import re
@@ -1126,6 +1127,37 @@ def test_command_pins_page_id_before_another_post_acquires_the_slug(monkeypatch,
     report = tmp_path / "report.json"
     call_command("convert_weeknote_links", slug=post.slug, through_pk=other.pk, report=str(report))
     assert [entry["page_id"] for entry in json.loads(report.read_text())] == [post.pk]
+
+
+@pytest.mark.django_db
+def test_command_treats_argparse_suppress_text_from_argv_as_a_slug():
+    _weeknote_post(slug="weeknotes-archive", overview_html=LEGACY_ARTICLES)
+    # Command-line strings are never argparse's own sentinel object, only equal to it.
+    argv_slug = "".join(["==SUPP", "RESS=="])
+    assert argv_slug == argparse.SUPPRESS and argv_slug is not argparse.SUPPRESS
+    with pytest.raises(DjangoCommandError, match="No weeknote matches"):
+        call_command("convert_weeknote_links", "--slug", argv_slug, write=True, publish=True)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("new_slug", ["weeknotes-renamed", "renamed-away"])
+def test_command_scans_the_resolved_page_after_a_rename(monkeypatch, tmp_path, new_slug):
+    post = _weeknote_post(slug="weeknotes-selected", overview_html=LEGACY_ARTICLES)
+    report_file = Command._report_file
+
+    def rename_before_scan(command, *args):
+        post.slug = new_slug
+        post.save(update_fields=["slug"])
+        return report_file(command, *args)
+
+    monkeypatch.setattr(Command, "_report_file", rename_before_scan)
+    report = tmp_path / "report.json"
+    if new_slug.startswith("weeknotes-"):
+        call_command("convert_weeknote_links", slug="weeknotes-selected", report=str(report))
+        assert [entry["page_id"] for entry in json.loads(report.read_text())] == [post.pk]
+    else:
+        with pytest.raises(DjangoCommandError, match=f"page {post.pk} is no longer in scope"):
+            call_command("convert_weeknote_links", slug="weeknotes-selected", report=str(report))
 
 
 @pytest.mark.django_db

@@ -159,12 +159,13 @@ def _regenerate_missing_renditions(image, alias, result: RepairResult) -> None:
         failure_context = "regeneration failed"
         try:
             rendition_filter = rendition.filter
-            if rendition_filter.get_cache_key(image) != rendition.focal_point_key:
-                current_image = type(image).objects.using(alias).get(pk=image.pk)
-                if rendition_filter.get_cache_key(current_image) == rendition.focal_point_key:
-                    raise RuntimeError("Source image changed before regeneration; retry with the current source")
+            # Judge the row against the stored source: the loaded image may already be outdated.
+            current_image = type(image).objects.using(alias).get(pk=image.pk)
+            if rendition_filter.get_cache_key(current_image) != rendition.focal_point_key:
                 result.stale.append((rendition.pk, stored_name))
                 continue
+            if rendition_filter.get_cache_key(image) != rendition.focal_point_key:
+                raise RuntimeError("Source image changed before regeneration; retry with the current source")
             source_identity = _source_identity(image, rendition_filter)
             # A distinct name keeps the missing row's old path and existing objects intact.
             with image.generate_rendition_file(rendition_filter) as new_file:
@@ -195,13 +196,15 @@ def _regenerate_missing_renditions(image, alias, result: RepairResult) -> None:
             # Roll back even a save hook that writes the row and then raises. Cleanup queries
             # run after the transaction exits, so a database failure cannot poison them.
             with transaction.atomic(using=alias, durable=True):
+                # Lock the image before the rendition, the order in which Wagtail's image
+                # replacement updates the image and then deletes its renditions.
+                no_key = connections[alias].features.has_select_for_no_key_update
+                locked_image = type(image).objects.using(alias).select_for_update(no_key=no_key).get(pk=image.pk)
                 current = (
                     type(rendition)
                     .objects.using(alias)
-                    .select_related("image")
-                    .select_for_update(
-                        of=("self", "image"), no_key=connections[alias].features.has_select_for_no_key_update
-                    )
+                    .select_related("image")  # later steps must not read the image through the router
+                    .select_for_update(of=("self",))
                     .get(pk=rendition.pk)
                 )
                 identity = (
@@ -214,7 +217,7 @@ def _regenerate_missing_renditions(image, alias, result: RepairResult) -> None:
                 )
                 if identity != observed:
                     raise RuntimeError("Rendition changed during regeneration; current row was left unchanged")
-                if _source_identity(current.image, rendition_filter) != source_identity:
+                if _source_identity(locked_image, rendition_filter) != source_identity:
                     raise RuntimeError("Source image changed during regeneration; current row was left unchanged")
                 try:
                     original_exists = bool(stored_name) and storage.exists(stored_name)

@@ -188,6 +188,37 @@ def test_new_crop_seen_through_an_outdated_image_is_retryable():
     assert file_exists(rendition)
 
 
+def test_focus_moved_after_loading_skips_the_row_without_rendering(monkeypatch):
+    loaded = make_split_image()
+    rendition = make_rendition(loaded, "fill-20x20-c100")
+    remove_file(rendition)
+    type(loaded).objects.filter(pk=loaded.pk).update(focal_point_x=60)
+    monkeypatch.setattr(type(loaded), "generate_rendition_file", lambda *args: pytest.fail("stale crop rendered"))
+
+    result = repair.regenerate_renditions_for_image(loaded)
+    assert result.stale == [(rendition.pk, rendition.file.name)]
+    assert not result.incomplete
+
+
+def test_attachment_locks_the_image_before_the_rendition():
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    image = make_split_image()
+    rendition = make_rendition(image, "width-40")
+    remove_file(rendition)
+    image_table = connection.ops.quote_name(type(image)._meta.db_table)
+    rendition_table = connection.ops.quote_name(type(rendition)._meta.db_table)
+
+    with CaptureQueriesContext(connection) as queries:
+        assert not repair.regenerate_renditions_for_image(image).incomplete
+    statements = [query["sql"] for query in queries.captured_queries]
+    update = next(i for i, sql in enumerate(statements) if sql.startswith(f"UPDATE {rendition_table}"))
+    locked = [sql for sql in statements[:update] if sql.startswith("SELECT")][-2:]
+    assert f"FROM {image_table}" in locked[0]
+    assert f"FROM {rendition_table}" in locked[1]
+
+
 @pytest.mark.parametrize(
     ("spec", "update", "conflict"),
     [
@@ -1329,7 +1360,7 @@ def test_check_only_counts_shared_renditions_per_blog_without_writes(
     first = site_root.add_child(instance=Blog(title="First check", slug="first-check"))
     second = site_root.add_child(instance=Blog(title="Second check", slug="second-check"))
     image = make_image("checked")
-    present, missing, uncertain = [make_rendition(image, f"width-{n}") for n in (10, 20, 30)]
+    present, missing, uncertain = (make_rendition(image, f"width-{n}") for n in (10, 20, 30))
     remove_file(missing)
     older = make_rendition(make_image("older"))
     for blog in (first, second):

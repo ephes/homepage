@@ -7,10 +7,12 @@ from collections import Counter
 
 import pytest
 from cast.models import Blog, Gallery, Post
+from django.core.files.base import ContentFile
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import transaction
 from django.db.models import QuerySet
+from PIL import Image
 from wagtail.images import get_image_model
 from wagtail.images.models import Filter
 from wagtail.images.tests.utils import get_test_image_file
@@ -138,6 +140,150 @@ def test_missing_rendition_is_regenerated_on_the_same_row():
     assert file_exists(rendition) and file_exists(healthy)
     assert stored(rendition).filter_spec == "width-100"
     assert image.renditions.count() == 2
+
+
+def make_split_image():
+    pixels = Image.new("RGB", (80, 40), "red")
+    pixels.paste("blue", (40, 0, 80, 40))
+    data = io.BytesIO()
+    pixels.save(data, format="PNG")
+    return get_image_model().objects.create(
+        title="split",
+        file=ContentFile(data.getvalue(), name="split.png"),
+        focal_point_x=20,
+        focal_point_y=20,
+        focal_point_width=4,
+        focal_point_height=4,
+    )
+
+
+def test_stale_focal_key_is_skipped_before_rendering(site_root, monkeypatch):
+    image = make_split_image()
+    rendition = make_rendition(image, "fill-20x20-c100")
+    remove_file(rendition)
+    blog = site_root.add_child(instance=Blog(title="Stale", slug="stale"))
+    make_post(blog, "old-crop", images=[image])
+    image.focal_point_x = 60
+    image.save(update_fields=["focal_point_x"])
+    monkeypatch.setattr(type(image), "generate_rendition_file", lambda *args: pytest.fail("stale crop rendered"))
+
+    stdout, stderr = run_command(blog.slug)
+    assert f"rendition {rendition.pk} ({rendition.file.name}) skipped: stale focal point key" in stdout
+    assert stderr == ""
+    assert stored(rendition).file.name == rendition.file.name
+
+
+def test_new_crop_seen_through_an_outdated_image_is_retryable():
+    outdated = make_split_image()
+    type(outdated).objects.filter(pk=outdated.pk).update(focal_point_x=60)
+    current = type(outdated).objects.get(pk=outdated.pk)
+    rendition = make_rendition(current, "fill-20x20-c100")
+    remove_file(rendition)
+
+    result = repair.regenerate_renditions_for_image(outdated)
+    assert "Source image changed before regeneration" in result.failed[0][2]
+    assert not result.stale
+    assert not file_exists(rendition)
+    assert not repair.regenerate_renditions_for_image(current).incomplete
+    assert file_exists(rendition)
+
+
+def test_focus_moved_after_loading_skips_the_row_without_rendering(monkeypatch):
+    loaded = make_split_image()
+    rendition = make_rendition(loaded, "fill-20x20-c100")
+    remove_file(rendition)
+    type(loaded).objects.filter(pk=loaded.pk).update(focal_point_x=60)
+    monkeypatch.setattr(type(loaded), "generate_rendition_file", lambda *args: pytest.fail("stale crop rendered"))
+
+    result = repair.regenerate_renditions_for_image(loaded)
+    assert result.stale == [(rendition.pk, rendition.file.name)]
+    assert not result.incomplete
+
+
+def test_attachment_locks_the_image_before_the_rendition():
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    image = make_split_image()
+    rendition = make_rendition(image, "width-40")
+    remove_file(rendition)
+    image_table = connection.ops.quote_name(type(image)._meta.db_table)
+    rendition_table = connection.ops.quote_name(type(rendition)._meta.db_table)
+
+    with CaptureQueriesContext(connection) as queries:
+        assert not repair.regenerate_renditions_for_image(image).incomplete
+    statements = [query["sql"] for query in queries.captured_queries]
+    update = next(i for i, sql in enumerate(statements) if sql.startswith(f"UPDATE {rendition_table}"))
+    locked = [sql for sql in statements[:update] if sql.startswith("SELECT")][-2:]
+    assert f"FROM {image_table}" in locked[0]
+    assert f"FROM {rendition_table}" in locked[1]
+
+
+def test_locked_rendition_is_a_retryable_failure_without_waiting(monkeypatch, repair_storage):
+    from django.db import DatabaseError, connection
+
+    image = make_split_image()
+    rendition = make_rendition(image, "width-40")
+    remove_file(rendition)
+    rendition_model = type(rendition)
+    calls = []
+    original = QuerySet.select_for_update
+
+    def select_for_update(self, *args, **kwargs):
+        if self.model is rendition_model:
+            calls.append(kwargs)
+            error = DatabaseError("could not obtain lock on row")
+            error.__cause__ = type("LockNotAvailable", (Exception,), {"sqlstate": "55P03"})()
+            raise error
+        return original(self, *args, **kwargs)
+
+    monkeypatch.setattr(connection.features, "has_select_for_update_nowait", True)
+    monkeypatch.setattr(QuerySet, "select_for_update", select_for_update)
+    result = repair.regenerate_renditions_for_image(image)
+
+    assert calls == [{"of": ("self",), "nowait": True}]
+    assert "Rendition is locked by another change" in result.failed[0][2]
+    assert stored(rendition).file.name == rendition.file.name
+    assert repair_storage.listdir("images")[1] == []
+
+
+@pytest.mark.parametrize(
+    ("spec", "update", "conflict"),
+    [
+        ("fill-20x20-c100", {}, False),
+        ("fill-20x20-c100", {"focal_point_x": 60}, True),
+        ("fill-20x20-c100", {"title": "renamed"}, False),
+        ("width-40", {"focal_point_x": 60}, False),
+        ("width-40", {"file": "original_images/other.png"}, True),
+        ("width-40", {"file_hash": "0" * 40}, True),
+    ],
+)
+def test_attachment_uses_current_source(monkeypatch, repair_storage, spec, update, conflict):
+    image = make_split_image()
+    rendition = make_rendition(image, spec)
+    remove_file(rendition)
+    generate = image.generate_rendition_file
+
+    def render(rendition_filter):
+        output = generate(rendition_filter)
+        if update:
+            type(image).objects.filter(pk=image.pk).update(**update)
+        return output
+
+    monkeypatch.setattr(image, "generate_rendition_file", render)
+    result = repair.regenerate_renditions_for_image(image)
+    if conflict:
+        assert "Source image changed" in result.failed[0][2]
+        assert not result.regenerated
+        assert stored(rendition).file.name == rendition.file.name
+        assert repair_storage.listdir("images")[1] == []
+    else:
+        assert not result.incomplete
+        with stored(rendition).file.open("rb") as stream, Image.open(stream) as pixels:
+            rgb = pixels.convert("RGB")
+            assert rgb.getpixel((0, 10)) == (255, 0, 0)
+            expected_right = (255, 0, 0) if spec.startswith("fill") else (0, 0, 255)
+            assert rgb.getpixel((rgb.width - 1, 10)) == expected_right
 
 
 def test_empty_rendition_filename_is_repaired_without_probing_storage(monkeypatch):
@@ -1242,7 +1388,7 @@ def test_check_only_counts_shared_renditions_per_blog_without_writes(
     first = site_root.add_child(instance=Blog(title="First check", slug="first-check"))
     second = site_root.add_child(instance=Blog(title="Second check", slug="second-check"))
     image = make_image("checked")
-    present, missing, uncertain = [make_rendition(image, f"width-{n}") for n in (10, 20, 30)]
+    present, missing, uncertain = (make_rendition(image, f"width-{n}") for n in (10, 20, 30))
     remove_file(missing)
     older = make_rendition(make_image("older"))
     for blog in (first, second):

@@ -10,7 +10,7 @@ from uuid import uuid4
 
 from cast.models import Blog, Gallery, Post
 from django.core.management.base import BaseCommand, CommandError
-from django.db import connections, router, transaction
+from django.db import DatabaseError, connections, router, transaction
 from django.db.models import Prefetch
 from wagtail.images import get_image_model
 
@@ -28,11 +28,14 @@ class RepairResult:
     # (database alias, rendition pk, replacement file name, reason)
     cache_pending: list = field(default_factory=list)
 
+    stale: list = field(default_factory=list)
+
     def extend(self, other: "RepairResult") -> None:
         self.regenerated.extend(other.regenerated)
         self.unknown.extend(other.unknown)
         self.failed.extend(other.failed)
         self.cache_pending.extend(other.cache_pending)
+        self.stale.extend(other.stale)
 
     @property
     def incomplete(self) -> bool:
@@ -122,6 +125,16 @@ def _stored_file_exists(rendition):
         return None, f"storage check failed: {error!r}"
 
 
+def _source_identity(image, rendition_filter):
+    # Compare the filter inputs themselves: Wagtail's stored key is a shortened hash.
+    vary_values = tuple(
+        getattr(image, field, "")
+        for operation in rendition_filter.operations
+        for field in getattr(operation, "vary_fields", ())
+    )
+    return image.file.name, image.file_hash, image.width, image.height, vary_values
+
+
 def _regenerate_missing_renditions(image, alias, result: RepairResult) -> None:
     for rendition in image.renditions.using(alias):
         stored_name = rendition.file.name
@@ -145,8 +158,17 @@ def _regenerate_missing_renditions(image, alias, result: RepairResult) -> None:
         failures = result.failed
         failure_context = "regeneration failed"
         try:
+            rendition_filter = rendition.filter
+            # Judge the row against the stored source: the loaded image may already be outdated.
+            current_image = type(image).objects.using(alias).get(pk=image.pk)
+            if rendition_filter.get_cache_key(current_image) != rendition.focal_point_key:
+                result.stale.append((rendition.pk, stored_name))
+                continue
+            if rendition_filter.get_cache_key(image) != rendition.focal_point_key:
+                raise RuntimeError("Source image changed before regeneration; retry with the current source")
+            source_identity = _source_identity(image, rendition_filter)
             # A distinct name keeps the missing row's old path and existing objects intact.
-            with image.generate_rendition_file(rendition.filter) as new_file:
+            with image.generate_rendition_file(rendition_filter) as new_file:
                 rendition.file = new_file
                 filename = f"repair-{uuid4().hex}{Path(new_file.name).suffix}"
                 expected_name = rendition.file.field.generate_filename(rendition, filename)
@@ -174,13 +196,28 @@ def _regenerate_missing_renditions(image, alias, result: RepairResult) -> None:
             # Roll back even a save hook that writes the row and then raises. Cleanup queries
             # run after the transaction exits, so a database failure cannot poison them.
             with transaction.atomic(using=alias, durable=True):
-                current = (
-                    type(rendition)
+                # Lock the image before the rendition, the order in which Wagtail's image
+                # replacement updates the image and then deletes its renditions. Image deletion
+                # removes renditions first, so the rendition lock must not wait.
+                features = connections[alias].features
+                locked_image = (
+                    type(image)
                     .objects.using(alias)
-                    .select_related("image")
-                    .select_for_update(of=("self",))
-                    .get(pk=rendition.pk)
+                    .select_for_update(no_key=features.has_select_for_no_key_update)
+                    .get(pk=image.pk)
                 )
+                try:
+                    current = (
+                        type(rendition)
+                        .objects.using(alias)
+                        .select_related("image")  # later steps must not read the image through the router
+                        .select_for_update(of=("self",), nowait=features.has_select_for_update_nowait)
+                        .get(pk=rendition.pk)
+                    )
+                except DatabaseError as error:
+                    if getattr(error.__cause__, "sqlstate", None) != "55P03":  # lock_not_available
+                        raise
+                    raise RuntimeError("Rendition is locked by another change; retry later") from error
                 identity = (
                     current.file.name,
                     current.image_id,
@@ -191,6 +228,8 @@ def _regenerate_missing_renditions(image, alias, result: RepairResult) -> None:
                 )
                 if identity != observed:
                     raise RuntimeError("Rendition changed during regeneration; current row was left unchanged")
+                if _source_identity(locked_image, rendition_filter) != source_identity:
+                    raise RuntimeError("Source image changed during regeneration; current row was left unchanged")
                 try:
                     original_exists = bool(stored_name) and storage.exists(stored_name)
                 except Exception:  # noqa: BLE001 - an inconclusive check must refuse attachment
@@ -466,6 +505,8 @@ class Command(BaseCommand):
         self._report_repair_problems(result)
 
     def _report_repair_problems(self, result: RepairResult) -> None:
+        for pk, stored_name in result.stale:
+            self.stdout.write(f"    rendition {pk} ({stored_name}) skipped: stale focal point key")
         for pk, stored_name, reason in chain(result.unknown, result.failed):
             self.stderr.write(f"    rendition {pk} ({stored_name}) left unchanged: {reason}")
         for alias, pk, stored_name, reason in result.cache_pending:

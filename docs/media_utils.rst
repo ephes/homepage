@@ -110,7 +110,17 @@ uncertain: that object is retained and its name is reported for recovery. Failed
 reference checks or deletion also retain the primary error and report the cleanup
 name/error. Inspect those named objects before removing them manually. A forced
 process exit or a storage write that raises before returning a name can still leave
-an object behind. At attachment the rendition row is locked and its
+an object behind. Before rendering, the stored focal point key must match the
+source image stored on the writer database for the selected filter. Wagtail can
+retain rows for earlier crops after a focus edit. Each skipped row is listed on stdout
+and excluded from the repair and failure totals. At attachment the command locks the
+source image and then the rendition on the writer database, the order Wagtail's image
+replacement uses. The rendition lock does not wait: while another change (such as an
+image deletion) holds the row, the repair reports a retryable failure and removes its
+own output. A change to the source
+filename, file hash, dimensions or filter-dependent fields prevents attachment.
+For example, moving the focal point invalidates a fill crop, while a width-only
+resize can still be repaired. The rendition row's
 observed file, image, filter, focal point and dimensions are compared with current
 values. A concurrent replacement wins; the losing repair reports a conflict and
 compensates its own unreferenced output. After the row comparison, the command

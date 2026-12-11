@@ -116,6 +116,13 @@ Dry run one post::
 
    uv run python manage.py convert_weeknote_links --slug weeknotes-example
 
+Omit ``--slug`` to scan the archive. When supplied, the slug must match
+exactly one weeknote across all blogs. An empty, unknown or ambiguous slug
+stops the command before it creates a report or saves a revision. The command
+resolves the page ID before applying continuation bounds. If the selected page
+is at or below ``--after-pk`` or above ``--through-pk``, the run completes
+with an empty report.
+
 Write a JSON report while staying in dry-run mode::
 
    uv run python manage.py convert_weeknote_links --report /tmp/weeknote-links-report.json

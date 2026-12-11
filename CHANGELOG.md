@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `convert_weeknote_links --slug` now requires exactly one matching weeknote across blogs before converting or publishing.
+
 - JPEG optimization publishes the exact candidate measured by DSSIM, saving a final encoder pass.
 
 - Add `get_video_data.py --display-size` to print square-pixel layout dimensions

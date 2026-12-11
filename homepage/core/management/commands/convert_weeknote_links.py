@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import os
@@ -92,7 +93,7 @@ class Command(BaseCommand):
             default=4 * 1024 * 1024,
             help="Maximum JSON report and admitted receipt bytes (default: 4 MiB).",
         )
-        parser.add_argument("--slug", help="Convert only one weeknote post slug.")
+        parser.add_argument("--slug", default=argparse.SUPPRESS, help="Convert the weeknote with this unique slug.")
         parser.add_argument("--write", action="store_true", help="Create Wagtail revisions with converted bodies.")
         parser.add_argument(
             "--publish", action="store_true", help="Publish converted live pages without draft changes."
@@ -116,6 +117,9 @@ class Command(BaseCommand):
             options["through_pk"] is not None and options["through_pk"] < options["after_pk"]
         ):
             raise CommandError("Require 0 <= --after-pk <= --through-pk.")
+        if "slug" in options and (not isinstance(options["slug"], str) or not options["slug"].strip()):
+            raise CommandError("--slug requires a non-empty weeknote slug.")
+        slug = options.setdefault("slug", None)
         if options["recover_receipt"]:
             self._recover_receipt(options)
             return
@@ -131,12 +135,19 @@ class Command(BaseCommand):
             )
             .order_by("pk")
         )
-        if options["slug"]:
-            queryset = queryset.filter(slug=options["slug"])
-
         cursor = options["after_pk"]
         through_pk = options["through_pk"]
-        if through_pk is None:
+        if slug is not None:
+            queryset = queryset.filter(slug=slug)
+            matches = list(queryset.values_list("pk", flat=True)[:2])
+            if not matches:
+                raise CommandError(f"No weeknote matches --slug {slug!r}.")
+            if len(matches) > 1:
+                raise CommandError(f"Multiple weeknotes match --slug {slug!r}.")
+            queryset = queryset.filter(pk=matches[0])
+            if through_pk is None:
+                through_pk = max(matches[0], cursor)
+        elif through_pk is None:
             last_pk = queryset.order_by("-pk").values_list("pk", flat=True).first()
             # Never start with an upper bound below the continuation cursor.
             through_pk = max(last_pk or 0, cursor)

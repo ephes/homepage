@@ -215,6 +215,8 @@ def _regenerate_missing_renditions(image, alias, result: RepairResult) -> None:
                         .get(pk=rendition.pk)
                     )
                 except DatabaseError as error:
+                    if getattr(error.__cause__, "sqlstate", None) != "55P03":  # lock_not_available
+                        raise
                     raise RuntimeError("Rendition is locked by another change; retry later") from error
                 identity = (
                     current.file.name,

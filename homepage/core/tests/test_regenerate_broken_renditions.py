@@ -232,7 +232,9 @@ def test_locked_rendition_is_a_retryable_failure_without_waiting(monkeypatch, re
     def select_for_update(self, *args, **kwargs):
         if self.model is rendition_model:
             calls.append(kwargs)
-            raise DatabaseError("could not obtain lock on row")
+            error = DatabaseError("could not obtain lock on row")
+            error.__cause__ = type("LockNotAvailable", (Exception,), {"sqlstate": "55P03"})()
+            raise error
         return original(self, *args, **kwargs)
 
     monkeypatch.setattr(connection.features, "has_select_for_update_nowait", True)

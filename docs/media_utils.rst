@@ -110,7 +110,12 @@ uncertain: that object is retained and its name is reported for recovery. Failed
 reference checks or deletion also retain the primary error and report the cleanup
 name/error. Inspect those named objects before removing them manually. A forced
 process exit or a storage write that raises before returning a name can still leave
-an object behind. At attachment the rendition row is locked and its
+an object behind. Before rendering, the stored focal point key must match the
+source image for the selected filter. At attachment the command locks both the
+source image and the rendition on the writer database. A change to the source
+filename, file hash, dimensions or filter-dependent fields prevents attachment.
+For example, moving the focal point invalidates a fill crop, while a width-only
+resize can still be repaired. The rendition row's
 observed file, image, filter, focal point and dimensions are compared with current
 values. A concurrent replacement wins; the losing repair reports a conflict and
 compensates its own unreferenced output. After the row comparison, the command

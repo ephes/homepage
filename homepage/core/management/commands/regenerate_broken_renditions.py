@@ -122,6 +122,16 @@ def _stored_file_exists(rendition):
         return None, f"storage check failed: {error!r}"
 
 
+def _source_identity(image, rendition_filter):
+    # Compare the filter inputs themselves: Wagtail's stored key is a shortened hash.
+    vary_values = tuple(
+        getattr(image, field, "")
+        for operation in rendition_filter.operations
+        for field in getattr(operation, "vary_fields", ())
+    )
+    return image.file.name, image.file_hash, image.width, image.height, vary_values
+
+
 def _regenerate_missing_renditions(image, alias, result: RepairResult) -> None:
     for rendition in image.renditions.using(alias):
         stored_name = rendition.file.name
@@ -145,8 +155,12 @@ def _regenerate_missing_renditions(image, alias, result: RepairResult) -> None:
         failures = result.failed
         failure_context = "regeneration failed"
         try:
+            rendition_filter = rendition.filter
+            if rendition_filter.get_cache_key(image) != rendition.focal_point_key:
+                raise RuntimeError("Stored focal point key does not match the source image and filter")
+            source_identity = _source_identity(image, rendition_filter)
             # A distinct name keeps the missing row's old path and existing objects intact.
-            with image.generate_rendition_file(rendition.filter) as new_file:
+            with image.generate_rendition_file(rendition_filter) as new_file:
                 rendition.file = new_file
                 filename = f"repair-{uuid4().hex}{Path(new_file.name).suffix}"
                 expected_name = rendition.file.field.generate_filename(rendition, filename)
@@ -178,7 +192,7 @@ def _regenerate_missing_renditions(image, alias, result: RepairResult) -> None:
                     type(rendition)
                     .objects.using(alias)
                     .select_related("image")
-                    .select_for_update(of=("self",))
+                    .select_for_update(of=("self", "image"))
                     .get(pk=rendition.pk)
                 )
                 identity = (
@@ -191,6 +205,8 @@ def _regenerate_missing_renditions(image, alias, result: RepairResult) -> None:
                 )
                 if identity != observed:
                     raise RuntimeError("Rendition changed during regeneration; current row was left unchanged")
+                if _source_identity(current.image, rendition_filter) != source_identity:
+                    raise RuntimeError("Source image changed during regeneration; current row was left unchanged")
                 try:
                     original_exists = bool(stored_name) and storage.exists(stored_name)
                 except Exception:  # noqa: BLE001 - an inconclusive check must refuse attachment

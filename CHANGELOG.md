@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Relock django-cast to develop `3a59ca70` (from `d46a0a64`). Migration
+  `cast.0097` adds `ItunesArtWork.feed_image` and makes the feed JPEG of
+  every existing artwork from its stored original (it reads and writes the
+  media storage, so it runs on the host); `cast.0098` changes help text only.
+  The range also brings Apple-compliant podcast feeds with the feed JPEG as
+  `itunes:image`, feed eligibility in the episode editor, feed discovery tags
+  in the built-in themes, overview-text fallbacks for social previews and
+  newsletter teasers, the CSRF check on the theme-update API, comments
+  without a stored IP address, DNS-rebinding-safe remote fetches, and new
+  options of the media backup, restore, sizes and stale commands. Wagtail
+  stays on 8.1.1, which the new floor allows.
+
 - `convert_weeknote_links --slug` now requires exactly one matching weeknote across blogs before converting or publishing.
 
 - JPEG optimization publishes the exact candidate measured by DSSIM, saving a final encoder pass.

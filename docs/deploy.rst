@@ -88,6 +88,25 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-11 rendition repair bound to the current source image
+---------------------------------------------------------------
+
+Deployed ``a5c0936`` (merge of the rendition repair change; last deploy
+``c8280a6``, main before the merge ``f1a3b8a``) on 2026-12-11 at 11:02 UTC to
+production with ``just deploy-one homepage`` from ops-control ``c122a188``,
+``PROJECTS_ROOT`` at the parent of a clean detached worktree of ``a5c0936``,
+after a ``just pyinfra-check`` that showed only the source sync and its restart
+chain. Before the deploy the live copies of the five changed files matched
+``f1a3b8a`` (``docs/deploy.rst``: its prose-only predecessor), and an itemized
+``rsync --checksum --delete`` dry run with the deploy's exclusions changed only
+those five files. No dependency, migration or settings change. Staging was not
+deployed.
+
+Afterwards the five live files match ``a5c0936``, the same dry run reports no
+change, ``homepage`` and ``homepage-db-worker`` are active, the front page
+answers 200, and ``manage.py regenerate_broken_renditions --help`` runs as the
+site user. Rollback: deploy ``f1a3b8a`` the same way.
+
 2026-12-11 django-cast 3a59ca70 (cast.0097 feed artwork, cast.0098)
 --------------------------------------------------------------------
 

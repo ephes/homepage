@@ -4,8 +4,11 @@
 
 - Relock django-cast to develop `3a59ca70` (from `d46a0a64`). Migration
   `cast.0097` adds `ItunesArtWork.feed_image` and makes the feed JPEG of
-  every existing artwork from its stored original (it reads and writes the
-  media storage, so it runs on the host); `cast.0098` changes help text only.
+  every existing artwork from its stored original. It reads and writes the
+  configured media storage: let the deploy run it on each host, and do not
+  rehearse it with `just db-migrate` against a copy of the production
+  database while the local settings point at the live bucket, since the
+  rehearsal would write JPEGs there. `cast.0098` changes help text only.
   The range also brings Apple-compliant podcast feeds with the feed JPEG as
   `itunes:image`, feed eligibility in the episode editor, feed discovery tags
   in the built-in themes, overview-text fallbacks for social previews and

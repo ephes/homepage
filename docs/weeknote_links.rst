@@ -123,7 +123,11 @@ resolves the page ID before applying continuation bounds and then follows that
 ID, so a rename during the run neither adds nor drops a page. If the selected
 page is at or below ``--after-pk`` or above ``--through-pk``, the run completes
 with an empty report. If it stops being a weeknote before it is converted, the
-run ends as partial with an error.
+command leaves it untouched: before its body is read the run ends as partial
+with an error, afterwards the page is reported as ``changed_since_read``. In
+slug mode the partial-run message asks you to check the page's current slug
+before retrying, because a retry resolves the slug again and another weeknote
+may have taken it.
 
 Write a JSON report while staying in dry-run mode::
 

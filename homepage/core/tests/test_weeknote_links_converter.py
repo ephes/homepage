@@ -2487,3 +2487,24 @@ def test_weeknote_conversion_rejects_unsupported_write_route_before_opening_rece
     with pytest.raises(DjangoCommandError, match="database.*legacy"):
         call_command("convert_weeknote_links", write=True, through_pk=0, report=str(tmp_path / "report.json"))
     assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.django_db
+def test_command_leaves_a_page_renamed_out_of_scope_before_the_save(monkeypatch, tmp_path):
+    from wagtail.models import Revision
+
+    post = _weeknote_post(slug="weeknotes-selected", overview_html=LEGACY_ARTICLES)
+    post.save_revision().publish()
+    save_conversion = Command._save_conversion
+
+    def rename_before_save(command, page, *args, **kwargs):
+        type(post).objects.filter(pk=page.pk).update(slug="renamed-away")
+        return save_conversion(command, page, *args, **kwargs)
+
+    monkeypatch.setattr(Command, "_save_conversion", rename_before_save)
+    before = Revision.objects.count()
+    report = tmp_path / "report.json"
+    call_command("convert_weeknote_links", slug="weeknotes-selected", write=True, publish=True, report=str(report))
+    [entry] = json.loads(report.read_text())
+    assert (entry["page_id"], entry["skipped"], entry["revision_id"]) == (post.pk, "changed_since_read", None)
+    assert Revision.objects.count() == before

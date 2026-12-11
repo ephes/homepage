@@ -195,6 +195,8 @@ class Command(BaseCommand):
                 if post is None:
                     if not queryset.filter(pk=next_pk).exists():
                         boundary = f"page {next_pk} is no longer in scope"
+                        if selected_pk is not None:
+                            retry = f"check the current slug of page {next_pk} before retrying with"
                     else:
                         boundary = "body budget"
                         if not report:
@@ -619,7 +621,8 @@ class Command(BaseCommand):
             if not self._lock_rows(post, alias):
                 yield None
                 return
-            current = Post.objects.using(alias).filter(pk=post.pk)
+            # A page renamed out of the weeknote scope since it was read is left untouched.
+            current = Post.objects.using(alias).filter(pk=post.pk, slug__startswith="weeknotes-")
             if hasattr(post, "_body_bytes"):
                 # Do not hydrate an unadmitted replacement body while checking conflicts.
                 current = current.annotate(

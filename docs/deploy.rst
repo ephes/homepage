@@ -88,6 +88,46 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-11 django-cast 3a59ca70 (cast.0097 feed artwork, cast.0098)
+--------------------------------------------------------------------
+
+``b63389d`` moves django-cast ``develop`` from ``d46a0a64`` to ``3a59ca70`` in
+``uv.lock`` (one line); ``7a1e828`` and ``c8280a6`` complete the CHANGELOG
+entry. Local gate: the whole ``pytest`` suite on PostgreSQL 17 with the new
+lock, 1656 passed.
+
+Before the migration, ``just backup-homepage-production-db`` (ops-control)
+stored Echoport run 8358,
+``backups/homepage-production-db/2026-12-11T09-29-02.tar.gz`` (13570429
+bytes, size checked). ``homepage-staging`` is disabled in Echoport, so staging
+went without a backup.
+
+Deployed ``c8280a6`` (last recorded deploy ``d483280``; ``192c95e`` was main
+before the relock) on 2026-12-11 to staging (09:30 UTC) and production
+(09:32 UTC) with ``just deploy-one homepage <host>`` from
+ops-control ``dbe22bdb``, with ``PROJECTS_ROOT`` at the parent of a clean
+worktree of ``c8280a6``, each after a ``just pyinfra-check`` that showed the
+source sync, ``uv sync``, migrations, collectstatic, the search index and the
+restarts. Production had no ``READY`` or ``RUNNING`` task before the deploy.
+
+Before and after on both hosts: no ``ItunesArtWork`` row and no live podcast,
+so ``cast.0097`` only added the ``feed_image`` column and made no JPEG;
+``cast.0098`` changed help text. Afterwards ``showmigrations cast`` lists
+0097 and 0098 as applied, the venv's django-cast ``direct_url.json`` names
+``3a59ca70``, web and worker run since the restart with ``NRestarts=0`` and
+no journal line at warning or higher; the front page, ``/blogs/``,
+``/jochen/``, ``/katharina/``, ``/cms/login/`` and ``robots.txt`` answer 200,
+``/jochen/`` advertises the blog's Atom and RSS feeds, both answer 200 with
+their feed content type (RSS: 50 items), and the image the feed references
+loads from CloudFront (200, ``image/webp``). On staging the same checks ran
+on ``homepage.staging.django-cast.com`` (``staging.wersdoerfer.de`` is an old
+``django_cast`` route whose backend is down, 502 before and after).
+
+Rollback to ``192c95e``: on the current code run ``manage.py migrate cast
+0096`` on the host (drops the empty ``feed_image`` column), then
+``just pyinfra-check homepage <host>`` and ``just deploy-one homepage <host>``
+with ``PROJECTS_ROOT`` at the parent of a clean checkout of ``192c95e``.
+
 2026-12-10 Blog cover target by page ID
 ---------------------------------------
 

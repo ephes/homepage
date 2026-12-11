@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Rendition repair refuses stale crop keys and detects changes to the source
+- Rendition repair skips obsolete crops and detects changes to the source
   image before attaching a replacement. Width-only repairs tolerate focus edits.
 
 - Relock django-cast to develop `3a59ca70` (from `d46a0a64`). Migration

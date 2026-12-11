@@ -157,16 +157,19 @@ def make_split_image():
     )
 
 
-def test_stale_focal_key_is_refused_before_rendering(monkeypatch):
+def test_stale_focal_key_is_skipped_before_rendering(site_root, monkeypatch):
     image = make_split_image()
     rendition = make_rendition(image, "fill-20x20-c100")
     remove_file(rendition)
+    blog = site_root.add_child(instance=Blog(title="Stale", slug="stale"))
+    make_post(blog, "old-crop", images=[image])
     image.focal_point_x = 60
     image.save(update_fields=["focal_point_x"])
-    monkeypatch.setattr(image, "generate_rendition_file", lambda *args: pytest.fail("stale crop rendered"))
+    monkeypatch.setattr(type(image), "generate_rendition_file", lambda *args: pytest.fail("stale crop rendered"))
 
-    result = repair.regenerate_renditions_for_image(image)
-    assert "Stored focal point key" in result.failed[0][2]
+    stdout, stderr = run_command(blog.slug)
+    assert f"rendition {rendition.pk} ({rendition.file.name}) skipped: stale focal point key" in stdout
+    assert stderr == ""
     assert stored(rendition).file.name == rendition.file.name
 
 

@@ -28,11 +28,14 @@ class RepairResult:
     # (database alias, rendition pk, replacement file name, reason)
     cache_pending: list = field(default_factory=list)
 
+    stale: list = field(default_factory=list)
+
     def extend(self, other: "RepairResult") -> None:
         self.regenerated.extend(other.regenerated)
         self.unknown.extend(other.unknown)
         self.failed.extend(other.failed)
         self.cache_pending.extend(other.cache_pending)
+        self.stale.extend(other.stale)
 
     @property
     def incomplete(self) -> bool:
@@ -157,7 +160,11 @@ def _regenerate_missing_renditions(image, alias, result: RepairResult) -> None:
         try:
             rendition_filter = rendition.filter
             if rendition_filter.get_cache_key(image) != rendition.focal_point_key:
-                raise RuntimeError("Stored focal point key does not match the source image and filter")
+                current_image = type(image).objects.using(alias).get(pk=image.pk)
+                if rendition_filter.get_cache_key(current_image) == rendition.focal_point_key:
+                    raise RuntimeError("Source image changed before regeneration; retry with the current source")
+                result.stale.append((rendition.pk, stored_name))
+                continue
             source_identity = _source_identity(image, rendition_filter)
             # A distinct name keeps the missing row's old path and existing objects intact.
             with image.generate_rendition_file(rendition_filter) as new_file:
@@ -192,7 +199,9 @@ def _regenerate_missing_renditions(image, alias, result: RepairResult) -> None:
                     type(rendition)
                     .objects.using(alias)
                     .select_related("image")
-                    .select_for_update(of=("self", "image"))
+                    .select_for_update(
+                        of=("self", "image"), no_key=connections[alias].features.has_select_for_no_key_update
+                    )
                     .get(pk=rendition.pk)
                 )
                 identity = (
@@ -482,6 +491,8 @@ class Command(BaseCommand):
         self._report_repair_problems(result)
 
     def _report_repair_problems(self, result: RepairResult) -> None:
+        for pk, stored_name in result.stale:
+            self.stdout.write(f"    rendition {pk} ({stored_name}) skipped: stale focal point key")
         for pk, stored_name, reason in chain(result.unknown, result.failed):
             self.stderr.write(f"    rendition {pk} ({stored_name}) left unchanged: {reason}")
         for alias, pk, stored_name, reason in result.cache_pending:

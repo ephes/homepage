@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Pin cast-bootstrap5 to the hotfix `e087663` (branch `hotfix/gallery-ids`
+  on top of the deployed `44aece3`). Posts whose gallery blocks have no
+  StreamField id, such as "Insel Poel" written by the editor API before it
+  assigned ids, rendered `imageGalleryModal-None` in every gallery, so the
+  thumbnails of the second and later galleries opened the JPEG instead of
+  the modal. Each gallery now gets its own stable id and the gallery script
+  opens its own modal; stored content is unchanged. Remove the `rev` pin at
+  the next regular cast-bootstrap5 update: `main` has the same fix.
+
 - Add `just smoke staging|production`: it checks the deployed public pages
   under the site names. `docs/deploy.rst` lists SSH host and site name per
   host; staging's SSH host `staging.wersdoerfer.de` is no site name, and probes

@@ -2,14 +2,21 @@
 
 ## Unreleased
 
-- Pin cast-bootstrap5 to the hotfix `e087663` (branch `hotfix/gallery-ids`
-  on top of the deployed `44aece3`). Posts whose gallery blocks have no
-  StreamField id, such as "Insel Poel" written by the editor API before it
-  assigned ids, rendered `imageGalleryModal-None` in every gallery, so the
-  thumbnails of the second and later galleries opened the JPEG instead of
-  the modal. Each gallery now gets its own stable id and the gallery script
-  opens its own modal; stored content is unchanged. Remove the `rev` pin at
-  the next regular cast-bootstrap5 update: `main` has the same fix.
+- Relock cast-bootstrap5 to `main` `81144bd` (from `44aece3`, via the
+  short-lived hotfix pin `e087663`, now removed; the source has no pin
+  again). Posts whose gallery blocks have no StreamField id, such as
+  "Insel Poel" written by the editor API before it assigned ids, rendered
+  `imageGalleryModal-None` in every gallery, so the thumbnails of the second
+  and later galleries opened the JPEG instead of the modal. Each gallery now
+  gets its own stable id and the gallery script opens its own modal; stored
+  content is unchanged. The range also brings CSP nonces for the theme's
+  inline scripts, feed autodiscovery in the theme head, newsletter pages in
+  the theme layout with the signup form on the feed detail page, German
+  translations, `noindex` on error, transcript and feed detail pages, and
+  search, facet and paging fixes. The site's `cast/bootstrap5/base.html`
+  empties the theme's `additionalheaders` block: `blog_feed_links` keeps
+  naming the feeds, so they do not appear twice and restricted blogs and
+  the portfolio host still name none.
 
 - Add `just smoke staging|production`: it checks the deployed public pages
   under the site names. `docs/deploy.rst` lists SSH host and site name per

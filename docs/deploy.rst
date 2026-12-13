@@ -130,6 +130,42 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-13 cast-bootstrap5 gallery id hotfix
+--------------------------------------------
+
+``baf3d49`` pins cast-bootstrap5 to ``e087663`` (branch ``hotfix/gallery-ids``:
+the deployed ``44aece3`` plus the gallery id fix that is also on the theme's
+``main``) and moves only that line in ``uv.lock``. Galleries whose StreamField
+blocks have no id, as in post 802 "Insel Poel", rendered
+``imageGalleryModal-None`` in every gallery, so on a fresh page load the
+thumbnails of galleries 2 to 5 opened the JPEG instead of the modal. Local
+gate: the whole ``pytest`` suite on PostgreSQL 17 with the new lock, 1670
+passed. No migration, settings or content change; post 802 was not saved
+again.
+
+Deployed ``baf3d49`` (last recorded deploy ``a5c0936``, main ``ba424a5``) on
+2026-12-13 to staging (15:41 UTC) and production (15:43 UTC) with
+``just deploy-staging`` and ``just deploy-production`` from ops-control
+``5ed8a93c``, ``PROJECTS_ROOT`` at the parent of a clean detached worktree of
+``baf3d49``, each after a ``just pyinfra-check`` that showed the source sync,
+``uv sync``, migrations (none applied), collectstatic, the search index and
+the restarts; on production also a ``ca-certificates`` package update and the
+resume themes. Production had no ``READY`` or ``RUNNING`` task before the
+deploy. Both deploys warned that the software inventory refresh found no
+ops-deploy clone under that ``PROJECTS_ROOT``.
+
+Afterwards on both hosts the venv's cast-bootstrap5 ``direct_url.json`` names
+``e087663``, web and worker are active with ``NRestarts=0`` and no journal
+line at warning or higher, and ``just smoke`` answers 200 for every page. A
+headless Chromium clicked a thumbnail in every gallery of
+``/blogs/das_claas_und_nora_blog/2026-08-20-poel/`` (no block ids, five
+galleries, now ``gallery-auto-…``) and ``…/2026-08-19-schwerin/`` (block
+UUIDs, four galleries), in reverse and in page order on fresh loads: each
+click opened the gallery's own modal with the clicked image, next and
+previous worked, the modal closed, and no JavaScript error occurred. Before
+the deploy the same check failed for Poel galleries 2 to 5 on both hosts.
+Rollback: deploy ``ba424a5`` the same way.
+
 2026-12-11 rendition repair bound to the current source image
 ---------------------------------------------------------------
 

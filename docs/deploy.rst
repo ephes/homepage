@@ -130,6 +130,30 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-13 cast-bootstrap5 main 81144bd without a pin
+-----------------------------------------------------
+
+``c949e60`` drops the hotfix pin below and relocks cast-bootstrap5 to
+``main`` ``81144bd`` (only that line in ``uv.lock``); it empties the theme's
+new ``additionalheaders`` feed links in the site's ``cast/bootstrap5/base.html``,
+because ``blog_feed_links`` already names the feeds. ``358d6ce`` describes it
+in the CHANGELOG. Local gate: the whole ``pytest`` suite on PostgreSQL 17, 1670
+passed; the theme's 156 tests pass against django-cast ``3a59ca70``.
+
+Deployed ``358d6ce`` on 2026-12-13 to staging (18:42 UTC) and production
+(18:44 UTC) the same way as below, from a clean detached worktree of
+``358d6ce``, each after a ``just pyinfra-check``. No migration applied.
+Afterwards on both hosts cast-bootstrap5 ``direct_url.json`` names
+``81144bd``, web and worker are active with ``NRestarts=0`` and no journal
+line at warning or higher, ``just smoke`` answers 200, the headless gallery
+check passes for Poel (5 galleries) and Schwerin (4) without JavaScript
+errors, blog lists, posts, ``/jochen/`` and the front page name the RSS and
+Atom feeds once each, and the feed detail page and both feeds answer 200.
+The branches ``hotfix/gallery-ids`` and ``gallery-ids`` were deleted
+afterwards. Rollback: deploy ``3db5ddb`` (pin ``e087663``, reachable only
+while GitHub keeps the unreferenced commit) or ``ba424a5`` (``44aece3``,
+without the gallery fix).
+
 2026-12-13 cast-bootstrap5 gallery id hotfix
 --------------------------------------------
 

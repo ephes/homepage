@@ -12,6 +12,9 @@
   {% blog_feed_links %}
 {% endblock %}
 
+{# Das Theme setzt hier eigene Feed-Links; blog_feed_links oben ersetzt sie, sonst stünden sie doppelt im Head. #}
+{% block additionalheaders %}{% endblock additionalheaders %}
+
 {% block css %}
   {# Saira kommt früh, damit sie trotz font-display: optional schon beim ersten Zeichnen da ist. #}
   {% block font_preloads %}

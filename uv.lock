@@ -286,7 +286,7 @@ wheels = [
 [[package]]
 name = "cast-bootstrap5"
 version = "0.0.78"
-source = { git = "https://github.com/ephes/cast-bootstrap5?rev=e087663cf43d5ac469226da9bd46e747baf44710#e087663cf43d5ac469226da9bd46e747baf44710" }
+source = { git = "https://github.com/ephes/cast-bootstrap5#81144bd137cc354d6e80485680ba013118a50b22" }
 dependencies = [
     { name = "crispy-bootstrap5" },
     { name = "django-cast" },
@@ -1511,7 +1511,7 @@ requires-dist = [
     { name = "argon2-cffi" },
     { name = "beautifulsoup4" },
     { name = "boto3" },
-    { name = "cast-bootstrap5", git = "https://github.com/ephes/cast-bootstrap5?rev=e087663cf43d5ac469226da9bd46e747baf44710" },
+    { name = "cast-bootstrap5", git = "https://github.com/ephes/cast-bootstrap5" },
     { name = "cast-react", git = "https://github.com/ephes/cast-react?tag=v0.0.13" },
     { name = "cast-vue", git = "https://github.com/ephes/cast-vue?tag=v0.0.30" },
     { name = "certifi", specifier = ">=2026.10.19" },

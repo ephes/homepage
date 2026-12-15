@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Relock django-cast to develop `e423033d` (from `3a59ca70`; no migration).
+  It adds `manage.py backfill_block_ids`, which gives post body blocks stored
+  without an id a UUID on the page and its live, latest and scheduled
+  revisions, without a new revision or publication (dry run unless
+  `--apply`). The range also brings the gallery id fallback of the built-in
+  themes, `media_missing`, safer media backup, restore and stale cleanup,
+  and the transcript editor's "Without a speaker" filter.
+
 - Relock cast-bootstrap5 to `main` `81144bd` (from `44aece3`, via the
   short-lived hotfix pin `e087663`, now removed; the source has no pin
   again). Posts whose gallery blocks have no StreamField id, such as

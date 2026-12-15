@@ -130,6 +130,37 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-15 django-cast develop ba808d1c: video uploads, backfill_block_ids
+--------------------------------------------------------------------------
+
+``fed3d88`` relocks django-cast to ``develop`` ``e423033d``, which adds
+``manage.py backfill_block_ids``; ``07cf3ae`` relocks to ``e40277d0``, which
+fixes editor API video uploads above ``FILE_UPLOAD_MAX_MEMORY_SIZE`` (HTTP 500
+for every file over 2.5 MB); ``99f7c8a`` relocks to ``ba808d1c``, which makes
+the backfill skip posts it cannot fill safely. No migration. Local gate for
+each: the whole ``pytest`` suite on PostgreSQL 17, 1670 passed.
+
+``fed3d88`` went to staging only (22:57 UTC). There ``backfill_block_ids
+--apply`` (22:59 UTC) added 656 ids in 208 posts, as its dry run had
+reported; a second dry run reports 0, and live state, revisions and the
+rendered latest revisions stayed unchanged.
+
+``07cf3ae`` went to staging (23:28 UTC) and production (23:31 UTC),
+``99f7c8a`` to staging (23:47 UTC) and production (23:48 UTC), each from a
+clean detached worktree after a ``just pyinfra-check``. Before the production
+deploy, ``just backup-homepage-production-db`` in ops-control stored Echoport
+run 8654 (``backups/homepage-production-db/2026-12-15T23-30-11.tar.gz``).
+Afterwards ``uv.lock`` on both hosts names ``ba808d1c``, web and worker are
+active with ``NRestarts=0`` and no journal line at warning or higher, and
+``just smoke`` answers 200. On staging a 9.5 MB MP4 uploaded with a token
+through ``POST /blogs/api/editor/media/videos/`` answered 201; the video and
+its files were deleted again. On production the same upload answered 429:
+the per-user upload lease (two hours, kept after failures too) of an earlier
+failed upload was still held. The production dry run of
+``backfill_block_ids`` reports 656 ids in 208 posts, the same as staging;
+it has not been applied on production. Rollback: deploy ``2ea01b2``
+(django-cast ``3a59ca70``).
+
 2026-12-13 cast-bootstrap5 main 81144bd without a pin
 -----------------------------------------------------
 

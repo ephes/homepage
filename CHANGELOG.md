@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Relock django-cast to develop `ba808d1c` (from `e40277d0`; no migration).
+  `backfill_block_ids` skips and reports a post instead of writing ids the
+  editor API would reject against an empty latest revision, or a gallery id
+  that another gallery of the same body already has; it ignores stray
+  top-level values and galleries of retired sections.
+
 - Relock django-cast to develop `e40277d0` (from `e423033d`; no migration).
   Video uploads through the editor API larger than 2.5 MB no longer fail with
   HTTP 500: the upload view deep-copied the request data including the file

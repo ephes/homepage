@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Relock django-cast to develop `e40277d0` (from `e423033d`; no migration).
+  Video uploads through the editor API larger than 2.5 MB no longer fail with
+  HTTP 500: the upload view deep-copied the request data including the file
+  Django had spooled to disk. The range also checks the ids that
+  `backfill_block_ids` adds against the editor API's id scopes and makes
+  django-cast's own test gate pass again.
+
 - Relock django-cast to develop `e423033d` (from `3a59ca70`; no migration).
   It adds `manage.py backfill_block_ids`, which gives post body blocks stored
   without an id a UUID on the page and its live, latest and scheduled

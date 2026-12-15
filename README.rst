@@ -49,7 +49,8 @@ Lint
 Continuous Integration
 ^^^^^^^^^^^^^^^^^^^^^^
 
-GitHub Actions (``.github/workflows/ci.yml``) runs on every push and pull request:
+GitHub Actions (``.github/workflows/ci.yml``) runs when started manually
+(``workflow_dispatch``; it does not run on push or pull request):
 
 * ``audit``: pinned pip-audit against the frozen runtime/development registry graph (see below)
 * ``lint``: the pre-commit hooks via ``uv run prek run --all-files`` (Python 3.15.2)

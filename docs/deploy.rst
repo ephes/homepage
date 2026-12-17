@@ -6,7 +6,8 @@ Staging and production deployments run through ops-control (SOPS-backed).
 Ops-control Prerequisites
 -------------------------
 
-* An ops-control clone (set ``OPS_CONTROL`` if not located at ``../ops-control``)
+* An ops-control clone (set ``OPS_CONTROL`` if not located at
+  ``/Users/jochen/projects/ops-control``, the justfile default)
 * SOPS age key configured (``SOPS_AGE_KEY_FILE`` defaults to ``~/.config/sops/age/keys.txt``)
 * ``PROJECTS_ROOT`` pointing at the parent directory that contains this repo
 * ``just`` and ``uv`` installed locally

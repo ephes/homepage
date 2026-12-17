@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Docs: `docs/deploy.rst` names the justfile's default for `OPS_CONTROL`
+  (`/Users/jochen/projects/ops-control`) instead of `../ops-control`.
+
 - Relock django-cast to develop `ba808d1c` (from `e40277d0`; no migration).
   `backfill_block_ids` skips and reports a post instead of writing ids the
   editor API would reject against an empty latest revision, or a gallery id

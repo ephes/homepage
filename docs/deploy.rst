@@ -131,6 +131,16 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-20 django-cast develop b55e2c98
+---------------------------------------
+
+The editor API accepts contributor creation by slug at
+``POST /blogs/api/editor/contributors/`` for editors with
+``cast.add_contributor`` and, for scoped tokens, ``write``.
+A diarization probe without a file no longer takes the upload lock.
+The site keeps the default cache lock for actual uploads, so a failed
+upload can still delay a retry. No migration is required.
+
 2026-12-15 django-cast develop ba808d1c: video uploads, backfill_block_ids
 --------------------------------------------------------------------------
 

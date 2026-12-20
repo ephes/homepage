@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Update django-cast on develop from `ba808d1c` to `b55e2c98` (0.2.71).
+  A file-less audio probe in the editor API no longer causes HTTP 429 on
+  the next upload. Editors with permission to add contributors can now
+  create them by slug through the API. No database migration is needed.
+
 - Docs: `docs/deploy.rst` names the justfile's default for `OPS_CONTROL`
   (`/Users/jochen/projects/ops-control`) instead of `../ops-control`.
 

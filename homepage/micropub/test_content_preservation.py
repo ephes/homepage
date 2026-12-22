@@ -16,7 +16,7 @@ from .handler import CastPostMicropubHandler
             'A &amp; &lt;T&gt; <a href="https://example.com/">link</a><em>!</em><br>end<hr>tail',
             [
                 '<p>A &amp; &lt;T&gt; <a href="https://example.com/">link</a><em>!</em><br/>end</p>',
-                "<hr>",
+                "<hr/>",
                 "<p>tail</p>",
             ],
         ),
@@ -75,7 +75,13 @@ def test_bare_string_with_only_inline_tags_is_literal_text():
 
 @pytest.mark.parametrize(
     ("fence", "language"),
-    [("```c++", "c++"), ("```c#", "c#"), ("```objective-c", "objective-c"), ("```python  ", "python"), ("```", "")],
+    [
+        ("```c++", "c++"),
+        ("```c#", "c#"),
+        ("```objective-c", "objective-c"),
+        ("```python  ", "python"),
+        ("```", "text"),
+    ],
 )
 def test_fenced_code_keeps_its_language_and_blank_lines(fence, language):
     source = "int a;\n\n    int b;"

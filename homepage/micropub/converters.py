@@ -11,7 +11,7 @@ from typing import Any
 from urllib.parse import quote, urlencode, urlunsplit
 
 import nh3
-from bs4 import BeautifulSoup, Tag
+from bs4 import BeautifulSoup, NavigableString, Tag
 from django.utils.html import escape
 
 URL_SCHEMES = {"http", "https", "mailto"}
@@ -56,16 +56,21 @@ class ContentConverter:
     def sanitize_html(html: str, tags: list[str], attributes: dict[str, list[str]]) -> str:
         """Sanitize ``html`` with nh3 (a runtime dependency; there is no unsanitized fallback).
 
-        Line breaks are written as ``<br/>``: Wagtail's editor cannot open a stored ``<br>``.
-        nh3 escapes ``<`` in text and attribute values, so only real line breaks change.
+        Line breaks and rules are written as ``<br/>`` and ``<hr/>``: Wagtail's editor cannot open
+        a stored ``<br>`` or ``<hr>``. nh3 escapes ``<`` in text and attribute values, so only real
+        tags change.
         """
-        return nh3.clean(
-            str(html),
-            tags=set(tags),
-            attributes={tag: set(attrs) for tag, attrs in attributes.items()},
-            url_schemes=URL_SCHEMES,
-            link_rel=None,
-        ).replace("<br>", "<br/>")
+        return (
+            nh3.clean(
+                str(html),
+                tags=set(tags),
+                attributes={tag: set(attrs) for tag, attrs in attributes.items()},
+                url_schemes=URL_SCHEMES,
+                link_rel=None,
+            )
+            .replace("<br>", "<br/>")
+            .replace("<hr>", "<hr/>")
+        )
 
     def __init__(self):
         self.code_pattern = re.compile(r"```([^\s`]*)[ \t]*\n(.*?)\n```", re.DOTALL)
@@ -141,6 +146,7 @@ class ContentConverter:
 
         clean_html = self.sanitize_html(html, self.BLOCK_ALLOWED_TAGS, self.BLOCK_ALLOWED_ATTRIBUTES)
         soup = BeautifulSoup(clean_html, "html.parser")
+        self._fit_editor_structure(soup)
 
         # Inline siblings belong to one paragraph; structural blocks flush it.
         inline_parts: list[str] = []
@@ -166,28 +172,52 @@ class ContentConverter:
 
         return blocks
 
+    @staticmethod
+    def _fit_editor_structure(soup: BeautifulSoup) -> None:
+        """Rewrite HTML that Wagtail's editor cannot open or would tear apart.
+
+        A list item outside a list is put into one. Paragraphs inside quotes and list items, as
+        Markdown renderers write them, are replaced by their text with an empty line between them:
+        the editor holds a quote or item as one line and would move its paragraphs behind it.
+        """
+        for item in soup.find_all("li"):
+            if item.parent.name not in ("ul", "ol"):
+                item.wrap(soup.new_tag("ul"))
+
+        for paragraph in soup.select("blockquote p, li p"):
+            for sibling in (paragraph.previous_sibling, paragraph.next_sibling):
+                if isinstance(sibling, NavigableString) and not sibling.strip():
+                    sibling.extract()
+            # The editor joins the text of an item before and after a sublist.
+            if paragraph.previous_sibling is not None and paragraph.previous_sibling.name != "br":
+                paragraph.insert_before(soup.new_tag("br"), soup.new_tag("br"))
+            following = paragraph.next_sibling
+            if following is not None and following.name not in ("ul", "ol", "blockquote", "pre", "br"):
+                paragraph.insert_after(soup.new_tag("br"), soup.new_tag("br"))
+            paragraph.unwrap()
+
     def _element_to_block(self, element) -> tuple[str, Any] | None:
         """Convert a BeautifulSoup element to a StreamField block."""
         if element.name == "pre":
-            # Code block
+            # Code block; the CMS requires a language, and "text" renders like none.
             code_element = element.find("code")
             if code_element:
-                language = ""
+                language = "text"
                 if code_element.get("class"):
                     # Extract language from class like 'language-python'
                     classes = code_element.get("class", [])
                     for cls in classes:
                         if cls.startswith("language-"):
-                            language = cls[9:]
+                            language = cls[9:] or "text"
                             break
 
                 return ("code", {"language": language, "source": code_element.get_text()})
             else:
-                return ("code", {"language": "", "source": element.get_text()})
+                return ("code", {"language": "text", "source": element.get_text()})
         elif element.name in ["blockquote", "h2", "h3", "h4"]:
             # Convert block-level rich text elements preserving their markup
             return ("paragraph", str(element))
-        elif element.name in ["p", "ul", "ol", "li", "hr"]:
+        elif element.name in ["p", "ul", "ol", "hr"]:
             # Rich text blocks
             return ("paragraph", str(element))
 
@@ -207,7 +237,7 @@ class ContentConverter:
                 parts.append(("text", text[last_end : match.start()]))  # noqa: E203
 
             # Add code block
-            language = match.group(1) or ""
+            language = match.group(1) or "text"
             code = match.group(2)
             parts.append(("code", {"language": language, "source": code}))
 

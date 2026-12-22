@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Micropub: posts written in Markdown keep their form when they are saved in the
+  CMS. Quotes and lists with paragraphs inside lost their text to separate
+  paragraphs, so a quote looked like the author's own words. Several paragraphs
+  in a quote or list item are now separated by an empty line. Code blocks
+  without a language are stored as `text`; before, the CMS refused to save such
+  a post. Posts with a list item outside a list or a rule inside a quote open in
+  the CMS instead of failing with a server error. Stored posts are not
+  changed. No database migration is needed.
+
 - Update django-resume on main from `f25a9ba` to `16eeeb0`. Replacing the token of
   an expired CV link gives the new link its full lifetime; it was refused at once.
   Other changes to the entry still do not renew the link. Stored resumes are not

@@ -52,7 +52,14 @@ def save_in_cms(client, user, post):
     assert response.status_code == 200
     features = Post.body.field.stream_block.child_blocks["overview"].child_blocks["paragraph"].features
     blocks = [
-        (kind, rich_text(value, features=features) if kind == "paragraph" else str(value))
+        (
+            kind,
+            (
+                rich_text(value, features=features)
+                if kind == "paragraph"
+                else value if isinstance(value, dict) else str(value)
+            ),
+        )
         for kind, value in body_blocks(post)
     ]
     form = response.context["form"]

@@ -77,11 +77,15 @@ Content
    dropped. A line break is stored as ``<br/>``, the only form Wagtail's editor
    opens. In plain text a fenced code block (three backticks) becomes a code
    block; its language may contain any characters except spaces and backticks,
-   for example ``c++`` or ``objective-c``. A title longer than 255 characters, a category longer than 100
-   characters, or either containing NUL or an unpaired surrogate is rejected
-   with ``400 invalid_request`` (a field error in the form) before anything is
-   written; nothing is truncated. This applies to posts created from now on;
-   stored posts are not converted again. Details are in
+   for example ``c++`` or ``objective-c``. A code block without a language
+   is stored as ``text``, because the CMS requires one. Paragraphs inside a
+   quote or list item become text separated by an empty line, since saving
+   in the CMS would move them out of the quote or list. A title longer than
+   255 characters, a category longer than 100 characters, or either
+   containing NUL or an unpaired surrogate is rejected with ``400
+   invalid_request`` (a field error in the form) before anything is written;
+   nothing is truncated. This applies to posts created from now on; stored
+   posts are not converted again. Details are in
    ``homepage/micropub/README.md``.
    Each create accepts up to 50 category entries and 4,096 Unicode characters
    of category text. The form checks the raw field, including commas and

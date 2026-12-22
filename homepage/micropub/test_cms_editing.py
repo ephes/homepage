@@ -90,6 +90,58 @@ def test_micropub_post_with_a_foreign_photo_survives_saving_in_the_cms(client, b
     assert without_block_keys(value) == html
 
 
+@pytest.mark.parametrize(
+    "html, saved",
+    [
+        # Markdown renderers put a paragraph into every quote and into the items of loose lists.
+        ("<blockquote>\n<p>quoted</p>\n</blockquote><p>own</p>", ["<blockquote>quoted</blockquote>", "<p>own</p>"]),
+        (
+            "<blockquote><p>one</p>\n<p>two <i>x</i></p></blockquote>",
+            ["<blockquote>one<br/><br/>two <i>x</i></blockquote>"],
+        ),
+        ("<ul>\n<li>\n<p>one</p>\n</li>\n<li><p>two</p></li>\n</ul>", ["<ul><li>one</li><li>two</li></ul>"]),
+        (
+            "<ul><li><p>one</p><ul><li><p>sub</p></li></ul></li><li>text<p>two</p>tail</li></ul>",
+            ["<ul><li>one<ul><li>sub</li></ul></li><li>text<br/><br/>two<br/><br/>tail</li></ul>"],
+        ),
+        # The editor puts the text of an item before its sublist.
+        (
+            "<ul><li><p>one</p><ul><li>sub</li></ul><p>two</p></li></ul>",
+            ["<ul><li>one<br/><br/>two<ul><li>sub</li></ul></li></ul>"],
+        ),
+        ("<li>one</li>", ["<ul><li>one</li></ul>"]),
+        ("<blockquote><li>one</li></blockquote>", ["<blockquote></blockquote><ul><li>one</li></ul>"]),
+        ("<blockquote>one<hr></blockquote>", ["<blockquote>one</blockquote><hr/><blockquote></blockquote>"]),
+    ],
+)
+def test_structure_of_micropub_html_survives_saving_in_the_cms(client, blogs, users, html, saved):  # noqa: F811
+    create(users["admin"], **{"mp-channel": ["alpha"], "content": [{"html": html}]})
+    post = Post.objects.get()
+
+    save_in_cms(client, users["admin"], post)
+
+    assert [without_block_keys(value) for _, value in body_blocks(post)] == saved
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "```\nx = 1\n```",
+        {"html": "<pre>x = 1</pre>"},
+        {"html": "<pre><code>x = 1</code></pre>"},
+        {"html": '<pre><code class="language-">x = 1</code></pre>'},
+    ],
+)
+def test_code_without_a_language_can_be_saved_in_the_cms(client, blogs, users, content):  # noqa: F811
+    """The language of a code block is required in the CMS."""
+    create(users["admin"], **{"mp-channel": ["alpha"], "content": [content]})
+    post = Post.objects.get()
+
+    save_in_cms(client, users["admin"], post)
+
+    assert body_blocks(post) == [("code", {"language": "text", "source": "x = 1"})]
+
+
 def test_photo_of_an_old_imported_post_is_not_dropped(client, blogs, users):  # noqa: F811
     """Imported posts have closed ``<img />`` tags and no paragraphs: they opened, but saving lost the photos."""
     create(users["admin"], **{"mp-channel": ["alpha"], "name": ["Old"]})

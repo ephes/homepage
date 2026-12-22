@@ -135,7 +135,8 @@ The `CastPostMicropubHandler` class:
 Supports:
 - HTML content with allowed tags
 - Plain text with automatic paragraph breaks (LF, CRLF and CR line endings)
-- Markdown-style code blocks (```language); the language may be any word without backticks, such as `c++`
+- Markdown-style code blocks (```language); the language may be any word without backticks, such as `c++`.
+  A code block without a language, also in HTML, is stored as `text`, because the CMS requires one
 - Headings (# syntax in plain text)
 - Uploaded photos (`photos.py`): a photo stored by the media endpoint or sent
   with the post becomes a Wagtail image with its own copy of the file and an
@@ -160,8 +161,12 @@ Supports:
 All paragraph HTML (from HTML input, plain text, photos and locations) is
 sanitized with `nh3`, a runtime dependency, against the converter's tag
 allow-list before it is stored; scripts, event handlers and `javascript:` URLs
-are removed. There is no unsanitized fallback. Line breaks are stored as `<br/>`,
-because Wagtail's editor cannot open a stored `<br>`.
+are removed. There is no unsanitized fallback. Line breaks and
+rules are stored as `<br/>` and `<hr/>`, because Wagtail's editor cannot open a
+stored `<br>` or `<hr>`. Paragraphs inside a
+blockquote or list item, as Markdown renderers write them, are replaced by their
+text with an empty line between them: Wagtail's editor would move them out of the
+quote or list. For the same reason a list item outside a list is put into one.
 
 The preview page (`/indieweb/micropub-form/preview/`) requires a logged-in
 session and a valid CSRF token on the POST request. For logged-in clients,

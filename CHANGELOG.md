@@ -10,6 +10,11 @@
   from before a switch to cast-react opens the list in that theme. No database
   migration is needed.
 
+- Update django-resume on main from `a390659` to `2511c61`. It is restructured
+  inside; resumes, editors and JSON Resume themes stay the same. Creating or
+  changing a CV access token in the admin works again instead of failing with a
+  server error. No database migration is needed.
+
 - Update django-indieweb on develop from `1089ed5` to `7d5e999`. It is
   restructured inside; login, Micropub, webmentions and WebSub stay the same.
   An absurdly large webmention fetch timeout in the settings now falls back to

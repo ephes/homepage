@@ -1067,7 +1067,7 @@ wheels = [
 [[package]]
 name = "django-resume"
 version = "0.5.0"
-source = { git = "https://github.com/ephes/django-resume?branch=main#16eeeb02e60f89bef14ee6fb0393f337d7ba608e" }
+source = { git = "https://github.com/ephes/django-resume?branch=main#597173d89f7ad8399e3b23512d289f0caaf0a812" }
 dependencies = [
     { name = "django" },
     { name = "filelock" },

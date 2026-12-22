@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Update django-resume on main from `16eeeb0` to `597173d`. An imported list entry
+  whose ID holds a slash is refused with a message instead of breaking the editing
+  view and the admin page with a server error. Stored entries with such an ID open
+  again and can be edited and deleted in the admin. Stored resumes are not changed;
+  no database migration is needed.
+
 - Prepare the newsletter for the weeknotes. While it is on, the signup form
   "Weeknotes by email, about once a week" stands below the post list of the
   weeknotes blog and at the end of its weeknotes (Bootstrap 5, Bootstrap 4 and

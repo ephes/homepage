@@ -98,7 +98,8 @@ Do these steps in this order, separately for staging and production:
    for one hour. Unsubscribing deletes the row at once, except for blocked
    addresses (for example after a bounce): they are kept so they are not mailed
    again, and unsubscribe links do not remove them. Unconfirmed signups expire after seven days and are deleted on
-   the next signup for the same blog or by ``manage.py newsletter_cleanup``.
+   the next signup for the same blog or by ``manage.py newsletter_cleanup``,
+   which a daily timer from ops-control runs on staging and production.
    While a mailing is incomplete, django-cast keeps one delivery row per
    recipient with its sending state; some of them can stay linked to a
    subscriber who was blocked in between, or remain without that link after
@@ -110,8 +111,10 @@ Do these steps in this order, separately for staging and production:
 3. **Newsletter settings** (Wagtail admin, *Settings → Newsletter settings*):
    set *Sender*, optionally *Reply-To*, *Language*, *Privacy policy URL*
    (``https://wersdoerfer.de/datenschutz/#newsletter``, in English
-   ``#newsletter-en``) and *Imprint URL* (``https://wersdoerfer.de/impressum/``). To mail whole weeknotes set *Content of the mail* to
-   *The whole post*. Leave *Sending* on "Only when an editor presses “Send
+   ``#newsletter-en``) and *Imprint URL* (``https://wersdoerfer.de/impressum/``).
+   On staging use ``https://homepage.staging.django-cast.com`` instead: the
+   production pages answer 404 until they are published. To mail whole weeknotes
+   set *Content of the mail* to *The whole post*. Leave *Sending* on "Only when an editor presses “Send
    newsletter”".
 4. **Test mail.** Check under *Settings → Sites* that the site uses port 443,
    so the links in mails start with ``https://`` and mails carry the

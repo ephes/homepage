@@ -197,11 +197,8 @@ INDIEWEB_RATE_LIMIT_TRUSTED_PROXY_HOPS = env.int("DJANGO_NUM_PROXIES", default=1
 DJANGO_RESUME_DELETE_REPLACED_IMAGES = env("DJANGO_SENTRY_ENVIRONMENT", default="") == "production"
 
 # Imprint and privacy policy of the main site: on staging only, until the owner has
-# approved the texts. To publish them on production, set the default to True
-# (docs/legal.rst).
-HOMEPAGE_LEGAL_PAGES = env.bool(
-    "DJANGO_HOMEPAGE_LEGAL_PAGES", default=env("DJANGO_SENTRY_ENVIRONMENT", default="") == "staging"
-)
+# approved the texts. To publish them on production, set this to True (docs/legal.rst).
+HOMEPAGE_LEGAL_PAGES = env("DJANGO_SENTRY_ENVIRONMENT", default="") == "staging"
 
 # Sentry Configuration
 SENTRY_DSN = env("DJANGO_SENTRY_DSN")

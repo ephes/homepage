@@ -406,7 +406,7 @@ code {
   font-size: 1.35rem;
 }
 
-.legal-page [lang="en"] {
+.legal-page > article[lang="en"] {
   margin-block-start: 3.5rem;
   padding-block-start: 2.5rem;
   border-top: 1px solid var(--cast-border);

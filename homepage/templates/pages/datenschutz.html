@@ -47,7 +47,13 @@
       </p>
       <p>
         Damit niemand Logins und Formulare im Dauerfeuer ausprobiert, zählt die Seite dort außerdem die
-        Versuche pro IP-Adresse. Diese Zähler verfallen nach höchstens einer Stunde.
+        Versuche pro IP-Adresse, beim Login auch pro Benutzername (davon wird nur eine Prüfsumme gemerkt).
+        Diese Zähler verfallen nach höchstens einer Stunde.
+      </p>
+      <p>
+        Stößt dein Browser auf der Seite auf etwas, das gegen ihre Sicherheitsregeln verstößt, meldet er das
+        automatisch an meinen Server. Im Logbuch landen davon nur die verletzte Regel, grob gekürzte Adressen
+        und eine Zeilennummer.
       </p>
 
       <h2>Wenn etwas kaputtgeht</h2>
@@ -55,7 +61,8 @@
         Auch diese Software hat schlechte Tage. Bei einem Fehler geht ein Bericht an Sentry (Functional
         Software, Inc., USA). Darin stehen die technische Fehlerbeschreibung, die aufgerufene Adresse und
         Angaben deines Browsers wie seine Kennung, aber weder deine IP-Adresse noch Cookies oder
-        Formulareingaben. Von etwa einem Prozent der Aufrufe wird außerdem gemessen, wie lange sie dauern.
+        abgeschickte Formulare. Ausnahme ist die Suche: Der Suchbegriff steht in der Adresse und damit auch im
+        Bericht. Von etwa einem Prozent der Aufrufe wird außerdem gemessen, wie lange sie dauern.
         Sentry nimmt nach eigenen Angaben am EU-US Data Privacy Framework teil.
       </p>
       <p>
@@ -138,6 +145,12 @@
         verlinkt und nicht eingebettet: Erst wenn du klickst, erfährt die andere Seite von dir. Das gilt auch
         für die Knöpfe zum Teilen unter den Beiträgen.
       </p>
+      <p>
+        Eine Ausnahme kenne ich: Ein alter Beitrag über Streudiagramme enthält ein eingebettetes Notebook, das
+        beim Öffnen Skripte von cdnjs.cloudflare.com lädt. Dabei erfährt Cloudflare deine IP-Adresse und die
+        Kennung deines Browsers (berechtigtes Interesse daran, dass das Notebook funktioniert, Art. 6 Abs. 1
+        Buchst. f DSGVO).
+      </p>
 
       <h2>E-Mails an mich</h2>
       <p>
@@ -147,9 +160,8 @@
 
       <h2 id="newsletter">Newsletter</h2>
       <p>
-        Auf der Übersichtsseite des Blogs wird man neue Beiträge per Mail abonnieren können. Solange dort kein
-        Anmeldeformular steht, ist der Newsletter ausgeschaltet und es wird dafür nichts gespeichert. Ist er
-        eingeschaltet, gilt Folgendes:
+        Neue Beiträge kann man per Mail abonnieren, sobald und solange der Newsletter eingeschaltet ist. Ist
+        er ausgeschaltet, nimmt die Seite keine Anmeldungen an. Für jede Anmeldung gilt Folgendes:
       </p>
       <ul>
         <li>
@@ -173,12 +185,14 @@
           Anmeldungen merkt sich die Seite nur eine Prüfsumme davon, höchstens eine Stunde lang.
         </li>
         <li>
-          <strong>Nicht bestätigt?</strong> Dann verfällt die Anmeldung nach sieben Tagen und wird bei der
-          nächsten Anmeldung zum selben Blog gelöscht.
+          <strong>Nicht bestätigt?</strong> Dann verfällt die Anmeldung nach sieben Tagen und wird
+          spätestens einen Tag später gelöscht.
         </li>
         <li>
           <strong>Versand:</strong> Die Mails verschickt mein eigener Mailserver, kein Newsletter-Dienst. Er
           protokolliert, wann er an welche Adresse zugestellt hat, und löscht das nach rund fünf Wochen.
+          Solange ein Versand läuft oder noch nicht ganz geklappt hat, merkt sich die Seite außerdem pro
+          Empfänger, ob die Mail schon raus ist. Ist der Versand fertig, bleiben nur die Zahlen übrig.
         </li>
         <li>
           <strong>Kein Tracking:</strong> Ob du eine Mail öffnest oder etwas anklickst, wird nicht gemessen.
@@ -186,7 +200,8 @@
           IP-Adresse sieht.
         </li>
         <li>
-          <strong>Abmelden:</strong> In jeder Newsletter-Mail steht ein Abmeldelink. Damit widerrufst du deine
+          <strong>Abmelden:</strong> Deine Anmeldung bleibt gespeichert, bis du dich abmeldest, auch wenn der
+          Newsletter zwischendurch ausgeschaltet ist. In jeder Newsletter-Mail steht ein Abmeldelink. Damit widerrufst du deine
           Einwilligung, und deine Daten werden sofort aus der Abonnentenliste gelöscht. Ausnahme: Adressen, die
           ich gesperrt habe, etwa weil Mails zurückkamen, bleiben auf einer Sperrliste, damit sie keine Post
           mehr bekommen (berechtigtes Interesse, Art. 6 Abs. 1 Buchst. f DSGVO).
@@ -269,15 +284,22 @@
         are deleted everywhere.
       </p>
       <p>
-        To keep people from hammering logins and forms, the site also counts attempts there per IP address.
-        These counters expire after an hour at most.
+        To keep people from hammering logins and forms, the site also counts attempts there per IP address,
+        and for logins per user name as well (only a hash of it is remembered). These counters expire after an
+        hour at most.
+      </p>
+      <p>
+        If your browser comes across something on the site that breaks its security rules, it reports that to
+        my server automatically. Only the broken rule, heavily shortened addresses and a line number end up in
+        the log.
       </p>
 
       <h2>When something breaks</h2>
       <p>
         This software has bad days, too. When an error occurs, a report goes to Sentry (Functional Software,
         Inc., USA). It contains the technical description of the error, the requested address and details of
-        your browser such as its name and version, but neither your IP address nor cookies or form input. For
+        your browser such as its name and version, but neither your IP address nor cookies or submitted forms.
+        The exception is the search: the search term is part of the address and therefore of the report. For
         about one percent of the requests, the time they take is measured as well. Sentry states that it
         participates in the EU-US Data Privacy Framework.
       </p>
@@ -358,6 +380,11 @@
         embedded: the other site learns about you only when you click. The same goes for the share buttons
         below the posts.
       </p>
+      <p>
+        I know of one exception: an old post about scatter plots contains an embedded notebook that loads
+        scripts from cdnjs.cloudflare.com when you open the post. Cloudflare then learns your IP address and
+        browser details (legitimate interest in a working notebook, Art. 6(1)(f) GDPR).
+      </p>
 
       <h2>Emails to me</h2>
       <p>
@@ -367,8 +394,8 @@
 
       <h2 id="newsletter-en">Newsletter</h2>
       <p>
-        The overview page of the blog will offer new posts by email. As long as there is no signup form on that
-        page, the newsletter is switched off and nothing is stored for it. Once it is switched on, this applies:
+        You can subscribe to new posts by email whenever the newsletter is switched on. While it is switched
+        off, the site accepts no signups. For every signup, this applies:
       </p>
       <ul>
         <li>
@@ -389,12 +416,14 @@
           site only remembers a hash of it, for one hour at most.
         </li>
         <li>
-          <strong>Not confirmed?</strong> Then the signup expires after seven days and is deleted when the next
-          person signs up for the same blog.
+          <strong>Not confirmed?</strong> Then the signup expires after seven days and is deleted a day later at
+          the latest.
         </li>
         <li>
           <strong>Delivery:</strong> The emails are sent by my own mail server, not by a newsletter service. It
-          logs when it delivered to which address and deletes that after about five weeks.
+          logs when it delivered to which address and deletes that after about five weeks. While a mailing is
+          running or has not fully worked yet, the site also remembers for each recipient whether the email has
+          gone out. Once the mailing is complete, only the numbers remain.
         </li>
         <li>
           <strong>No tracking:</strong> Nobody measures whether you open an email or click on something. If an
@@ -402,7 +431,8 @@
           address.
         </li>
         <li>
-          <strong>Unsubscribing:</strong> Every newsletter email contains an unsubscribe link. Using it
+          <strong>Unsubscribing:</strong> Your subscription stays stored until you unsubscribe, even if the
+          newsletter is switched off in between. Every newsletter email contains an unsubscribe link. Using it
           withdraws your consent, and your data is deleted from the subscriber list at once. The exception:
           addresses I have blocked, for example because emails bounced, stay on a block list so that they get no
           more mail (legitimate interest, Art. 6(1)(f) GDPR).

@@ -118,7 +118,7 @@ def test_portfolio_host_without_its_own_site_stays_404(client, home, legal_pages
         ({"DJANGO_SENTRY_ENVIRONMENT": "staging"}, True),
         ({"DJANGO_SENTRY_ENVIRONMENT": "production"}, False),
         ({}, False),
-        ({"DJANGO_SENTRY_ENVIRONMENT": "production", "DJANGO_HOMEPAGE_LEGAL_PAGES": "True"}, True),
+        ({"DJANGO_SENTRY_ENVIRONMENT": "production", "DJANGO_HOMEPAGE_LEGAL_PAGES": "True"}, False),
     ],
 )
 def test_production_settings_switch_the_pages_on_for_staging_only(tmp_path, extra_env, expected):

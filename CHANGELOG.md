@@ -19,7 +19,7 @@
 - Add an imprint (`/impressum/`) and a privacy policy (`/datenschutz/`) to the main
   site, in German and English, with links in the footer of every theme. They are
   on for staging only; on production the pages answer 404 and the links are
-  missing until the default of `HOMEPAGE_LEGAL_PAGES` is changed (`docs/legal.rst`).
+  missing until `HOMEPAGE_LEGAL_PAGES` is changed there (`docs/legal.rst`).
   The portfolio's own legal pages are unchanged. No database migration is needed.
 
 - Micropub: posts written in Markdown keep their form when they are saved in the

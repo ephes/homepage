@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Update django-cast on develop from `b55e2c98` to `abf84bf6` (0.2.71). While
+  the missing image sizes of a post are created, each original photo is
+  loaded from S3 once instead of once per size. The first preview of a post
+  with many photos no longer downloads gigabytes. No database migration is
+  needed.
+
 - Update django-cast on develop from `ba808d1c` to `b55e2c98` (0.2.71).
   A diarization probe without a file at `POST /blogs/api/editor/media/audios/`
   no longer takes the per-user upload lease and causes HTTP 429 on the

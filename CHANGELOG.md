@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Micropub: a post sent as a draft (`post-status: draft`) is saved as an
+  unpublished draft in the CMS instead of going live. Posts marked as private
+  or unlisted, and any other unknown status or visibility, are refused with
+  HTTP 400 and a message; nothing is saved, not even an uploaded photo.
+  Existing posts are not changed. This updates django-indieweb on develop from
+  `093b5d7` to `305d320`; no database migration is needed.
+
 - Micropub: an uploaded photo is stored without its GPS position; rotation,
   colours and the other metadata stay. A photo that cannot be cleaned is
   refused with HTTP 415. Videos and files stored before are not changed. This

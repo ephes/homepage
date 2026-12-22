@@ -49,6 +49,25 @@ Publication
    nothing is created, no webmention is sent and the endpoint answers ``400
    invalid_request`` (or ``500`` for an unexpected error).
 
+Drafts and private posts
+   ``post-status`` ``draft`` saves the post like "Save draft" in the Wagtail
+   admin: one revision, not live, no publish log entry, no ``page_published``
+   and so no webmention. The page answers ``404`` to visitors and is missing
+   from lists, feeds, search, API and sitemap. The answer is ``201`` with the
+   later address in ``Location``. Publish the draft in the Wagtail admin. The
+   editor does not open a draft with a photo (see *Photos* below); publish it
+   from the page list instead (tick it, then *Publish*). Posting a draft needs
+   the same permissions as publishing. The post date is the time of the draft
+   unless the client sends ``published``. A photo uploaded with a draft is a
+   public file under a random name, as every Micropub upload.
+
+   The site has no private or unlisted posts. ``visibility`` with any value but
+   ``public`` and ``post-status`` with any value but ``published`` or ``draft``
+   are refused with ``400``; the JSON answer names the supported values in
+   ``error_description``. Nothing is saved, not even an uploaded photo. This
+   holds for form and JSON requests. Until 2026-12-22 both properties were
+   ignored and such posts went live at once.
+
 Content
    ``content: [{"html": ...}]`` is sanitized HTML and ``content: [{"text":
    ...}]`` is literal text. A bare string (form-encoded request or the local
@@ -178,7 +197,8 @@ Unsupported actions
    Only creating posts and ``q=source`` lookups are supported. The Micropub
    ``update``, ``delete`` and ``undelete`` actions are rejected with ``400
    invalid_request`` and change nothing, so clients such as Quill no longer
-   report a deletion that did not happen. Edit or unpublish posts in the
+   report a deletion that did not happen. That includes turning a published
+   post back into a draft, for which Micropub defines no behaviour. Edit or unpublish posts in the
    Wagtail admin instead.
 
 IndieAuth sign-in

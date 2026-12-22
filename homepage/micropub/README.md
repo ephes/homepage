@@ -72,6 +72,18 @@ Only creating posts and `q=source` lookups are supported. The Micropub
 clients do not report a success that did not happen). Edit or unpublish posts
 in the Wagtail admin instead.
 
+## Drafts and Private Posts
+
+- `post-status: draft` saves an unpublished Wagtail draft (one revision, no
+  `page_published`, no webmentions). Publish it in the Wagtail admin; a draft
+  with a photo can only be published from the page list, because the editor does
+  not open Micropub photos.
+- `visibility` other than `public` and `post-status` other than `published` or
+  `draft` are refused with `400` and a JSON `error_description` before anything
+  is stored, uploaded photos included. The handler names what it supports in
+  `supported_post_statuses` and `supported_visibilities`; django-indieweb checks
+  requests against them.
+
 ## Usage
 
 ### Via Micropub Clients
@@ -111,7 +123,7 @@ The `CastPostMicropubHandler` class:
 - Converts micropub properties to Post model fields
 - Applies categories/tags before saving the post's single revision; a category
   that is not text rejects the request
-- Publishes that revision immediately through Wagtail's revision API
+- Publishes that revision immediately, unless it is a draft, through Wagtail's revision API
   (`revision.publish()`), so the live revision holds the tags and the
   `page_published` signal (webmentions, django-cast media preparation) fires
   once, exactly as for a post published in the Wagtail admin

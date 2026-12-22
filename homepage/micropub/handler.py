@@ -58,6 +58,8 @@ LOGGABLE_PROPERTY_NAMES = frozenset(
         "mp-slug",
         "mp-photo-alt",
         "mp-syndicate-to",
+        "post-status",
+        "visibility",
         TARGET_BLOG_PROPERTY,
     }
 )
@@ -130,6 +132,10 @@ class CastPostMicropubHandler(MicropubContentHandler):
     blogging system, converting h-entry properties to Post model fields and
     StreamField content.
     """
+
+    # The endpoint refuses every other value before it stores a photo or calls the handler.
+    supported_post_statuses = ("published", "draft")
+    supported_visibilities = ("public",)
 
     def __init__(self):
         super().__init__()
@@ -229,7 +235,10 @@ class CastPostMicropubHandler(MicropubContentHandler):
         published: datetime,
         categories: list[str],
     ) -> MicropubEntry:
-        """Create and publish the post; runs inside a transaction so failures leave no partial post."""
+        """Create the post and publish it unless it is a draft.
+
+        Runs inside a transaction, so failures leave no partial post.
+        """
         # Resolve the explicitly selected (or configured default) blog and make sure
         # the user may add and publish posts there before writing anything.
         blog = self._get_target_blog(properties, user)
@@ -290,14 +299,17 @@ class CastPostMicropubHandler(MicropubContentHandler):
         # and the publication (publish() below).
         wagtail_log(instance=post, action="wagtail.edit", user=user, data={})
 
-        # Publish through Wagtail's revision API, exactly like the CMS does: it
-        # sets the live/first-published fields and the live revision, writes the
-        # publish log entry and sends ``page_published`` once.
-        try:
-            revision.publish(user=user)
-        except ValidationError:
-            # Publication policy said no; answer as an invalid request, not a 500.
-            raise MicropubContentError("The post cannot be published") from None
+        # A draft ends here, like "Save draft" in the CMS.
+        publish = properties.get("post-status") in (None, [], ["published"])
+        if publish:
+            # Publish through Wagtail's revision API, exactly like the CMS does: it
+            # sets the live/first-published fields and the live revision, writes the
+            # publish log entry and sends ``page_published`` once.
+            try:
+                revision.publish(user=user)
+            except ValidationError:
+                # Publication policy said no; answer as an invalid request, not a 500.
+                raise MicropubContentError("The post cannot be published") from None
 
         # Get the URL - need to refresh from DB to get the correct URL
         post.refresh_from_db()
@@ -306,7 +318,8 @@ class CastPostMicropubHandler(MicropubContentHandler):
         # The view will handle making it absolute with the correct domain
         post_path = post.get_url()
 
-        logger.info("Micropub create: published post id=%s in blog id=%s", post.pk, blog.pk)
+        outcome = "published post" if publish else "saved draft"
+        logger.info("Micropub create: %s id=%s in blog id=%s", outcome, post.pk, blog.pk)
 
         return MicropubEntry(url=post_path, properties=properties)  # Return path, not full URL
 

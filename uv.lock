@@ -978,7 +978,7 @@ wheels = [
 [[package]]
 name = "django-indieweb"
 version = "0.7.1"
-source = { git = "https://github.com/ephes/django-indieweb?branch=develop#093b5d7d57f12d7875e26fae8ef7c845eaf9d487" }
+source = { git = "https://github.com/ephes/django-indieweb?branch=develop#305d32086a012c670d6b6cc5a310c48df3f59ca4" }
 dependencies = [
     { name = "beautifulsoup4" },
     { name = "cryptography" },

@@ -157,6 +157,20 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-22 imprint and privacy policy, staging only
+---------------------------------------------------
+
+``b633e41`` adds ``/impressum/`` and ``/datenschutz/`` to the main site with links
+in the footer (:doc:`legal`). They are on for staging only, until the owner has
+approved the texts; a production deploy of this commit shows neither pages nor
+links. No migration.
+
+Deployed ``b633e41`` on 2026-12-22 to staging only with ``just deploy-one homepage
+staging``. Verified: web and worker are active with ``NRestarts=0``, the journal
+holds no error since the start, ``just smoke staging`` passes, both pages and the
+footer links are there, the newsletter is off, and the portfolio host is unchanged.
+Rollback: deploy ``2881eab`` the same way; no database step.
+
 2026-12-22 django-cast 47a0b010
 -------------------------------
 

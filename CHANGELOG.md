@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Update django-resume on main from `cee6f18` to `64311f3`. A JSON Resume export
+  no longer contains the CV access tokens, and an import drops them, so a link to
+  the original resume does not open an imported copy. Create new links for the
+  copy. The cover letter in the `headwind` theme shows its first section.
+  Stored resumes and links are not changed; no database migration is needed.
+
 - Resumes: a newly uploaded image is stored without the place where it was
   taken; of its metadata only the orientation and the colour profile are kept.
   If an image is replaced or removed in the editor, production deletes its file

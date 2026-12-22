@@ -136,6 +136,23 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-22 django-indieweb develop d5f9ddc
+------------------------------------------
+
+``662b2cb`` updates django-indieweb from ``47a983a`` to ``d5f9ddc``. The
+migration ``indieweb.0034`` widens ``Auth.state`` to 1024 characters.
+
+Deployed ``662b2cb`` on 2026-12-22 to staging and then production with ``just
+deploy-one homepage <host>``, after the nightly database backup of the same
+day. No open database tasks before the production restart.
+Verified on both hosts: the venv names ``d5f9ddc``, ``indieweb.0034`` is
+applied, web and worker are active with ``NRestarts=0``, the journal holds no
+warning and ``just smoke`` passes. The number of counted Webmentions is the
+same as before. On staging a mention stored with a lowercase escape, a
+fragment and no trailing slash was found under the page address, in a
+transaction that was rolled back.
+Rollback: deploy ``f9e4480`` the same way; no database step.
+
 2026-12-20 django-cast develop b55e2c98
 ---------------------------------------
 

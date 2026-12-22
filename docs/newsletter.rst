@@ -2,9 +2,12 @@ Newsletter
 ==========
 
 Readers can subscribe to a blog by email. The feature comes from django-cast
-(``docs/features/newsletter.rst`` in django-cast): double opt-in, a one-click
+(``docs/features/newsletter.rst`` in django-cast): double opt-in, an
 unsubscribe link in every mail, no tracking, and every post is mailed at most
-once. This page describes how the homepage uses it.
+once. A mail contains a short text or, with *Content of the mail* set to *The
+whole post*, the whole post: audio, video and embedded content become links to
+the post, and a very long post is cut with a link to the rest. This page
+describes how the homepage uses it.
 
 The newsletter is **off** until it is enabled in the Wagtail admin. While it is
 off, the blog overview shows no signup form, the signup page answers 404 and
@@ -88,22 +91,26 @@ Do these steps in this order, separately for staging and production:
    paragraph about the newsletter and, where required, an imprint. What
    django-cast stores per subscriber: the address, the blog, the status
    (waiting, confirmed, blocked), a random key for the links, and the times of
-   signup, of the last confirmation mail and of the confirmation (the record of
-   the double opt-in). No IP address is stored; the signup limit keeps a hash
-   of the client address in the cache for one hour. Unsubscribing deletes the
-   row at once, except for blocked addresses (for example after a bounce):
-   they are kept so they are not mailed again, and unsubscribe links do not
-   remove them. Unconfirmed signups expire after seven days and are deleted on
+   signup, of the last confirmation mail and of the confirmation, the wording of
+   the signup form and of the confirmation page at these times (the proof of
+   consent), and the voluntary answer to "Why did you sign up?". No IP address
+   is stored; the signup limit keeps a hash of the client address in the cache
+   for one hour. Unsubscribing deletes the row at once, except for blocked
+   addresses (for example after a bounce): they are kept so they are not mailed
+   again, and unsubscribe links do not remove them. Unconfirmed signups expire after seven days and are deleted on
    the next signup for the same blog or by ``manage.py newsletter_cleanup``.
    While a mailing is incomplete, django-cast keeps one delivery row per
    recipient with its sending state; some of them can stay linked to a
    subscriber who was blocked in between, or remain without that link after
    an unsubscribe. The rows are deleted when the mailing is complete, and only
    the counts remain (details in django-cast's newsletter documentation,
-   section "Privacy"). Mails contain no images and no tracking links.
+   section "Privacy"). Mails contain no tracking links. Mails with the whole post
+   load their images from the media storage (CloudFront), which then sees the
+   reader's IP address; the policy has to say so.
 3. **Newsletter settings** (Wagtail admin, *Settings → Newsletter settings*):
    set *Sender*, optionally *Reply-To*, *Language*, *Privacy policy URL* and
-   *Imprint URL*. Leave *Sending* on "Only when an editor presses “Send
+   *Imprint URL*. To mail whole weeknotes set *Content of the mail* to
+   *The whole post*. Leave *Sending* on "Only when an editor presses “Send
    newsletter”".
 4. **Test mail.** Check under *Settings → Sites* that the site uses port 443,
    so the links in mails start with ``https://`` and mails carry the
@@ -128,6 +135,17 @@ Do these steps in this order, separately for staging and production:
 Until all four steps are done, the newsletter stays disabled; do not send real
 mail with an unapproved sender. A blank sender or ``DEFAULT_FROM_EMAIL`` sends
 nothing (see "Only a sender of its own" above).
+
+Own wording
+-----------
+
+django-cast's texts speak of "a new post". To change them, put a template with
+the same name below ``homepage/templates/cast/newsletter/en/`` (``form.html``,
+``subscribe.html``, ``confirm_done.html``, ``confirm_body.txt`` and so on; the
+list is in django-cast's newsletter documentation, "Wording and templates"). The
+heading above the form on the blog overview is in
+``homepage/templates/cast/bootstrap5/blog_list_of_posts.html``. No text is
+overridden yet.
 
 Disabling
 ---------

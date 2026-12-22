@@ -11,6 +11,13 @@
   the CMS instead of failing with a server error. Stored posts are not
   changed. No database migration is needed.
 
+- Update django-cast on develop from `7efb967b` to `72097853` (0.2.71). The
+  newsletter can mail the whole post instead of a short text (setting *Content of
+  the mail*; the short text stays the default), stores the wording of the signup
+  as proof of consent and asks a voluntary "Why did you sign up?" after the
+  confirmation. The newsletter stays off. Migration `cast.0100` adds four columns
+  and changes no rows.
+
 - Update django-resume on main from `f25a9ba` to `16eeeb0`. Replacing the token of
   an expired CV link gives the new link its full lifetime; it was refused at once.
   Other changes to the entry still do not renew the link. Stored resumes are not

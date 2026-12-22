@@ -324,7 +324,7 @@ code {
   padding-block: 2rem;
 }
 
-:is(.site-newsletter, .cast-newsletter) input[type="email"] {
+:is(.site-newsletter, .cast-newsletter) :is(input[type="email"], textarea) {
   display: block;
   width: 100%;
   max-width: 28rem;

@@ -6,12 +6,14 @@ newsletter is enabled in the site settings. Confirmation mails run on the
 and capture the mail in Django's test outbox. All addresses are synthetic.
 """
 
+import json
 import re
 from html.parser import HTMLParser
 
 import pytest
 from cast.devdata import create_user
-from cast.models import Blog, NewsletterSettings, NewsletterSubscriber, TemplateBaseDirectory
+from cast.models import Blog, NewsletterSettings, NewsletterSubscriber, Post, TemplateBaseDirectory
+from cast.newsletter.mail import build_issue_mailing, newsletter_site_for
 from django.conf import settings
 from django.core import mail
 from django.core.cache import cache
@@ -199,6 +201,30 @@ def test_signup_confirm_and_unsubscribe_through_the_worker(
     assert ANALYTICS not in unsubscribe_page.content.decode()
     assert client.post(unsubscribe_url).status_code == 200
     assert not NewsletterSubscriber.objects.filter(email=READER).exists()
+
+
+def test_whole_post_mail_contains_the_weeknote_links(blogs):
+    site, first, _second = blogs
+    enable_newsletter(site, content="full", language="en")
+    link = {
+        "category": "articles",
+        "kind": "article",
+        "title": "Synthetic article",
+        "url": "https://example.org/article/",
+        "description": "<p>worth reading</p>",
+    }
+    post = Post(title="Synthetic weeknotes", slug="synthetic-weeknotes", owner=first.owner)
+    post.body = json.dumps([{"type": "overview", "value": [{"type": "weeknote_links", "value": [link]}]}])
+    first.add_child(instance=post)
+
+    message = build_issue_mailing(newsletter_site_for(first), post).message_for(
+        NewsletterSubscriber(blog=first, email=READER)
+    )
+
+    html = message.alternatives[0][0]
+    assert '<a href="https://example.org/article/">Synthetic article</a>' in html
+    assert "class=" not in html
+    assert "- Synthetic article (https://example.org/article/)\n  worth reading" in message.body
 
 
 def test_restricted_blog_gets_no_form(client, blogs):

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Update django-cast on develop from `72097853` to `1ac189dc` (0.2.71). A client
+  that changes a post through the editor API no longer removes pictures, iframes,
+  tables, code in the text, anchors or the quote around a paragraph. The API shows
+  such a paragraph as a placeholder that keeps it unchanged; edit it in the CMS. A
+  new `<img>` in a text is refused with an error. Stored posts are not changed; no
+  database migration is needed.
+
 - Micropub: posts written in Markdown keep their form when they are saved in the
   CMS. Quotes and lists with paragraphs inside lost their text to separate
   paragraphs, so a quote looked like the author's own words. Several paragraphs

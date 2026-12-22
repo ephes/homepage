@@ -75,9 +75,7 @@ in the Wagtail admin instead.
 ## Drafts and Private Posts
 
 - `post-status: draft` saves an unpublished Wagtail draft (one revision, no
-  `page_published`, no webmentions). Publish it in the Wagtail admin; a draft
-  with a photo from another site or a GIF can only be published from the page
-  list, because the editor does not open it.
+  `page_published`, no webmentions). Publish it in the Wagtail admin.
 - `visibility` other than `public` and `post-status` other than `published` or
   `draft` are refused with `400` and a JSON `error_description` before anything
   is stored, uploaded photos included. The handler names what it supports in
@@ -146,7 +144,8 @@ Supports:
   title; description: the alternative text (at most 255 characters). A damaged
   or missing upload is rejected with `400`; a rejected post leaves no image
 - Other photo URLs and uploaded GIFs (converted to image HTML, not downloaded;
-  the CMS editor refuses to open such a post instead of dropping the picture)
+  the CMS editor shows the picture as the character 🖼 and saving keeps it, see
+  `rich_text.py`)
 - For both, the alternative text from
   `mp-photo-alt` (a list of strings aligned with `photo`) at the same position,
   or from a `{"value", "alt"}` object; no entry at a photo's position gives an

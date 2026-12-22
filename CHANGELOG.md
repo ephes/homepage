@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- CMS: posts with a picture inside the text open again and keep it when they are
+  saved. This covers Micropub posts with a picture from another site, a GIF, a
+  photo in a link or a list, and older posts with a photo; they failed with a
+  server error. Old imported posts opened but lost such pictures when saved. The
+  editor shows the picture as the character 🖼. Nothing is downloaded or
+  converted, and stored posts are not changed. No database migration is needed.
+
 - Update django-cast on develop from `b8768ec5` to `4c74bafa` (0.2.71). When the
   file of an audio is replaced, approved voice samples that are a time range of
   it need a new approval before they are used for speaker recognition again. No
@@ -116,9 +123,6 @@
 - Micropub: posts with line breaks open in the CMS again instead of ending in
   a server error. `manage.py close_line_breaks` corrects existing posts once
   (dry run by default, with backup and restore, see `docs/indieweb.rst`).
-  Posts with a picture in a text block (older photos, pictures from other sites)
-  still do not open there, because the editor would drop the picture when
-  saving.
 
 - Micropub: fenced code blocks keep languages such as `c++`, `c#` and
   `objective-c` instead of falling apart into paragraphs.

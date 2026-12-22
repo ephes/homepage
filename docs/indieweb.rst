@@ -54,12 +54,10 @@ Drafts and private posts
    admin: one revision, not live, no publish log entry, no ``page_published``
    and so no webmention. The page answers ``404`` to visitors and is missing
    from lists, feeds, search, API and sitemap. The answer is ``201`` with the
-   later address in ``Location``. Publish the draft in the Wagtail admin. A
-   draft that the editor does not open (see *Photos* below) can be published
-   from the page list instead (tick it, then *Publish*). Posting a draft needs
-   the same permissions as publishing. The post date is the time of the draft
-   unless the client sends ``published``. A photo uploaded with a draft is a
-   public file under a random name, as every Micropub upload.
+   later address in ``Location``. Publish the draft in the Wagtail admin.
+   Posting a draft needs the same permissions as publishing. The post date is
+   the time of the draft unless the client sends ``published``. A photo uploaded
+   with a draft is a public file under a random name, as every Micropub upload.
 
    The site has no private or unlisted posts. ``visibility`` with any value but
    ``public`` and ``post-status`` with any value but ``published`` or ``draft``
@@ -146,10 +144,12 @@ Photos
    ``<img>`` in a paragraph, with an empty ``alt`` if there is no alternative
    text. So does an uploaded GIF, because an image block shows only a still
    picture of it, and an uploaded photo deeper in the HTML, for example inside
-   a link or a list. The Wagtail editor has no counterpart for this and would
-   drop the picture when the post is saved; such a post therefore answers with
-   a server error in the CMS, which keeps the picture. Posts from before
-   2026-12-22 are not changed, so their photos are such paragraphs too.
+   a link or a list. The Wagtail editor shows such a picture as the character
+   🖼 in the text. It can be moved or deleted like a letter, and saving writes
+   the picture back as it was. A link around a picture belongs to that
+   character, with the text in it, and cannot be edited there. A link added
+   over the character replaces the picture. Posts from before 2026-12-22 are
+   not changed, so their photos are such paragraphs too.
 
 Media endpoint and configuration
    The handler's configuration has no ``media-endpoint`` of its own.

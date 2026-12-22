@@ -469,7 +469,7 @@ WAGTAILDOCS_DOCUMENT_FORM_BASE = "homepage.core.document_forms.DocumentForm"
 
 WAGTAILADMIN_RICH_TEXT_EDITORS = {
     "default": {
-        "WIDGET": "wagtail.admin.rich_text.DraftailRichTextArea",
+        "WIDGET": "homepage.micropub.rich_text.PhotoRichTextArea",
         "OPTIONS": {
             "features": [
                 "bold",
@@ -484,6 +484,8 @@ WAGTAILADMIN_RICH_TEXT_EDITORS = {
                 "link",
                 "document-link",
                 "code",
+                # Keeps photos that are already in a text; adds no button.
+                "photo",
             ]
         },
     },

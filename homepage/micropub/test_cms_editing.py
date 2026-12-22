@@ -1,18 +1,22 @@
 """Micropub posts open in the Wagtail editor, including those stored with ``<br>``."""
 
 import json
+import re
 from io import StringIO
 
 import pytest
+from bs4 import BeautifulSoup
 from cast.models import Post
 from django.core.management import CommandError, call_command
 from django.db.models import TextField
 from django.db.models.functions import Cast
 from django.urls import reverse
+from wagtail.admin.rich_text import get_rich_text_editor_widget
 from wagtail.models import Revision
 
 from .test_micropub_permissions import blogs, create, users  # noqa: F401
 from .test_micropub_publication import body_html
+from .test_photo_images import body_blocks, save_in_cms
 
 pytestmark = pytest.mark.django_db
 
@@ -42,12 +46,88 @@ def test_post_with_a_line_break_opens_in_the_cms(client, blogs, users, content):
     assert "First line\\\\nsecond line" in response.content.decode().replace("&quot;", '"')
 
 
-def test_editor_refuses_a_micropub_photo_instead_of_dropping_it(client, blogs, users):  # noqa: F811
-    """The editor cannot represent the ``<img>`` paragraph: saving would delete the photo without a word."""
-    create(users["admin"], **{"mp-channel": ["alpha"], "photo": ["https://example.test/a.jpg"], "content": ["a\nb"]})
+PHOTO = '<img alt="A &quot;cat&quot; &amp; &lt;dog&gt;" src="https://example.test/a.jpg?w=1&amp;h=2">'
+GIF = '<img alt="" src="http://testserver/media/indieweb/media/0123456789abcdef0123456789abcdef.gif">'
 
-    with pytest.raises(AssertionError, match="Unmatched tags"):
-        open_editor(client, users, Post.objects.get())
+
+def without_block_keys(html):
+    return re.sub(r' data-block-key="[^"]*"', "", html)
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        f"<p>{PHOTO}</p>",
+        f"<p>{GIF}</p>",
+        f"<p>🙂 before {PHOTO} between <b>bold</b> {GIF}{PHOTO}<br/>after</p>",
+        f"<p><b>{PHOTO}</b></p>",
+        f'<p>See <a href="https://example.test/" rel="nofollow" title="Cat">a <em>cat</em><br/>{PHOTO}{GIF}</a>.</p>',
+        f'<ul><li>one {PHOTO}</li><li><a href="https://example.test/">{PHOTO}</a></li></ul><ol><li>{GIF}</li></ol>',
+        f"<h2>{PHOTO}</h2><p>text</p><p>{PHOTO}</p>",
+    ],
+)
+def test_photo_in_text_survives_saving_in_the_cms(client, blogs, users, html):  # noqa: F811
+    create(users["admin"], **{"mp-channel": ["alpha"], "name": ["Photo"]})
+    post = Post.objects.get()
+    store(post, paragraph(html))
+
+    for _ in range(2):
+        save_in_cms(client, users["admin"], post)
+
+        ((kind, value),) = body_blocks(post)
+        assert (kind, without_block_keys(value)) == ("paragraph", html)
+
+
+@pytest.mark.parametrize("html", [f"<p>{PHOTO}</p>", f'<p><a href="https://example.test/">{PHOTO}</a></p>'])
+def test_micropub_post_with_a_foreign_photo_survives_saving_in_the_cms(client, blogs, users, html):  # noqa: F811
+    create(users["admin"], **{"mp-channel": ["alpha"], "content": [{"html": html}]})
+    post = Post.objects.get()
+    assert body_blocks(post) == [("paragraph", html)]
+
+    save_in_cms(client, users["admin"], post)
+
+    ((_, value),) = body_blocks(post)
+    assert without_block_keys(value) == html
+
+
+def test_photo_of_an_old_imported_post_is_not_dropped(client, blogs, users):  # noqa: F811
+    """Imported posts have closed ``<img />`` tags and no paragraphs: they opened, but saving lost the photos."""
+    create(users["admin"], **{"mp-channel": ["alpha"], "name": ["Old"]})
+    post = Post.objects.get()
+    link = '<a href="https://example.test/"><img src="https://example.test/{}.jpg"{}><br{}></a>'
+    store(post, paragraph(f"Look:<br />\n{link.format(1, ' /', ' /')}"))
+
+    save_in_cms(client, users["admin"], post)
+
+    ((_, value),) = body_blocks(post)
+    assert without_block_keys(value) == f"<p>Look:<br/> {link.format(1, '', '/')}</p>"
+
+
+def test_photo_of_an_old_imported_post_keeps_its_size_and_title(client, blogs, users):  # noqa: F811
+    create(users["admin"], **{"mp-channel": ["alpha"], "name": ["Old"]})
+    post = Post.objects.get()
+    store(post, paragraph('<IMG SRC="https://example.test/1.jpg" WIDTH="320" HEIGHT="200" TITLE="Cat" />'))
+
+    save_in_cms(client, users["admin"], post)
+
+    ((_, value),) = body_blocks(post)
+    photo = BeautifulSoup(value, "html.parser").img
+    assert photo.attrs == {"src": "https://example.test/1.jpg", "width": "320", "height": "200", "title": "Cat"}
+
+
+def test_photo_sent_by_the_editor_is_sanitized():
+    photo = {
+        "type": "PHOTO",
+        "mutability": "IMMUTABLE",
+        "data": {"html": f"<script>x</script>{PHOTO}<a onclick=x>y</a>"},
+    }
+    block = {"key": "a", "type": "unstyled", "depth": 0, "text": "🖼", "inlineStyleRanges": []}
+    block["entityRanges"] = [{"key": 0, "offset": 0, "length": 1}]
+    content = json.dumps({"blocks": [block], "entityMap": {"0": photo}})
+
+    value = get_rich_text_editor_widget().value_from_datadict({"body": content}, {}, "body")
+
+    assert without_block_keys(value) == f"<p>{PHOTO}<a>y</a></p>"
 
 
 # close_line_breaks: posts stored before

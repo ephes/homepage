@@ -192,14 +192,15 @@ def test_photo_that_was_not_uploaded_here_stays_at_its_address(client, blogs, us
     ]
     assert not WagtailImage.objects.exists()
 
-    # Next to an uploaded photo it still has the form that the editor refuses to open.
+    # Next to an uploaded photo too, and the CMS keeps both.
     html = f'<p><img src="{own}"><img src="{url}"></p>'
     create(users["admin"], **{"name": ["Both"], "mp-channel": ["alpha"], "content": [{"html": html}]})
     post = Post.objects.get(slug="both")
     assert body_blocks(post)[1] == ("paragraph", f'<p><img src="{url}"></p>')
-    client.force_login(users["admin"])
-    with pytest.raises(AssertionError, match="Unmatched tags"):
-        client.get(reverse("wagtailadmin_pages:edit", args=[post.pk]))
+    save_in_cms(client, users["admin"], post)
+    (kind, _), (_, text) = body_blocks(post)
+    assert kind == "image"
+    assert f'><img src="{url}"></p>' in text
 
 
 def test_absolute_storage_address_must_match_exactly(monkeypatch):

@@ -1,7 +1,7 @@
 """Store the uploaded photos of a Micropub post as Wagtail images.
 
-django-indieweb puts an upload into the storage and names it by its address. In a text block
-the CMS would drop the photo when the post is saved, so each upload becomes an image block.
+django-indieweb puts an upload into the storage and names it by its address. Each
+upload becomes an image block, like a photo added in the CMS; other photos stay in the text.
 """
 
 import re
@@ -103,8 +103,7 @@ def _split_paragraph(
 
 def _text_block(text: BeautifulSoup) -> Iterator[Block]:
     if text.get_text(strip=True) or text.p.find(lambda tag: tag.name != "br"):
-        # Sanitizing again also keeps a foreign ``<img>`` in the form that the editor refuses
-        # to open; it would drop an ``<img/>`` without a word.
+        # Sanitizing again writes the text in the same form as any other paragraph.
         converter = ContentConverter
         yield "paragraph", converter.sanitize_html(
             str(text), converter.BLOCK_ALLOWED_TAGS, converter.BLOCK_ALLOWED_ATTRIBUTES

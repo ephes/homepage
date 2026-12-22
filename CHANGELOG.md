@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Update django-cast on develop from `abf84bf6` to `b8170ee0` (0.2.71). A GIF
+  image appears as a still image instead of breaking the post, the blog
+  overview and the feed. A contributor link that is in use shows a message in
+  the form instead of HTTP 500, and drafts survive a deleted contributor. The
+  editor API keeps the gallery layout, and the audio search finds tags and
+  subtitles. No database migration is needed; the deploy rebuilds the search
+  index.
+
 - After an audio or video upload the same person can upload the next file at
   once. Production lacked `CAST_MEDIA_UPLOAD_LOCK_DIR`, so a cache entry
   blocked further uploads for up to two hours (HTTP 429 in the editor API).

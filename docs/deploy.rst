@@ -157,6 +157,22 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-22 django-cast 7efb967b
+-------------------------------
+
+``01529c5`` updates django-cast from ``4c74bafa`` to ``7efb967b``: after a
+contributor is renamed, transcripts of old episodes show the new name instead of
+none. No migration.
+
+Deployed ``01529c5`` on 2026-12-22 to staging and then production with ``just
+deploy-one homepage <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: the venv names ``7efb967b``, web and worker are active
+with ``NRestarts=0``, the journal holds no error since the start and ``just
+smoke`` passes.
+The site has no transcripts, so ``assign_transcript_speakers`` had nothing to do.
+Rollback: deploy ``bd0eebd`` the same way; no database step.
+
 2026-12-22 Pictures in the text open in the CMS
 -----------------------------------------------
 

@@ -40,6 +40,7 @@ print(json.dumps({
     "CONN_MAX_AGE": default.get("CONN_MAX_AGE"),
     "CONN_HEALTH_CHECKS": default.get("CONN_HEALTH_CHECKS"),
     "ATOMIC_REQUESTS": default.get("ATOMIC_REQUESTS"),
+    "aliases": sorted(settings.DATABASES),
 }))
 """
 
@@ -65,7 +66,18 @@ def load_production_database_options(tmp_path, **extra_env):
 def test_production_database_reuses_checked_connections_without_atomic_requests(tmp_path):
     options = load_production_database_options(tmp_path)
 
-    assert options == {"CONN_MAX_AGE": 60, "CONN_HEALTH_CHECKS": True, "ATOMIC_REQUESTS": False}
+    assert options == {
+        "CONN_MAX_AGE": 60,
+        "CONN_HEALTH_CHECKS": True,
+        "ATOMIC_REQUESTS": False,
+        "aliases": ["default"],
+    }
+
+
+def test_production_uses_a_legacy_database_only_if_it_is_named(tmp_path):
+    options = load_production_database_options(tmp_path, LEGACY_DATABASE_URL="postgres:///legacy")
+
+    assert options["aliases"] == ["default", "legacy"]
 
 
 @pytest.mark.parametrize("value, expected", [("0", 0), ("300", 300)])

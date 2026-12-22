@@ -132,6 +132,10 @@ DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
 # transaction commits, not when the admin request ends (docs/indieweb.rst).
 # Turning it on changes that timing and is the owner's decision.
 DATABASES["default"]["ATOMIC_REQUESTS"] = False
+# The hosts have no legacy database. A configured one that cannot be reached would
+# keep django-resume from deleting replaced images: it looks for uses in all of them.
+if not env("LEGACY_DATABASE_URL", default=""):
+    del DATABASES["legacy"]
 
 # CACHING
 # ------------------------------------------------------------------------------

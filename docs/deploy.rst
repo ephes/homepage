@@ -107,7 +107,10 @@ file once the change is saved and no resume names it any more
 Staging and local checkouts never delete: they use the same media bucket with a
 copy of the production database, so they would delete files that production still
 shows. The switch is on only if ``DJANGO_SENTRY_ENVIRONMENT`` is ``production``,
-which ops-control sets for the production host. Files that were left behind
+which ops-control sets for the production host. django-resume looks for uses in
+every configured database and keeps the file if one cannot be reached, so
+production settings have no ``legacy`` database unless ``LEGACY_DATABASE_URL`` is
+set. Files that were left behind
 earlier, and files with an older name than ``uploads/`` and 32 hexadecimal
 digits, are not deleted. CloudFront can serve a deleted file until its cache
 entry expires.

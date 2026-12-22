@@ -8,6 +8,8 @@
   address. The portfolio's own legal pages are unchanged. No database migration is
   needed.
 
+- Error mails to the admins also filter the user ID in password reset links.
+
 - Error mails to the admins no longer contain the client address, cookies, headers
   with credentials, form data, the query string or the user. They still name the
   time, page, view, browser and the type and traceback of the error; the error

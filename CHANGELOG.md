@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Update cast-bootstrap5 on main from `81144bd` to `69e65dd` and django-cast
+  on develop from `813306ec` to `744f42cc` (0.2.71). After paging in a blog
+  list and going Back, the picture gallery opens again instead of leaving the
+  page for the JPEG, and a podcast player that was loaded appears once and
+  works. A search without results keeps the chosen month, category and tag for
+  the next search. The Twitter player card names the media type of the audio
+  file, and long post text stays within narrow screens. No database migration
+  is needed. cast-vue and cast-react stay at `v0.0.30` and `v0.0.13`.
+
 - Update django-indieweb on develop from `47a983a` to `d5f9ddc` (0.7.1).
   Webmentions whose target was sent in another spelling of the post address
   (umlauts, a fragment, without the trailing slash) now appear and count,

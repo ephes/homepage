@@ -136,6 +136,26 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-22 django-indieweb 7d5e999
+----------------------------------
+
+``6b694f3`` updates django-indieweb from ``1089ed5`` to ``7d5e999``, a
+restructuring without visible changes. An oversized webmention fetch timeout in
+the settings falls back to the default. No migration.
+
+Deployed ``6b694f3`` on 2026-12-22 to staging and then production with ``just
+deploy-one homepage <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: the venv names ``7d5e999``, web and worker have a new
+invocation and are active with ``NRestarts=0``, the journal holds no warning
+since the start and ``just smoke`` passes. The stored IndieWeb rows, the answers
+of the IndieWeb endpoints to requests without a login or without data, four blog
+pages, the RSS feed and ``/jochen/`` are the same as before. On staging, in a
+transaction that was rolled back and with a mock HTTP transport, a webmention
+went through endpoint and worker task with the same result as before. No
+webmention was sent for the check.
+Rollback: deploy ``33dcbb4`` the same way; no database step.
+
 2026-12-22 django-cast 3134014e
 -------------------------------
 

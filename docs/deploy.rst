@@ -157,6 +157,24 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-22 django-resume 597173d
+--------------------------------
+
+``eb5cf5c`` updates django-resume from ``16eeeb0`` to ``597173d``: an imported list
+entry whose ID holds a slash is refused with a message, and a stored one no longer
+breaks the editing view and the admin page. No migration.
+
+Deployed ``eb5cf5c`` on 2026-12-22 to staging and then production with ``just
+deploy-one homepage <host>``. No open database tasks before the production restart.
+Verified on both hosts: the venv names ``597173d``, web and worker are active with
+``NRestarts=0``, the journal holds no error since the start and ``just smoke``
+passes. On staging, in a transaction that was rolled back, a synthetic entry with
+such an ID opened inline and in the admin and could be deleted, and the import
+refused it. On both hosts the stored resumes are unchanged and their public pages
+show the same text as before; on production the imprint, the privacy policy and the
+newsletter signup still answer 404.
+Rollback: deploy ``7133508`` the same way; no database step.
+
 2026-12-22 weeknotes newsletter, switched off
 ---------------------------------------------
 

@@ -1,0 +1,74 @@
+Imprint and Privacy Policy
+==========================
+
+The main site has its own ``/impressum/`` and ``/datenschutz/``, each in German
+with the English version below it (anchor ``#english``). Every theme links both
+pages in the footer. The privacy policy has a newsletter section with the
+anchors ``#newsletter`` (German) and ``#newsletter-en`` (English).
+
+Which host shows what
+---------------------
+
+Both paths are handled by ``homepage.portfolio.views``:
+
+* a site whose root page is the portfolio shows the portfolio's own legal pages
+  from the CMS (:doc:`portfolio_wagtail`);
+* a Wagtail page published at that path wins on every site;
+* every other site shows the pages described here (``homepage.core.legal``), but
+  never on a host in ``PORTFOLIO_HOSTS``. On staging the copied database names the
+  production portfolio host, so staging's portfolio host answers 404 there, as
+  before.
+
+Switching the pages on and off
+------------------------------
+
+``HOMEPAGE_LEGAL_PAGES`` controls the pages and the footer links together. Off
+means 404 and no links. The default is off; ``config/settings/production.py``
+turns it on only where ``DJANGO_SENTRY_ENVIRONMENT`` is ``staging``. Production
+stays off until the owner has approved the texts.
+
+To publish them on production, change the default in
+``config/settings/production.py`` to ``True`` and deploy. To take them back,
+change it back to the staging condition and deploy again; there is no database
+step. The environment variable ``DJANGO_HOMEPAGE_LEGAL_PAGES`` overrides the
+default either way.
+
+Afterwards set *Privacy policy URL* and *Imprint URL* in the newsletter settings
+(:doc:`newsletter`).
+
+Where the texts are
+-------------------
+
+``homepage/templates/pages/``:
+
+* ``impressum.html`` and ``datenschutz.html``: the texts;
+* ``_legal_address.html`` and ``_legal_mail.html``: name, address and email, used
+  by both pages and both languages;
+* ``_legal_links.html``: the footer links of all themes.
+
+The Bootstrap themes show the links in the site's own ``base.html`` overrides. In
+the Vue and React themes the script draws the footer of the blog pages, so the
+links are a second line below it (``_legal_footer.html``). React's error pages
+have no footer and link only to the start page.
+
+Keeping the privacy policy true
+-------------------------------
+
+The policy describes what the site does. Change the text in the same commit as
+any of these:
+
+* error reports: ``sentry_sdk.init`` in ``config/settings/production.py`` and
+  Django's error mails to ``ADMINS`` (they contain the client address, cookies
+  and form data);
+* analytics: the Plausible script in the ``base.html`` overrides;
+* media delivery: ``AWS_S3_CUSTOM_DOMAIN`` in ``config/settings/base.py``;
+* cookies: ``csrftoken`` (one year) and ``sessionid`` (14 days, only after choosing
+  a theme or signing in);
+* comments: they are switched off for every blog in the CMS. Switching them on
+  again needs a new section about the form;
+* webmentions: ``indieweb``'s models store the source page, the author and the
+  text; the profile pictures are loaded from their own servers;
+* embedded content: posts only link to videos and social networks. An embed block
+  would load the other site;
+* the newsletter: what django-cast stores (:doc:`newsletter`);
+* how long servers keep logs and backups. That is set outside this repository.

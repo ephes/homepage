@@ -150,6 +150,10 @@ MIDDLEWARE = [
 # Hosts that serve the portfolio as its own Wagtail site, with pages below / instead of /blogs/.
 PORTFOLIO_HOSTS = env.list("DJANGO_PORTFOLIO_HOSTS", default=[])
 
+# The main site's /impressum/ and /datenschutz/ and their footer links (docs/legal.rst).
+# Off, these paths answer 404 there. The portfolio's own legal pages do not depend on it.
+HOMEPAGE_LEGAL_PAGES = env.bool("DJANGO_HOMEPAGE_LEGAL_PAGES", default=False)
+
 # MIGRATIONS CONFIGURATION
 # ------------------------------------------------------------------------------
 MIGRATION_MODULES = {"sites": "homepage.contrib.sites.migrations"}
@@ -241,6 +245,7 @@ TEMPLATES = [
                 # Your stuff: custom template context processors go here
                 "cast.context_processors.site_template_base_dir",
                 "homepage.core.context_processors.default_follow_links",
+                "homepage.core.context_processors.legal_links",
             ],
         },
     },

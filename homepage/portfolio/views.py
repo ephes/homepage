@@ -10,6 +10,8 @@ from django.utils.cache import patch_cache_control
 from wagtail import views as wagtail_views
 from wagtail.models import Page, Site
 
+from homepage.core.legal import legal_page
+
 from .hosts import PORTFOLIO_URLCONF, is_portfolio_host
 from .models import (
     ErrorPageSettings,
@@ -116,8 +118,9 @@ def _legal_page(request, *, page_kind):
     portfolio_index = _portfolio_index_for_site(site)
     if portfolio_index is None:
         # A live collision was already redirected above. Without one, a site
-        # that has no portfolio must not receive the portfolio's legal defaults.
-        raise Http404
+        # that has no portfolio must not receive the portfolio's legal defaults:
+        # it gets the main site's own pages, or a 404 while they are switched off.
+        return legal_page(request, page_kind=page_kind)
 
     context = _portfolio_shell_context(
         site=site,

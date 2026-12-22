@@ -20,6 +20,7 @@ Contents:
    seo
    indieweb
    newsletter
+   legal
    admin_login_throttle
    csp
    documents

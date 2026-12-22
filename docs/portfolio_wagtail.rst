@@ -181,7 +181,7 @@ setting ``PORTFOLIO_HOSTS``) lists these hostnames, e.g. ``design.wersdoerfer.de
   the ``/blogs/`` prefix, also when the URL is rendered on the main host (admin links).
 * ``/impressum/`` and ``/datenschutz/`` render ``LegalPageSettings`` only when the
   request's Wagtail site has a live, public ``PortfolioIndexPage`` **as its root
-  page**; otherwise they return 404. A live Wagtail page with the same relative path
+  page**. Other sites get the main site's own pages (:doc:`legal`) or 404. A live Wagtail page with the same relative path
   takes precedence and is redirected to. The portfolio footer only links to these
   pages when the portfolio is the site's root page.
 * ``/portfolio/501/`` renders the editable placeholder with HTTP status 501.

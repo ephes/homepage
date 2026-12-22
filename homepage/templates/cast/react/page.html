@@ -1,0 +1,7 @@
+{% extends "cast/react/page.html" %}
+
+{# Impressum und Datenschutz unter dem Seitenfuß des Themes (docs/legal.rst). #}
+{% block layout %}
+  {{ block.super }}
+  {% include "cast/react/_legal_footer.html" %}
+{% endblock layout %}

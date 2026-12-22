@@ -75,6 +75,15 @@
   </nav>
 {% endblock navigation%}
 
+{% block modal %}
+  {% if show_legal_links %}
+    <footer class="container site-footer">
+      <nav aria-label="Legal">{% include "pages/_legal_links.html" %}</nav>
+    </footer>
+  {% endif %}
+  {{ block.super }}
+{% endblock modal %}
+
 {% block javascript %}
   {{ block.super }}
   <script async data-domain="wersdoerfer.de" src="https://plausible.io/js/script.js"></script>

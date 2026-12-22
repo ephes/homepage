@@ -86,9 +86,9 @@ Do these steps in this order, separately for staging and production:
    (``jochen-homepage@wersdoerfer.de`` in production), which the homepage
    refuses as newsletter sender. Without the relay entry the relay rejects the
    mails with 403.
-2. **Privacy policy.** The site has no privacy policy page of its own yet
-   (``/datenschutz/`` only exists on the portfolio host). Publish one with a
-   paragraph about the newsletter and, where required, an imprint. What
+2. **Privacy policy.** ``/datenschutz/`` has a newsletter section and
+   ``/impressum/`` is the imprint. On production both are off until the owner has
+   approved them; publish them first (:doc:`legal`). What
    django-cast stores per subscriber: the address, the blog, the status
    (waiting, confirmed, blocked), a random key for the links, and the times of
    signup, of the last confirmation mail and of the confirmation, the wording of
@@ -108,8 +108,9 @@ Do these steps in this order, separately for staging and production:
    load their images from the media storage (CloudFront), which then sees the
    reader's IP address; the policy has to say so.
 3. **Newsletter settings** (Wagtail admin, *Settings → Newsletter settings*):
-   set *Sender*, optionally *Reply-To*, *Language*, *Privacy policy URL* and
-   *Imprint URL*. To mail whole weeknotes set *Content of the mail* to
+   set *Sender*, optionally *Reply-To*, *Language*, *Privacy policy URL*
+   (``https://wersdoerfer.de/datenschutz/#newsletter``, in English
+   ``#newsletter-en``) and *Imprint URL* (``https://wersdoerfer.de/impressum/``). To mail whole weeknotes set *Content of the mail* to
    *The whole post*. Leave *Sending* on "Only when an editor presses “Send
    newsletter”".
 4. **Test mail.** Check under *Settings → Sites* that the site uses port 443,

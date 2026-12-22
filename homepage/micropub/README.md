@@ -166,7 +166,10 @@ rules are stored as `<br/>` and `<hr/>`, because Wagtail's editor cannot open a
 stored `<br>` or `<hr>`. Paragraphs inside a
 blockquote or list item, as Markdown renderers write them, are replaced by their
 text with an empty line between them: Wagtail's editor would move them out of the
-quote or list. For the same reason a list item outside a list is put into one.
+quote or list. For the same reason a list item outside a list is put into one, and
+a quote is split around lists, headings, rules and quotes inside it, so the text
+after them stays quoted. django-cast's `fit_editor_structure` does this, also for
+Markdown sent to the editor API.
 
 The preview page (`/indieweb/micropub-form/preview/`) requires a logged-in
 session and a valid CSRF token on the POST request. For logged-in clients,

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Update django-cast on develop from `1ac189dc` to `47a0b010` (0.2.71). Quotes and
+  lists sent to the editor API as Markdown keep their form; `> Text` was stored as
+  an empty quote and an ordinary paragraph. Micropub uses the same code and now
+  splits a quote around a list, heading, rule or quote inside it, so the text after
+  it stays quoted and in its place. Stored posts are not changed; no database
+  migration is needed.
+
 - Update django-cast on develop from `72097853` to `1ac189dc` (0.2.71). A client
   that changes a post through the editor API no longer removes pictures, iframes,
   tables, code in the text, anchors or the quote around a paragraph. The API shows

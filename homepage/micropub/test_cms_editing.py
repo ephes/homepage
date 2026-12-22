@@ -110,8 +110,14 @@ def test_micropub_post_with_a_foreign_photo_survives_saving_in_the_cms(client, b
             ["<ul><li>one<br/><br/>two<ul><li>sub</li></ul></li></ul>"],
         ),
         ("<li>one</li>", ["<ul><li>one</li></ul>"]),
-        ("<blockquote><li>one</li></blockquote>", ["<blockquote></blockquote><ul><li>one</li></ul>"]),
-        ("<blockquote>one<hr></blockquote>", ["<blockquote>one</blockquote><hr/><blockquote></blockquote>"]),
+        ("<blockquote><li>one</li></blockquote>", ["<ul><li>one</li></ul>"]),
+        # The editor ends a quote at a list, heading or rule: the text after it stays quoted and in its place.
+        (
+            "<blockquote><p>one</p><ul><li>sub</li></ul><p>two</p></blockquote>",
+            ["<blockquote>one</blockquote>", "<ul><li>sub</li></ul>", "<blockquote>two</blockquote>"],
+        ),
+        ("<blockquote><h2>T</h2><p>one</p></blockquote>", ["<h2>T</h2>", "<blockquote>one</blockquote>"]),
+        ("<blockquote>one<hr></blockquote>", ["<blockquote>one</blockquote>", "<p></p><hr/><p></p>"]),
     ],
 )
 def test_structure_of_micropub_html_survives_saving_in_the_cms(client, blogs, users, html, saved):  # noqa: F811

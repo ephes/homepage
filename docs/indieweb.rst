@@ -80,7 +80,8 @@ Content
    for example ``c++`` or ``objective-c``. A code block without a language
    is stored as ``text``, because the CMS requires one. Paragraphs inside a
    quote or list item become text separated by an empty line, since saving
-   in the CMS would move them out of the quote or list. A title longer than
+   in the CMS would move them out of the quote or list. A quote is split
+   around lists, headings, rules and quotes inside it. A title longer than
    255 characters, a category longer than 100 characters, or either
    containing NUL or an unpaired surrogate is rejected with ``400
    invalid_request`` (a field error in the form) before anything is written;

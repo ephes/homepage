@@ -11,7 +11,8 @@ from typing import Any
 from urllib.parse import quote, urlencode, urlunsplit
 
 import nh3
-from bs4 import BeautifulSoup, NavigableString, Tag
+from bs4 import BeautifulSoup, Tag
+from cast.content.richtext import fit_editor_structure
 from django.utils.html import escape
 
 URL_SCHEMES = {"http", "https", "mailto"}
@@ -146,7 +147,7 @@ class ContentConverter:
 
         clean_html = self.sanitize_html(html, self.BLOCK_ALLOWED_TAGS, self.BLOCK_ALLOWED_ATTRIBUTES)
         soup = BeautifulSoup(clean_html, "html.parser")
-        self._fit_editor_structure(soup)
+        fit_editor_structure(soup)
 
         # Inline siblings belong to one paragraph; structural blocks flush it.
         inline_parts: list[str] = []
@@ -171,30 +172,6 @@ class ContentConverter:
         flush_inline()
 
         return blocks
-
-    @staticmethod
-    def _fit_editor_structure(soup: BeautifulSoup) -> None:
-        """Rewrite HTML that Wagtail's editor cannot open or would tear apart.
-
-        A list item outside a list is put into one. Paragraphs inside quotes and list items, as
-        Markdown renderers write them, are replaced by their text with an empty line between them:
-        the editor holds a quote or item as one line and would move its paragraphs behind it.
-        """
-        for item in soup.find_all("li"):
-            if item.parent.name not in ("ul", "ol"):
-                item.wrap(soup.new_tag("ul"))
-
-        for paragraph in soup.select("blockquote p, li p"):
-            for sibling in (paragraph.previous_sibling, paragraph.next_sibling):
-                if isinstance(sibling, NavigableString) and not sibling.strip():
-                    sibling.extract()
-            # The editor joins the text of an item before and after a sublist.
-            if paragraph.previous_sibling is not None and paragraph.previous_sibling.name != "br":
-                paragraph.insert_before(soup.new_tag("br"), soup.new_tag("br"))
-            following = paragraph.next_sibling
-            if following is not None and following.name not in ("ul", "ol", "blockquote", "pre", "br"):
-                paragraph.insert_after(soup.new_tag("br"), soup.new_tag("br"))
-            paragraph.unwrap()
 
     def _element_to_block(self, element) -> tuple[str, Any] | None:
         """Convert a BeautifulSoup element to a StreamField block."""

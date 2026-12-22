@@ -157,6 +157,24 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-22 django-resume f25a9ba
+--------------------------------
+
+``34972d0`` updates django-resume from ``64311f3`` to ``f25a9ba``: resumes show
+text in angle brackets as escaped text instead of dropping it, and the
+``headwind`` theme shows visitors no placeholders. No migration.
+
+Deployed ``34972d0`` on 2026-12-22 to staging and then production with ``just
+deploy-one homepage <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: the venv names ``f25a9ba``, web and worker are active
+with ``NRestarts=0``, the journal holds no error since the start and ``just
+smoke`` passes. On staging, in a transaction that was rolled back, a synthetic
+``headwind`` resume showed ``List<String>`` as text and no placeholder, and its
+timeline form had the badge editor. On production the public resume pages show the
+same text as before; no stored resume uses ``headwind`` or angle brackets.
+Rollback: deploy ``9825c42`` the same way; no database step.
+
 2026-12-22 Micropub photos as Wagtail images
 --------------------------------------------
 

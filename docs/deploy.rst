@@ -136,6 +136,26 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-22 django-resume ec27001
+--------------------------------
+
+``e3dfd72`` updates django-resume from ``2511c61`` to ``ec27001``. The inline
+endpoints for a single CV token return a form instead of HTTP 500; no page
+links to them. Saving a list item whose imported ID starts or ends with spaces
+changes that item. No migration.
+
+Deployed ``e3dfd72`` on 2026-12-22 to staging and then production with ``just
+deploy-one homepage <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: the venv names ``ec27001``, web and worker are active
+with ``NRestarts=0``, the journal holds no warning since the start, ``just
+smoke`` passes and the public resume pages and ``/jochen/`` and ``/katharina/``
+are the same as before. On staging, in a transaction that was rolled back, a
+token was added and changed through the inline endpoints. On production each of
+the six JSON Resume catalog themes renders a synthetic resume with the same
+length as before.
+Rollback: deploy ``e3a4f99`` the same way; no database step.
+
 2026-12-22 django-resume 2511c61
 --------------------------------
 

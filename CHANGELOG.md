@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Update django-cast on develop from `3134014e` to `2d6cd96f` (0.2.71) and
+  cast-bootstrap5 from `69e65dd` to `57bd1ec`. After paging, Back or a browser
+  restart no longer shows the blog without header and styles. A comment can be
+  sent after the page has been open for more than two hours. Back shows the
+  right page after switching from cast-vue or cast-react, and paging in a tab
+  from before a switch to cast-react opens the list in that theme. No database
+  migration is needed.
+
 - Update django-indieweb on develop from `1089ed5` to `7d5e999`. It is
   restructured inside; login, Micropub, webmentions and WebSub stay the same.
   An absurdly large webmention fetch timeout in the settings now falls back to

@@ -66,6 +66,8 @@ ALLOWED_HOSTS = env.list(
         "wersdoerfer.de",
     ],
 )
+# Links in Wagtail's notification mails lead to the main site, the first host.
+WAGTAILADMIN_BASE_URL = f"https://{ALLOWED_HOSTS[0]}"
 # END SITE CONFIGURATION
 
 INSTALLED_APPS += [
@@ -173,6 +175,11 @@ CACHES = {
 CACHE_MIDDLEWARE_ALIAS = "default"
 CACHE_MIDDLEWARE_SECONDS = 600
 CACHE_MIDDLEWARE_KEY_PREFIX = "homepage"
+
+# All web processes share one host. File locks hold a user's audio/video upload
+# slot only while the upload is processed; without this directory django-cast
+# falls back to a cache entry that blocks the next upload for up to two hours.
+CAST_MEDIA_UPLOAD_LOCK_DIR = os.path.join(env("DJANGO_CACHE_LOCATION"), "upload-locks")
 
 # django-indieweb rate-limit client keys. Traefik is the only reverse proxy and
 # appends the client address, so the last X-Forwarded-For entry is the client;

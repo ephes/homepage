@@ -84,6 +84,8 @@ class ContentConverter:
 
         # Process main content
         if content:
+            # Browsers submit form text with CRLF line endings.
+            content = content.replace("\r\n", "\n").replace("\r", "\n")
             # Keep the explicit Micropub discriminator from the original properties.
             submitted = properties.get("content", [content])
             value = submitted[0] if submitted else content

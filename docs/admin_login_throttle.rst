@@ -6,7 +6,7 @@ The site has four password login forms:
 * allauth's ``/accounts/login/``, limited by allauth's default
   ``ACCOUNT_RATE_LIMITS`` (see `allauth rate limits behind Traefik`_).
 * the Django admin login, ``<ADMIN_URL>login/``.
-* the Wagtail admin login, ``<WAGTAILADMIN_BASE_URL>login/`` (``/cms/login/``).
+* the Wagtail admin login, ``<WAGTAILADMIN_PATH>login/`` (``/cms/login/``).
 * the Django REST Framework browsable-API login, ``/api-auth/login/``.
 
 Before October 2026 the last three were plain Django ``LoginView``\ s with no

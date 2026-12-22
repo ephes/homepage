@@ -201,7 +201,8 @@ class PortraitDuoBlock(ImagePairBlock):
         errors = {}
         for side in ("left", "right"):
             image = cleaned[side]["image"]
-            if image.height <= image.width:
+            # Drafts and previews may lack an image; publishing requires both.
+            if image and image.height <= image.width:
                 errors[side] = ValidationError("Bitte wähle ein Bild im Hochformat.")
         if errors:
             raise StructBlockValidationError(block_errors=errors)

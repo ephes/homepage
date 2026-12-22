@@ -31,6 +31,7 @@ HEADING_ALIASES = {
 }
 AMBIGUOUS_HEADINGS = {"podcasts / videos", "videos / podcasts"}
 ALLOWED_DESCRIPTION_TAGS = {"a", "b", "strong", "i", "em", "code"}
+EMPTY_PREFIX_TAGS = {"b", "strong", "i", "em", "code", "span", "br"}
 SEPARATOR_RE = re.compile(r"^(?:\s|&nbsp;)*(?:[|]|[-–—])(?:\s|&nbsp;)*")
 
 
@@ -279,11 +280,15 @@ def _convert_list_item(li: Tag, *, category: str, heading: str) -> dict[str, Any
         )
 
     prefix_html, after_html = _split_around_primary_link(li, primary_link)
-    prefix_text = BeautifulSoup(prefix_html, "html.parser").get_text(" ", strip=True)
+    prefix = BeautifulSoup(prefix_html, "html.parser")
+    prefix_text = prefix.get_text(" ", strip=True)
     title = primary_link.get_text(" ", strip=True)
+    # Without text only empty formatting may go; an image or a comment would be lost.
+    if (prefix_text and "<" in prefix_html) or any(
+        type(node) is not NavigableString and node.name not in EMPTY_PREFIX_TAGS for node in prefix.descendants
+    ):
+        return ConversionWarning("List item has rich prefix before primary link.", heading=heading)
     if prefix_text:
-        if "<" in prefix_html:
-            return ConversionWarning("List item has rich prefix before primary link.", heading=heading)
         title = f"{prefix_text} {title}".strip()
 
     extracted_source = _extract_source(after_html)

@@ -1306,3 +1306,23 @@ def test_contact_button_starts_with_an_envelope_icon_on_every_contact_section(cl
         icon = label.find(recursive=False)
         assert icon.name == "svg" and "pill-icon" in icon["class"], url
         assert icon["aria-hidden"] == "true"
+
+
+@pytest.mark.parametrize("page_kind", ["index", "project"])
+def test_promote_fields_set_the_html_title_and_meta_description(client, page_kind):
+    index = make_portfolio_tree()
+    page = index if page_kind == "index" else add_project(index)
+
+    def head():
+        document = BeautifulSoup(client.get(page.url).content, "html.parser")
+        return document.title.get_text(), document.select_one('meta[name="description"]')["content"]
+
+    # Empty fields fall back to the page title and the teaser or intro.
+    fallback = index.hero_intro if page_kind == "index" else "Strategie, Gestaltung und Umsetzung aus einer Hand."
+    assert head() == (page.title, fallback)
+
+    page.seo_title = "Suchtitel & mehr"
+    page.search_description = 'Beschreibung für "Suchmaschinen"'
+    page.save_revision().publish()
+
+    assert head() == ("Suchtitel & mehr", 'Beschreibung für "Suchmaschinen"')

@@ -439,7 +439,11 @@ CAST_FOLLOW_LINKS = {
 
 WAGTAIL_SITE_NAME = "homepage"
 WAGTAILIMAGES_MAX_UPLOAD_SIZE = 60 * 1024 * 1024
-WAGTAILADMIN_BASE_URL = "cms/"
+# URL path of the Wagtail admin (config/urls.py, config/urls_portfolio.py).
+WAGTAILADMIN_PATH = "cms/"
+# Scheme and host in front of the links in Wagtail's notification mails;
+# production.py sets the public address.
+WAGTAILADMIN_BASE_URL = "http://localhost:8000"
 # Documents are served from the media origin, so only formats a browser does
 # not run as a page there: no .html, .svg, .xml or .js (docs/documents.rst).
 WAGTAILDOCS_EXTENSIONS = [

@@ -92,7 +92,7 @@ def test_profile_owner_passes_the_me_binding(themed_site, client, django_user_mo
 @pytest.mark.django_db
 def test_wagtail_admin_password_reset_is_disabled(client, django_user_model):
     django_user_model.objects.create_user("reset", email="reset@example.invalid", password="synthetic")
-    url = f"/{settings.WAGTAILADMIN_BASE_URL.strip('/')}/password_reset/"
+    url = f"/{settings.WAGTAILADMIN_PATH.strip('/')}/password_reset/"
     assert client.get(url).status_code == 404
     assert client.post(url, {"email": "reset@example.invalid"}).status_code == 404
     assert mail.outbox == []
@@ -100,7 +100,7 @@ def test_wagtail_admin_password_reset_is_disabled(client, django_user_model):
 
 @pytest.mark.django_db
 def test_wagtail_login_page_hides_reset_link(themed_site, client):
-    response = client.get(f"/{settings.WAGTAILADMIN_BASE_URL.strip('/')}/login/")
+    response = client.get(f"/{settings.WAGTAILADMIN_PATH.strip('/')}/login/")
     assert response.status_code == 200
     assert b"password_reset" not in response.content
 

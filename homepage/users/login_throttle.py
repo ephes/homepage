@@ -1,7 +1,7 @@
 """Failed-login throttle for the password login views outside allauth.
 
 allauth rate-limits ``/accounts/login/``, but the Django admin login
-(``ADMIN_URL``), the Wagtail admin login (``WAGTAILADMIN_BASE_URL``) and the
+(``ADMIN_URL``), the Wagtail admin login (``WAGTAILADMIN_PATH``) and the
 browsable-API login (``api-auth/login/``) are plain Django ``LoginView``\\ s
 with no limit of their own. Wrapping them with
 :func:`throttle_failed_logins` limits failed attempts both per client address

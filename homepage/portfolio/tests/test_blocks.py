@@ -175,6 +175,25 @@ def test_portrait_duo_rejects_a_landscape_source():
     assert "right" in error.value.block_errors
 
 
+def test_portrait_duo_draft_checks_only_the_images_already_chosen():
+    landscape = make_image("Landscape Draft", width=1200, height=800)
+    image_block = CaptionedImageBlock()
+    block = PortraitDuoBlock()
+    empty = image_block.to_python({"image": {"image": None, "decorative": False, "alt_text": ""}, "caption": ""})
+
+    # Wagtail saves drafts and renders previews with deferred validation.
+    cleaned = block.clean_deferred(block.normalize({"left": empty, "right": empty}))
+    assert cleaned["left"]["image"] is None
+
+    with pytest.raises(StructBlockValidationError) as error:
+        block.clean_deferred(block.normalize({"left": empty, "right": image_value(image_block, landscape)}))
+    assert set(error.value.block_errors) == {"right"}
+
+    with pytest.raises(StructBlockValidationError) as error:
+        block.clean(block.normalize({"left": empty, "right": empty}))
+    assert set(error.value.block_errors) == {"left", "right"}
+
+
 def test_rich_text_features_exclude_editor_control_of_heading_hierarchy():
     statement_features = StatementBlock().child_blocks["text"].features
     challenge_features = ChallengeSolutionBlock().child_blocks["challenge"].features

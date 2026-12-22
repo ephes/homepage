@@ -9,7 +9,7 @@
     <script>(function () { var root = document.documentElement, choice; try { choice = localStorage.getItem("portfolio-theme"); } catch (e) {} if (choice !== "light" && choice !== "dark") choice = "system"; root.dataset.themeChoice = choice; if (choice !== "system") root.dataset.theme = choice; })();</script>
     <meta name="description" content="{% block meta_description %}Portfolio{% if portfolio_site_settings.brand_name %} von {{ portfolio_site_settings.brand_name }}{% endif %}{% endblock %}">
     {% block meta_robots %}{% endblock %}
-    <title>{% block title %}{{ page.title }}{% endblock %}</title>
+    <title>{% block title %}{{ page.seo_title|default:page.title }}{% endblock %}</title>
     <link rel="preload" href="{% static 'portfolio/fonts/saira-variable.woff2' %}" as="font" type="font/woff2" crossorigin>
     {% versioned_static 'portfolio/fonts.css' as portfolio_fonts_css_url %}
     {% versioned_static 'portfolio/portfolio.css' as portfolio_css_url %}

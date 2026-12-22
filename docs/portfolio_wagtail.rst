@@ -152,6 +152,14 @@ Plain-text fields are checked and displayed literally. Project detail context
 checks each block once and uses those results to set section flags and keep
 filled case-study blocks in editorial order.
 
+"Title tag" and "Meta description" (``seo_title``, ``search_description``) on the
+Promote tab supply the HTML title and the ``description`` tag of the portfolio homepage
+and the project pages. Empty fields fall back to the page title and to the homepage
+intro or the project teaser.
+
+"Hochformat-Duo" checks the orientation of the images already chosen. A draft or a
+preview may lack one or both images; publishing requires both.
+
 Fixed presentation elements such as ``Moin`` and the handwritten phrases are not
 editable, because their SVG path data is generated for exactly those words
 (``static/portfolio/prototype/handwriting-*.js``). Each subpath in that data starts with

@@ -81,6 +81,11 @@ Django answers with its HTTPS redirect)::
         -H 'Host: homepage.staging.django-cast.com' \
         -H 'X-Forwarded-Proto: https' http://127.0.0.1:10013/
 
+The first entry of ``DJANGO_ALLOWED_HOSTS`` must be the main site's full host
+name, without a leading dot: production settings build
+``WAGTAILADMIN_BASE_URL`` from it, the address in front of the links in
+Wagtail's notification mails.
+
 After a deploy, check the public pages with::
 
     just smoke staging      # or: just smoke production
@@ -139,7 +144,11 @@ The editor API accepts contributor creation by slug at
 ``cast.add_contributor`` and, for scoped tokens, ``write``.
 A diarization probe without a file at ``POST /blogs/api/editor/media/audios/``
 no longer takes the per-user upload lease. Actual audio and video uploads
-still share that cache lease, so a failed upload can still delay a retry.
+still shared that cache lease, so every upload, failed or not, blocked the
+same person's next one for up to two hours. Since 2026-12-22 production
+settings point ``CAST_MEDIA_UPLOAD_LOCK_DIR`` at ``upload-locks`` below
+``DJANGO_CACHE_LOCATION``: a file lock refuses only uploads that run in
+parallel and ends with the upload.
 No migration is required.
 
 2026-12-15 django-cast develop ba808d1c: video uploads, backfill_block_ids

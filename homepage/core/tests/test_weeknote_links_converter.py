@@ -839,6 +839,35 @@ def test_convert_paragraph_html_preserves_section_whose_primary_link_has_markup(
     assert convert_body(body).body == body
 
 
+@pytest.mark.parametrize(
+    "prefix",
+    [
+        '<img alt="Logo" src="https://example.test/logo.png"/>',
+        '<b><img alt="Logo" src="https://example.test/logo.png"/></b> ',
+        "<!-- draft -->",
+    ],
+)
+def test_convert_paragraph_html_preserves_section_with_textless_content_before_the_primary_link(prefix):
+    section = f'<h2>Software</h2><ul><li>{prefix}<a href="https://example.test/a">Project</a> | Notes</li></ul>'
+
+    conversion = convert_paragraph_html(section)
+
+    assert conversion.changed is False
+    assert [(warning.heading, warning.message) for warning in conversion.warnings] == [
+        ("Software", "List item has rich prefix before primary link.")
+    ]
+
+
+@pytest.mark.parametrize("prefix", ["<b></b>", "<i> </i>", "<br/>", " "])
+def test_convert_paragraph_html_ignores_empty_formatting_before_the_primary_link(prefix):
+    conversion = convert_paragraph_html(
+        f'<h2>Software</h2><ul><li>{prefix}<a href="https://example.test/a">Project</a></li></ul>'
+    )
+
+    assert conversion.warnings == []
+    assert [item["title"] for item in _weeknote_values(conversion.blocks[0])] == ["Project"]
+
+
 def test_convert_paragraph_html_keeps_plain_heading_and_title_text_exactly():
     conversion = convert_paragraph_html(
         "<h2> Open Source </h2><ul>"

@@ -7,6 +7,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from wagtail.models import GroupPagePermission
 from wagtail.rich_text.feature_registry import FeatureRegistry
+from wagtail.test.utils.form_data import inline_formset, nested_form_data, rich_text, streamfield
 
 from homepage.portfolio.models import LegalPageSettings, PortfolioIndexPage, ProjectCategory, ProjectPage
 from homepage.portfolio.wagtail_hooks import (
@@ -289,3 +290,38 @@ def test_legal_settings_with_stored_html5_line_breaks_open_in_the_admin(client):
     block = legal.imprint_sections[0].value["copy"][0].block
     other_markup = '<p>A<br data-example="value">B<br />C&lt;BR&gt;</p>'
     assert block.value_for_form(block.to_python(other_markup)) == other_markup
+
+
+@override_settings(ALLOWED_HOSTS=["*"])
+def test_draft_with_an_empty_portrait_duo_can_be_saved_and_previewed(client):
+    owner = make_admin_request().user
+    index = make_portfolio_tree()
+    project = add_project(index, "Entwurf", publish=False)
+    side = {"image": {"image": "", "decorative": "", "alt_text": ""}, "caption": ""}
+    data = nested_form_data(
+        {
+            "title": project.title,
+            "slug": project.slug,
+            "teaser_text": rich_text(project.teaser_text),
+            "year": project.year,
+            "category": project.category_id,
+            "service_items": inline_formset([]),
+            "content": streamfield([("portrait_duo", {"left": side, "right": side})]),
+            "comments": inline_formset([]),
+        }
+    )
+    client.force_login(owner)
+
+    preview_url = reverse("wagtailadmin_pages:preview_on_edit", args=[project.pk])
+    preview = client.post(preview_url, data)
+    assert preview.status_code == 200
+    assert preview.json()["is_valid"] is True
+    preview = client.get(preview_url)
+    assert preview.status_code == 200
+    assert b"project-image-pair--portrait" in preview.content
+
+    response = client.post(reverse("wagtailadmin_pages:edit", args=[project.pk]), data)
+    assert response.status_code == 302
+    [block] = ProjectPage.objects.get(pk=project.pk).get_latest_revision_as_object().content
+    assert block.block_type == "portrait_duo"
+    assert block.value["left"]["image"] is None

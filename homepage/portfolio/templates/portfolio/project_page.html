@@ -1,7 +1,7 @@
 {% extends "portfolio/base.html" %}
 {% load portfolio_content static wagtailcore_tags wagtailimages_tags %}
 
-{% block meta_description %}{{ page.teaser_text|richtext_plaintext }}{% endblock %}
+{% block meta_description %}{% if page.search_description %}{{ page.search_description }}{% else %}{{ page.teaser_text|richtext_plaintext }}{% endif %}{% endblock %}
 {% block body_attributes %} data-project="{{ page.slug }}"{% endblock %}
 
 {% block extra_styles %}

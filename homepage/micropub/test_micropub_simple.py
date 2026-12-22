@@ -159,6 +159,21 @@ More text after."""
         self.assertIn('print("Hello, World!")', blocks[1][1]["source"])
         self.assertEqual(blocks[2][0], "paragraph")
 
+    def test_browser_line_endings_convert_like_unix_ones(self):
+        """Browsers submit textarea content with CRLF line endings."""
+        content = "# Heading\n\nFirst line\nsecond line\n\n```python\nx = 1\n\ny = 2\n```\n\nLast paragraph"
+        expected = [
+            ("paragraph", "<h2>Heading</h2>"),
+            ("paragraph", "<p>First line<br>second line</p>"),
+            ("code", {"language": "python", "source": "x = 1\n\ny = 2"}),
+            ("paragraph", "<p>Last paragraph</p>"),
+        ]
+
+        for newline in ("\n", "\r\n", "\r"):
+            with self.subTest(newline=newline):
+                submitted = content.replace("\n", newline)
+                self.assertEqual(self.converter.convert_content(submitted, {"content": [submitted]}), expected)
+
     def test_convert_html_content(self):
         """Test converting HTML content."""
         # The converter expects HTML content to be passed directly

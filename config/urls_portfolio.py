@@ -40,10 +40,10 @@ urlpatterns = [
     path("portfolio/", include("homepage.portfolio.urls", namespace="portfolio")),
     # Failed logins are throttled: see docs/admin_login_throttle.rst
     path(
-        f"{settings.WAGTAILADMIN_BASE_URL}login/",
+        f"{settings.WAGTAILADMIN_PATH}login/",
         login_throttle.throttle_failed_logins(wagtailadmin_account.LoginView.as_view()),
     ),
-    path(settings.WAGTAILADMIN_BASE_URL, include(wagtailadmin_urls)),
+    path(settings.WAGTAILADMIN_PATH, include(wagtailadmin_urls)),
     path("documents/", include(wagtaildocs_urls)),
     path("", include(wagtail_urls)),
     # Wagtail's route only matches slash-terminated word segments; nothing below may match.

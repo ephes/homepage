@@ -233,7 +233,9 @@ section heading. The following conditions prevent conversion.
   as ``&nbsp;``. HTML whitespace between items is fine;
 * an item's primary link holds anything but plain text (an image, ``code``,
   emphasis, a comment): ``title`` is a plain-text field;
-* an item has no primary link, rich markup before its primary link, or a
+* an item has no primary link, rich markup before its primary link (also an
+  image or a comment without any text; only empty formatting tags such as
+  ``<b></b>`` or ``<br>`` are left out), or a
   description with markup other than ``a``, ``b``, ``strong``, ``i``, ``em`` and
   ``code``;
 * the parenthesized source after the primary link is more than the ``source``

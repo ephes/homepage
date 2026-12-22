@@ -124,7 +124,7 @@ The `CastPostMicropubHandler` class:
 
 Supports:
 - HTML content with allowed tags
-- Plain text with automatic paragraph breaks
+- Plain text with automatic paragraph breaks (LF, CRLF and CR line endings)
 - Markdown-style code blocks (```language)
 - Headings (# syntax in plain text)
 - Photo URLs (converted to image HTML) with the alternative text from

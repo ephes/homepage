@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+- After an audio or video upload the same person can upload the next file at
+  once. Production lacked `CAST_MEDIA_UPLOAD_LOCK_DIR`, so a cache entry
+  blocked further uploads for up to two hours (HTTP 429 in the editor API).
+
+- The Micropub form keeps paragraphs, headings and code blocks, also in the
+  preview. Browsers send CRLF line endings, which the converter did not
+  recognize.
+
+- Portfolio: a "Hochformat-Duo" block without images no longer answers HTTP 500
+  when a draft is saved or previewed. The title tag and meta description from
+  the Promote tab now reach the HTML title and the `description` tag.
+
+- Links in Wagtail's notification mails are absolute URLs. They were built from
+  the admin path (`cms//cms/pages/12/edit/`); `WAGTAILADMIN_PATH` now holds the
+  path and `WAGTAILADMIN_BASE_URL` the address, in production `https://` and the
+  first entry of `DJANGO_ALLOWED_HOSTS`.
+
+- `convert_weeknote_links` keeps a section as rich text and warns when a list
+  item has an image or a comment, but no text, before its link. That content
+  was dropped without a warning.
+
 - Update django-cast on develop from `b55e2c98` to `abf84bf6` (0.2.71). While
   the missing image sizes of a post are created, each original photo is
   loaded from S3 once instead of once per size. The first preview of a post

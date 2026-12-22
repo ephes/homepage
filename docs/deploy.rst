@@ -157,6 +157,26 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-22 django-cast c5bda186
+-------------------------------
+
+``f69c797`` updates django-cast from ``2d6cd96f`` to ``c5bda186``: deleting a
+user account keeps its audio and video, and a withdrawn speaker name leaves the
+published transcript. Migration ``cast.0099`` drops ``NOT NULL`` from the user of audio and video and changes no
+rows.
+
+Deployed ``f69c797`` on 2026-12-22 to staging and then production with ``just
+deploy-one homepage <host>``, after a production database backup. No open database
+tasks before the production restart.
+Verified on both hosts: the venv names ``c5bda186``, ``cast.0099`` is applied,
+web and worker are active with ``NRestarts=0``, the journal holds no error and
+``just smoke`` passes. On staging, in a transaction that was rolled back, a
+withdrawn name left the transcript files, and audio, video and transcript of a
+deleted account stayed. This site has no transcripts.
+Rollback: deploy ``598a64b`` the same way and leave the migration in place; the old
+code runs with it. Give audio and video without a user one again first, since
+the old admin fails on them (none on 2026-12-22).
+
 2026-12-22 django-resume cee6f18
 --------------------------------
 

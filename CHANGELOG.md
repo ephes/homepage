@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Update django-cast on develop from `744f42cc` to `a01faab0` (0.2.71). An
+  invisible control character in one post no longer breaks the whole feed.
+  "Generate again" really transcribes again instead of returning the old text.
+  Changes to a draft through the editor API reach the transcript workflow
+  (glossary, guest name), and values that are too long are answered with the
+  name of the field. Audio files with two chapters at the same start time can
+  be uploaded. No database migration is needed.
+
 - Update cast-bootstrap5 on main from `81144bd` to `69e65dd` and django-cast
   on develop from `813306ec` to `744f42cc` (0.2.71). After paging in a blog
   list and going Back, the picture gallery opens again instead of leaving the

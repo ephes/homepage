@@ -136,6 +136,27 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-22 django-cast 2d6cd96f and cast-bootstrap5 57bd1ec
+-----------------------------------------------------------
+
+``91802c4`` updates django-cast from ``3134014e`` to ``2d6cd96f`` and
+cast-bootstrap5 from ``69e65dd`` to ``57bd1ec``: Back after paging, comments on
+pages open for more than two hours, and Back and paging after a theme switch. No
+migration.
+
+Deployed ``91802c4`` on 2026-12-22 to staging and then production with ``just
+deploy-one homepage <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: the venv names ``2d6cd96f``, web and worker are active
+with ``NRestarts=0`` and ``just smoke`` passes. In Chromium without its
+back/forward cache, Back to page 2 of the blog shows the whole page. On staging
+an old tab opened page 2 in cast-react after a theme switch, and Back after
+switching from cast-react showed the list.
+Known rest: the paging request of an old tab after a switch to cast-vue still
+answers HTTP 500. The fix is in cast-vue ``f7a69d1``, not in the pinned
+``v0.0.30``.
+Rollback: deploy ``b47fe63`` the same way; no database step.
+
 2026-12-22 django-indieweb 7d5e999
 ----------------------------------
 

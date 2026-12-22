@@ -152,7 +152,7 @@ PORTFOLIO_HOSTS = env.list("DJANGO_PORTFOLIO_HOSTS", default=[])
 
 # The main site's /impressum/ and /datenschutz/ and their footer links (docs/legal.rst).
 # Off, these paths answer 404 there. The portfolio's own legal pages do not depend on it.
-HOMEPAGE_LEGAL_PAGES = env.bool("DJANGO_HOMEPAGE_LEGAL_PAGES", default=False)
+HOMEPAGE_LEGAL_PAGES = False
 
 # MIGRATIONS CONFIGURATION
 # ------------------------------------------------------------------------------

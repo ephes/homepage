@@ -35,6 +35,9 @@ EMAIL_HOST = "localhost"
 EMAIL_BACKEND = env("DJANGO_EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend")
 
 
+# Preview of the imprint and the privacy policy (docs/legal.rst)
+HOMEPAGE_LEGAL_PAGES = env.bool("DJANGO_HOMEPAGE_LEGAL_PAGES", default=False)
+
 # CACHING
 # ------------------------------------------------------------------------------
 # CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": ""}}

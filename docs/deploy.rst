@@ -157,6 +157,27 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-22 django-resume cee6f18
+--------------------------------
+
+``16e97ec`` updates django-resume from ``ec27001`` to ``cee6f18``: new resume
+images are stored without the place where they were taken, and production deletes
+the file of a replaced or removed image (see "Resume images"). ``24e7daa`` drops
+the ``legacy`` database from the production settings. No migration.
+
+Deployed ``16e97ec`` and then ``24e7daa`` on 2026-12-22, each to staging and then
+production with ``just deploy-one homepage <host>``. After the first deploy the
+check for other uses failed on production, because the settings named a
+``legacy`` database that does not exist there. The file was kept, and
+``24e7daa`` fixes it.
+Verified on both hosts: the venv names ``cee6f18``, web and worker are active
+with ``NRestarts=0``, the journal holds no warning since the start and ``just
+smoke`` passes. The public resume pages answer as before. A synthetic photo
+stored through the cover form kept its orientation and lost its GPS position.
+Production deleted that file, staging kept it until the check removed it. The
+files that were stored before are all still there.
+Rollback: deploy ``c0201d0`` the same way; no database step.
+
 2026-12-22 django-resume ec27001
 --------------------------------
 

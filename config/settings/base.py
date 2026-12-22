@@ -116,6 +116,9 @@ TASKS = {
 # web request. The newsletter itself stays off until it is enabled in the
 # Wagtail site settings (docs/newsletter.rst).
 CAST_NEWSLETTER_TASK_BACKEND = "cast_transcripts"
+# The same worker creates the new sizes of a replaced image, so saving in the
+# admin does not wait for them.
+CAST_RENDITION_TASK_BACKEND = "cast_transcripts"
 # Newsletter mail leaves only with a sender of its own set in the Newsletter
 # settings, never from DEFAULT_FROM_EMAIL (the fallback of a blank sender).
 CAST_NEWSLETTER_MAILER = "homepage.core.newsletter.ConfiguredSenderEmailBackend"

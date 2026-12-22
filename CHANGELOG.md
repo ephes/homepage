@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Update django-cast on develop from `b8170ee0` to `813306ec` (0.2.71). After
+  the file of an image is replaced in the Wagtail admin, posts that use it
+  show the new image by themselves. The existing database worker creates its
+  sizes (`CAST_RENDITION_TASK_BACKEND`), so saving does not wait for them;
+  before, the image stayed empty until `sync_renditions` ran or the post was
+  published again. No database migration is needed.
+
 - Update django-cast on develop from `abf84bf6` to `b8170ee0` (0.2.71). A GIF
   image appears as a still image instead of breaking the post, the blog
   overview and the feed. A contributor link that is in use shows a message in

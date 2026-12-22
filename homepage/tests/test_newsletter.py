@@ -93,8 +93,9 @@ def run_worker(monkeypatch):
     return run
 
 
-def test_newsletter_tasks_use_the_database_worker():
+def test_newsletter_and_rendition_tasks_use_the_database_worker():
     assert settings.CAST_NEWSLETTER_TASK_BACKEND == "cast_transcripts"
+    assert settings.CAST_RENDITION_TASK_BACKEND == "cast_transcripts"
     assert settings.TASKS["cast_transcripts"]["BACKEND"] == "django_tasks_db.DatabaseBackend"
 
 

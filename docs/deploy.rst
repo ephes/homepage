@@ -136,6 +136,22 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-22 cast-bootstrap5 69e65dd and django-cast 744f42cc
+-----------------------------------------------------------
+
+``c437cf0`` updates cast-bootstrap5 from ``81144bd`` to ``69e65dd`` and
+django-cast from ``813306ec`` to ``744f42cc``. No migration.
+cast-vue and cast-react stay at ``v0.0.30`` and ``v0.0.13``: their ``main``
+also contains the new looks, which are not released to the sites yet.
+
+Deployed ``c437cf0`` on 2026-12-22 to staging and then production with ``just
+deploy-one homepage <host>``.
+Verified on both hosts: the lock names both commits, web and worker are active
+with ``NRestarts=0``, the journal holds no warning and ``just smoke`` passes.
+A search without results keeps the chosen tag in the filter form. In a
+browser a gallery opens again after paging and Back.
+Rollback: deploy ``662b2cb`` the same way; no database step.
+
 2026-12-22 django-indieweb develop d5f9ddc
 ------------------------------------------
 

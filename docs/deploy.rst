@@ -157,6 +157,22 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-22 error mails without personal data
+--------------------------------------------
+
+``53a171b`` replaces Django's handler for the error mails to the admins
+(:ref:`error-mails`) and adapts the privacy policy, which stays off on production. No
+migration.
+
+Deployed ``53a171b`` on 2026-12-22 to staging and then production with ``just
+deploy-one homepage <host>``. Verified on both hosts: the ``django`` logger has only
+the new handler, web and worker are active with ``NRestarts=0``, the journal holds no
+error since the start and ``just smoke`` passes. On staging, a sample error with an
+address, cookies, credentials and form data in a shell with the in-memory mail backend
+gave a mail with none of them; nothing was sent. On production, no error was
+provoked, and the imprint and the privacy policy still answer 404.
+Rollback: deploy ``eb5cf5c`` the same way; no database step.
+
 2026-12-22 django-resume 597173d
 --------------------------------
 

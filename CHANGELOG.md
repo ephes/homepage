@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Update django-resume on main from `64311f3` to `f25a9ba`. Resumes show text in
+  angle brackets, such as `List<String>`, instead of dropping it; it is always
+  escaped. The `headwind` theme no longer shows visitors placeholders such as
+  "Some Badge", and owners can edit the badges of its timeline entries. Stored
+  resumes are not changed; no database migration is needed.
+
 - Micropub: an uploaded photo is stored as a Wagtail image and shown as an image
   block, like a photo added in the CMS. The post opens in the CMS, saving it
   keeps the photo, and the page loads it in fitting sizes. The GPS position

@@ -136,6 +136,21 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-22 django-cast 5b609cfe
+-------------------------------
+
+``72579cc`` updates django-cast from ``a01faab0`` to ``5b609cfe``, so that feeds
+keep words and code lines apart. No migration.
+
+Deployed ``72579cc`` on 2026-12-22 to staging and then production with ``just
+deploy-one homepage <host>``. Staging had been on ``e3d5ba8`` again since 06:42
+CET, deployed from an older checkout; it now has the drafts change below too.
+Verified on both hosts: the venv names ``5b609cfe``, web and worker are active
+with ``NRestarts=0``, the journal holds no warning and ``just smoke`` passes. In
+the blog feed 23 of 25 code blocks have line breaks (the other two have a single
+line), before none did; the text of all 50 posts is otherwise unchanged.
+Rollback: deploy ``057feda`` the same way; no database step.
+
 2026-12-22 Micropub drafts and private posts, django-indieweb 305d320
 ---------------------------------------------------------------------
 

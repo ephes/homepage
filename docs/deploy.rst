@@ -136,6 +136,25 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-22 Outgoing webmentions in the background worker
+--------------------------------------------------------
+
+``55b179f`` queues the webmentions of a published post on the
+``cast_transcripts`` worker instead of sending them inside the publishing
+request (:doc:`indieweb`). No migration, no new service.
+
+Deployed ``55b179f`` on 2026-12-22 to staging and then production with ``just
+deploy-one homepage <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: web and worker are active with ``NRestarts=0``, the
+journal holds no warning and ``just smoke`` passes. In a fresh process with a
+recording sender the newest public post reached the sender once, a draft and an
+outdated revision did not. On staging the worker processed a queued delivery
+with an unknown revision, which sends nothing. No post was published and no
+webmention was sent for the check.
+Rollback: deploy ``97e57d8`` the same way; no database step. Check first that no
+``deliver_webmentions`` task is open: the old worker cannot run it.
+
 2026-12-22 django-cast 5b609cfe
 -------------------------------
 

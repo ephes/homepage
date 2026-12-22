@@ -157,6 +157,27 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-22 django-cast 72097853
+-------------------------------
+
+``74efe68`` updates django-cast from ``7efb967b`` to ``72097853``: the newsletter
+can mail the whole post, stores the wording shown at signup and confirmation, and
+asks for a voluntary reason after the confirmation (:doc:`newsletter`). The
+newsletter stays off. Migration ``cast.0100`` adds columns with database defaults.
+
+Deployed ``74efe68`` on 2026-12-22 to staging and then ``5e30983`` (only a deploy
+record on top) to production with ``just deploy-one homepage <host>``. No open
+database tasks before the production restart.
+Verified on both hosts: the venv names ``72097853``, web and worker are active
+with ``NRestarts=0``, the journal holds no error since the start and ``just
+smoke`` passes. ``cast.0100`` is applied, the newsletter is off with the content
+"teaser", there are no subscribers and the signup page answers 404. On staging, in
+a read-only transaction and without sending, the mails of the six latest weeknotes
+were built with the whole post: 4 to 10 KB of HTML, all links absolute. Two were
+viewed at 900 and 375 pixels and had no horizontal scrolling.
+Rollback: deploy ``9f27335`` the same way; no database step, the new columns can
+stay.
+
 2026-12-22 Micropub quotes, lists and code keep their form
 ----------------------------------------------------------
 

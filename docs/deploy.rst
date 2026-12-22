@@ -157,6 +157,25 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-22 django-resume 64311f3
+--------------------------------
+
+``9ad951a`` updates django-resume from ``cee6f18`` to ``64311f3``: JSON Resume
+exports no longer contain the CV access tokens, imports drop them, and the cover
+letter in the ``headwind`` theme shows its first section. No migration.
+
+Deployed ``9ad951a`` on 2026-12-22 to staging and then production with ``just
+deploy-one homepage <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: the venv names ``64311f3``, web and worker are active
+with ``NRestarts=0``, the journal holds no warning since the start and ``just
+smoke`` passes. The stored resumes are unchanged, none of their tokens is in an
+export, and the public cover letters show the same text on production. On
+staging, in a transaction that was rolled back, the link of a synthetic resume
+opened the original but not its imported copy, and all three themes showed every
+cover letter section once.
+Rollback: deploy ``5bb3116`` the same way; no database step.
+
 2026-12-22 django-cast c5bda186
 -------------------------------
 

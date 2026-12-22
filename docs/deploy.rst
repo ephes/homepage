@@ -136,6 +136,30 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-22 Micropub photos, line breaks and code, django-indieweb 093b5d7
+-------------------------------------------------------------------------
+
+``5f7c98f`` removes the GPS position from uploaded Micropub photos, stores line
+breaks the CMS can open, keeps code languages such as ``c++`` and names the main
+site in webmentions sent from the portfolio host's CMS (:doc:`indieweb`). It
+updates django-indieweb from ``d5f9ddc`` to ``093b5d7``. No migration.
+
+Deployed ``5f7c98f`` on 2026-12-22 to staging and then production with ``just
+deploy-one homepage <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: the venv names ``093b5d7``, web and worker are active
+with ``NRestarts=0``, the journal holds no warning and ``just smoke`` passes. On
+staging an uploaded test photo came back without GPS fields and with its
+rotation, and one that cannot be cleaned got 415; the test file was deleted.
+
+``close_line_breaks`` found one ``<br>`` in one unpublished post, on both
+hosts. It was applied after the nightly database backup of the same day; the
+parsed text of all posts and the number of revisions are unchanged, and the
+editor can open every stored text block. The backup file is in the home
+directory of the site user; ``--restore`` (:doc:`indieweb`) undoes the change.
+Rollback: deploy ``f534f29`` the same way; no database step, ``<br/>`` works
+with the old code too.
+
 2026-12-22 django-cast a01faab0
 -------------------------------
 

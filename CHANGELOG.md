@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- Micropub: an uploaded photo is stored without its GPS position; rotation,
+  colours and the other metadata stay. A photo that cannot be cleaned is
+  refused with HTTP 415. Videos and files stored before are not changed. This
+  updates django-indieweb on develop from `d5f9ddc` to `093b5d7` for the new
+  setting `INDIEWEB_MEDIA_SANITIZER`; no database migration is needed.
+
+- Micropub: posts with line breaks open in the CMS again instead of ending in
+  a server error. `manage.py close_line_breaks` corrects existing posts once
+  (dry run by default, with backup and restore, see `docs/indieweb.rst`).
+  Posts with a photo still do not open there, because the editor would drop
+  the photo when saving.
+
+- Micropub: fenced code blocks keep languages such as `c++`, `c#` and
+  `objective-c` instead of falling apart into paragraphs.
+
+- Outgoing webmentions name the post's address on the main site also when the
+  post is published in the CMS of the portfolio host.
+
 - Update django-cast on develop from `744f42cc` to `a01faab0` (0.2.71). An
   invisible control character in one post no longer breaks the whole feed.
   "Generate again" really transcribes again instead of returning the old text.

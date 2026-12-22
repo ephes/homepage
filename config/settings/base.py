@@ -559,6 +559,8 @@ INDIEWEB_MICROPUB_HANDLER = "homepage.micropub.handler.CastPostMicropubHandler"
 # Blog (slug) that Micropub posts go to when the client does not select one via mp-channel.
 # The posting user still needs Wagtail add + publish permission on that blog.
 MICROPUB_DEFAULT_BLOG_SLUG = env("MICROPUB_DEFAULT_BLOG_SLUG", default="ephes_blog")
+# Uploaded photos are public: remove their GPS position or refuse them (docs/indieweb.rst).
+INDIEWEB_MEDIA_SANITIZER = "homepage.micropub.media.remove_gps"
 
 # Webmention Configuration
 # ------------------------------------------------------------------------------

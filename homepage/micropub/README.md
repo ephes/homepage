@@ -125,7 +125,7 @@ The `CastPostMicropubHandler` class:
 Supports:
 - HTML content with allowed tags
 - Plain text with automatic paragraph breaks (LF, CRLF and CR line endings)
-- Markdown-style code blocks (```language)
+- Markdown-style code blocks (```language); the language may be any word without backticks, such as `c++`
 - Headings (# syntax in plain text)
 - Photo URLs (converted to image HTML) with the alternative text from
   `mp-photo-alt` (a list of strings aligned with `photo`) at the same position,
@@ -141,7 +141,8 @@ Supports:
 All paragraph HTML (from HTML input, plain text, photos and locations) is
 sanitized with `nh3`, a runtime dependency, against the converter's tag
 allow-list before it is stored; scripts, event handlers and `javascript:` URLs
-are removed. There is no unsanitized fallback.
+are removed. There is no unsanitized fallback. Line breaks are stored as `<br/>`,
+because Wagtail's editor cannot open a stored `<br>`.
 
 The preview page (`/indieweb/micropub-form/preview/`) requires a logged-in
 session and a valid CSRF token on the POST request. For logged-in clients,

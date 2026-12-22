@@ -29,6 +29,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 from django.db import DEFAULT_DB_ALIAS, transaction
 from django.dispatch import receiver
+from django.urls import get_urlconf, set_urlconf
 from wagtail.signals import page_published
 
 logger = logging.getLogger(__name__)
@@ -114,7 +115,13 @@ def _deliver_webmentions(page_id, live_revision_id, database) -> None:
     this point, so a failure here is swallowed: it must not turn a
     successful publication into an error response. Only the exception class is
     logged, because the message can quote URLs from the post content.
+
+    The CMS also runs on the portfolio host, whose URL configuration serves
+    pages from ``/``. Posts live on the main site, so their source URL and
+    their links are resolved with the main URL configuration.
     """
+    urlconf = get_urlconf()
+    set_urlconf(None)
     try:
         post = _committed_public_post(page_id, live_revision_id, database)
         if post is not None:
@@ -123,6 +130,8 @@ def _deliver_webmentions(page_id, live_revision_id, database) -> None:
         # A failing logging handler must not prevent later commit callbacks.
         with suppress(Exception):
             logger.warning("Webmention delivery failed for page %s: %s", page_id, type(exc).__name__)
+    finally:
+        set_urlconf(urlconf)
 
 
 def _committed_public_post(page_id, live_revision_id, database):

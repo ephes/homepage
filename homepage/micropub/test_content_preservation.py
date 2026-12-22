@@ -15,7 +15,7 @@ from .handler import CastPostMicropubHandler
         (
             'A &amp; &lt;T&gt; <a href="https://example.com/">link</a><em>!</em><br>end<hr>tail',
             [
-                '<p>A &amp; &lt;T&gt; <a href="https://example.com/">link</a><em>!</em><br>end</p>',
+                '<p>A &amp; &lt;T&gt; <a href="https://example.com/">link</a><em>!</em><br/>end</p>',
                 "<hr>",
                 "<p>tail</p>",
             ],
@@ -71,3 +71,17 @@ def test_bare_string_with_only_inline_tags_is_literal_text():
     assert not soup.find(["a", "em"])
     wrapped = f"<p>{text}</p>"
     assert ContentConverter().convert_content(wrapped, {"content": [wrapped]}) == [("paragraph", wrapped)]
+
+
+@pytest.mark.parametrize(
+    ("fence", "language"),
+    [("```c++", "c++"), ("```c#", "c#"), ("```objective-c", "objective-c"), ("```python  ", "python"), ("```", "")],
+)
+def test_fenced_code_keeps_its_language_and_blank_lines(fence, language):
+    source = "int a;\n\n    int b;"
+    text = f"before\n\n{fence}\n{source}\n```\n\nafter"
+    assert ContentConverter().convert_content(text, {"content": [text]}) == [
+        ("paragraph", "<p>before</p>"),
+        ("code", {"language": language, "source": source}),
+        ("paragraph", "<p>after</p>"),
+    ]

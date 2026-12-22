@@ -164,7 +164,7 @@ More text after."""
         content = "# Heading\n\nFirst line\nsecond line\n\n```python\nx = 1\n\ny = 2\n```\n\nLast paragraph"
         expected = [
             ("paragraph", "<h2>Heading</h2>"),
-            ("paragraph", "<p>First line<br>second line</p>"),
+            ("paragraph", "<p>First line<br/>second line</p>"),
             ("code", {"language": "python", "source": "x = 1\n\ny = 2"}),
             ("paragraph", "<p>Last paragraph</p>"),
         ]

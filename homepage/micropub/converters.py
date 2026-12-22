@@ -54,17 +54,21 @@ class ContentConverter:
 
     @staticmethod
     def sanitize_html(html: str, tags: list[str], attributes: dict[str, list[str]]) -> str:
-        """Sanitize ``html`` with nh3 (a runtime dependency; there is no unsanitized fallback)."""
+        """Sanitize ``html`` with nh3 (a runtime dependency; there is no unsanitized fallback).
+
+        Line breaks are written as ``<br/>``: Wagtail's editor cannot open a stored ``<br>``.
+        nh3 escapes ``<`` in text and attribute values, so only real line breaks change.
+        """
         return nh3.clean(
             str(html),
             tags=set(tags),
             attributes={tag: set(attrs) for tag, attrs in attributes.items()},
             url_schemes=URL_SCHEMES,
             link_rel=None,
-        )
+        ).replace("<br>", "<br/>")
 
     def __init__(self):
-        self.code_pattern = re.compile(r"```(\w*)\n(.*?)\n```", re.DOTALL)
+        self.code_pattern = re.compile(r"```([^\s`]*)[ \t]*\n(.*?)\n```", re.DOTALL)
 
     def convert_content(self, content: str, properties: dict[str, list[Any]]) -> list[tuple[str, Any]]:
         """

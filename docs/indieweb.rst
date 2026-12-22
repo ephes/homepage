@@ -57,7 +57,10 @@ Content
    and angle brackets and ampersands are shown literally, including inline
    tags such as ``<a>`` or ``<em>``. In HTML, text and inline tags outside a
    block element are kept in order as their own paragraphs instead of being
-   dropped. A title longer than 255 characters, a category longer than 100
+   dropped. A line break is stored as ``<br/>``, the only form Wagtail's editor
+   opens. In plain text a fenced code block (three backticks) becomes a code
+   block; its language may contain any characters except spaces and backticks,
+   for example ``c++`` or ``objective-c``. A title longer than 255 characters, a category longer than 100
    characters, or either containing NUL or an unpaired surrogate is rejected
    with ``400 invalid_request`` (a field error in the form) before anything is
    written; nothing is truncated. This applies to posts created from now on;
@@ -107,12 +110,33 @@ Photos
    ``photo[]``; a file in any other field, such as ``audio`` or ``video``, is
    rejected with ``400``. A photo or file is never dropped silently.
 
+   The Wagtail editor has no counterpart for this image paragraph: it would
+   drop the photo when the post is saved. Such a post therefore still answers
+   with a server error in the CMS; that keeps the photo until photos are
+   stored as image blocks.
+
 Media endpoint and configuration
    The handler's configuration has no ``media-endpoint`` of its own.
    django-indieweb fills it with its media endpoint
    (``/indieweb/media/``, token scope ``media``), which stores uploads in the
    default storage, so ``q=config`` and ``q=media-endpoint`` name that URL.
    ``syndicate-to`` is empty: posts are not syndicated.
+
+GPS position of uploaded photos
+   Uploads are publicly readable. A photo sent to the media endpoint or as a
+   file with the post is therefore stored without its GPS position
+   (``INDIEWEB_MEDIA_SANITIZER``, ``homepage.micropub.media.remove_gps``,
+   which uses the same function as django-cast's Wagtail images). Rotation,
+   colour profile and the other EXIF fields stay; a photo without a GPS
+   position is stored byte for byte. A photo that cannot be cleaned is refused
+   with ``415 invalid_request`` and nothing is stored: an unreadable file, a
+   file with a GPS position and several pictures (some phones add a second
+   picture for HDR), a position in XMP metadata, more than 50 million pixels.
+   Export such a photo without location, or as a plain JPEG, and send it
+   again. Audio and video files are stored as they are, so a **video keeps the
+   position** its camera wrote. Photos given as a URL are not
+   downloaded and not changed, and neither are files stored before
+   2026-12-22.
 
 Test command
    ``manage.py test_micropub`` creates a post through the handler and
@@ -124,6 +148,23 @@ Content sanitization
    The content converter sanitizes every paragraph block with ``nh3`` (a
    runtime dependency) against its tag allow-list before storing it; there is
    no fallback that stores unsanitized HTML.
+
+Line breaks of older posts
+   Until 2026-12-22 line breaks were stored as ``<br>``, and the CMS answered
+   with a server error when such a post was opened. ``manage.py
+   close_line_breaks`` rewrites ``<br>`` to ``<br/>`` in the text blocks of all
+   posts, on the page and in its latest revision. Nothing else changes: no new
+   revision, no publication, no other markup, and code blocks are left alone.
+   Without options it only counts::
+
+       python manage.py close_line_breaks
+       python manage.py close_line_breaks --apply --backup /path/line-breaks.json
+
+   The backup file must not exist yet. It holds the previous text of every
+   changed block, possibly of private posts, and is readable only by its
+   owner. ``--restore /path/line-breaks.json`` counts the blocks it would put
+   back, ``--restore /path/line-breaks.json --apply`` does it; a block that was
+   edited since stays as it is.
 
 Source queries
    ``q=source&url=...`` resolves the URL through the Wagtail page tree (using
@@ -156,6 +197,10 @@ tokens that already exist keep working.
 
 Outgoing webmentions
 --------------------
+
+The source URL is always that of the main site (``/blogs/...``), also when the
+post is published in the CMS of the portfolio host, which serves its own pages
+from ``/``.
 
 Publishing a django-cast ``Post`` or ``Episode`` sends webmentions to the
 external URLs its content links to

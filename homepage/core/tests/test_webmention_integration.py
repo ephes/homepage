@@ -8,6 +8,7 @@ from cast.models import Blog, Post
 from django.core.cache import cache, caches
 from django.db import transaction
 from django.test import override_settings
+from django.urls import get_urlconf, set_urlconf
 from wagtail.models import Locale, Page, PageViewRestriction, Site
 from wagtail.models.sites import SITE_ROOT_PATHS_CACHE_KEY, SITE_ROOT_PATHS_CACHE_VERSION
 
@@ -17,6 +18,7 @@ from homepage.core.webmention_integration import (
     _uncached_site_root_paths,
     send_webmentions_on_publish,
 )
+from homepage.portfolio.hosts import PORTFOLIO_URLCONF
 
 
 @pytest.fixture
@@ -245,6 +247,23 @@ class TestPublicVisibility:
         ((source_url, html_content),) = outbound.sent
         assert source_url == f"http://{HOST}/blogs/blog/linking-post/"
         assert "https://external.test/article" in html_content
+
+    def test_publication_on_the_portfolio_host_announces_the_main_site_url(
+        self, blog, outbound, django_capture_on_commit_callbacks
+    ):
+        """The CMS also runs on the portfolio host, whose URL configuration serves pages from ``/``."""
+        post = draft_post(blog)
+        set_urlconf(PORTFOLIO_URLCONF)
+        try:
+            with django_capture_on_commit_callbacks(execute=True):
+                post.save_revision().publish()
+            # The rest of the request keeps its own URL configuration.
+            assert get_urlconf() == PORTFOLIO_URLCONF
+        finally:
+            set_urlconf(None)
+
+        ((source_url, _),) = outbound.sent
+        assert source_url == f"http://{HOST}/blogs/blog/linking-post/"
 
     @pytest.mark.parametrize("restricted", ["post", "blog"])
     def test_restricted_post_is_neither_rendered_nor_announced(

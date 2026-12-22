@@ -17,7 +17,7 @@ from django.test import Client, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from indieweb.models import Token
-from wagtail.models import GroupPagePermission, Locale, Page
+from wagtail.models import Collection, GroupPagePermission, Locale, Page
 from wagtail.models import Site as WagtailSite
 
 from homepage.portfolio.models import PortfolioIndexPage
@@ -53,6 +53,8 @@ def grant(user, page, *codenames):
 
 @pytest.fixture
 def blogs():
+    if Collection.get_first_root_node() is None:
+        Collection.add_root(name="Root")
     home = get_or_create_root().add_child(instance=Page(title="Home", slug="micropub-home"))
     WagtailSite.objects.all().delete()
     WagtailSite.objects.create(hostname=HOST, port=80, root_page=home, is_default_site=True)

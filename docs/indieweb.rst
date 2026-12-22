@@ -54,8 +54,8 @@ Drafts and private posts
    admin: one revision, not live, no publish log entry, no ``page_published``
    and so no webmention. The page answers ``404`` to visitors and is missing
    from lists, feeds, search, API and sitemap. The answer is ``201`` with the
-   later address in ``Location``. Publish the draft in the Wagtail admin. The
-   editor does not open a draft with a photo (see *Photos* below); publish it
+   later address in ``Location``. Publish the draft in the Wagtail admin. A
+   draft that the editor does not open (see *Photos* below) can be published
    from the page list instead (tick it, then *Publish*). Posting a draft needs
    the same permissions as publishing. The post date is the time of the draft
    unless the client sends ``published``. A photo uploaded with a draft is a
@@ -113,26 +113,43 @@ Logging
    they do for pages handled in the admin; production logs from ``WARNING`` up.
 
 Photos
-   Each ``photo`` becomes an image paragraph at the start of the post; the
-   image stays at its URL and is not downloaded. Form clients send the
-   alternative text in ``mp-photo-alt`` at the same position as the photo
-   (``photo[]`` / ``mp-photo-alt[]``). In JSON with a ``properties`` envelope
+   Each ``photo`` appears at the start of the post. A photo that was uploaded,
+   with the post or to the media endpoint, becomes a Wagtail image and an image
+   block, as if it had been added in the CMS: the post opens in the editor,
+   keeps the photo when it is saved and shows it in the usual sizes. An
+   uploaded photo inside HTML content (``<img>`` directly in a paragraph) is
+   treated the same way; the text around it is split into paragraphs.
+
+   The image is a copy with the title of the post, the alternative text as its
+   description and the posting user as uploader. The upload stays at the
+   address the client got. The user needs no extra permission for images. If
+   the post is refused, no image is left behind.
+
+   Form clients send the alternative text in ``mp-photo-alt`` at the same
+   position as the photo (``photo[]`` / ``mp-photo-alt[]``). In JSON with a ``properties`` envelope
    ``mp-photo-alt`` is an array of strings, aligned with ``photo``; flat JSON
    may give a single string, which django-indieweb wraps in a list like every
    other flat property. A photo with no entry at its position gets an empty
-   ``alt``, so screen readers skip it. An ``mp-photo-alt`` that is not an
-   array of strings (a string inside ``properties``, a number, a ``null``
-   element) is rejected with ``400 invalid_request`` and creates nothing.
+   description; the page then uses the title of the image, which is the title
+   of the post, as for every Wagtail image. ``manage.py content_audit`` lists
+   such images. An alternative text of more than 255 characters for an uploaded
+   photo is refused with ``400``, and so is an uploaded photo that is damaged or
+   no longer stored. An ``mp-photo-alt`` that is not an array of strings (a
+   string inside ``properties``, a number, a ``null`` element) is rejected with ``400 invalid_request`` and creates nothing.
    JSON clients can also send ``{"value": url, "alt": text}`` (``alt`` must be
    a string when given). Any other photo shape (other keys, numbers, lists) is
    rejected with ``400``. Multipart clients can upload files as ``photo`` or
    ``photo[]``; a file in any other field, such as ``audio`` or ``video``, is
    rejected with ``400``. A photo or file is never dropped silently.
 
-   The Wagtail editor has no counterpart for this image paragraph: it would
-   drop the photo when the post is saved. Such a post therefore still answers
-   with a server error in the CMS; that keeps the photo until photos are
-   stored as image blocks.
+   A picture given by an address elsewhere is not downloaded. It stays an
+   ``<img>`` in a paragraph, with an empty ``alt`` if there is no alternative
+   text. So does an uploaded GIF, because an image block shows only a still
+   picture of it, and an uploaded photo deeper in the HTML, for example inside
+   a link or a list. The Wagtail editor has no counterpart for this and would
+   drop the picture when the post is saved; such a post therefore answers with
+   a server error in the CMS, which keeps the picture. Posts from before
+   2026-12-22 are not changed, so their photos are such paragraphs too.
 
 Media endpoint and configuration
    The handler's configuration has no ``media-endpoint`` of its own.
@@ -152,9 +169,11 @@ GPS position of uploaded photos
    file with a GPS position and several pictures (some phones add a second
    picture for HDR), a position in XMP metadata, more than 50 million pixels.
    Export such a photo without location, or as a plain JPEG, and send it
-   again. Audio and video files are stored as they are, so a **video keeps the
-   position** its camera wrote. Photos given as a URL are not
-   downloaded and not changed, and neither are files stored before
+   again. The same rules apply when a Wagtail image is made of an upload, so a
+   post that names an upload from before 2026-12-22 gets an image without
+   position, or ``400`` if the photo cannot be cleaned. Audio and video files are stored as they are, so a **video
+   keeps the position** its camera wrote. Photos given by an address elsewhere
+   are not downloaded and not changed, and neither are uploads stored before
    2026-12-22.
 
 Test command

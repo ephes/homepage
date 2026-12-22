@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Micropub: an uploaded photo is stored as a Wagtail image and shown as an image
+  block, like a photo added in the CMS. The post opens in the CMS, saving it
+  keeps the photo, and the page loads it in fitting sizes. The GPS position
+  stays removed. This also covers photos uploaded to the media endpoint and
+  named in the post or in its HTML. An alternative text of more than 255
+  characters and a damaged photo are refused. Pictures from other sites, GIF
+  animations and existing posts stay as they are. No database migration is
+  needed.
+
 - Update django-cast on develop from `c5bda186` to `b8768ec5` (0.2.71). Users who
   may choose audio, video or transcripts but not add any can open the chooser
   again; it failed with a server error. The upload tab is left out for them. No
@@ -96,8 +105,9 @@
 - Micropub: posts with line breaks open in the CMS again instead of ending in
   a server error. `manage.py close_line_breaks` corrects existing posts once
   (dry run by default, with backup and restore, see `docs/indieweb.rst`).
-  Posts with a photo still do not open there, because the editor would drop
-  the photo when saving.
+  Posts with a picture in a text block (older photos, pictures from other sites)
+  still do not open there, because the editor would drop the picture when
+  saving.
 
 - Micropub: fenced code blocks keep languages such as `c++`, `c#` and
   `objective-c` instead of falling apart into paragraphs.

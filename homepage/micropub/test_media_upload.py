@@ -67,13 +67,14 @@ def upload(client, user, route, data, name, content_type):
 
 @pytest.fixture
 def stored(monkeypatch):
-    """The files that reach the storage, as (data, content type)."""
+    """The uploads that reach the storage, as (data, content type), without the Wagtail images made of them."""
     files = []
     save = default_storage.save
 
     def record(name, content, **kwargs):
-        files.append((content.read(), content.content_type))
-        content.seek(0)
+        if name.startswith("indieweb/media/"):
+            files.append((content.read(), content.content_type))
+            content.seek(0)
         return save(name, content, **kwargs)
 
     monkeypatch.setattr(default_storage, "save", record)

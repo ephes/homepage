@@ -76,8 +76,8 @@ in the Wagtail admin instead.
 
 - `post-status: draft` saves an unpublished Wagtail draft (one revision, no
   `page_published`, no webmentions). Publish it in the Wagtail admin; a draft
-  with a photo can only be published from the page list, because the editor does
-  not open Micropub photos.
+  with a photo from another site or a GIF can only be published from the page
+  list, because the editor does not open it.
 - `visibility` other than `public` and `post-status` other than `published` or
   `draft` are refused with `400` and a JSON `error_description` before anything
   is stored, uploaded photos included. The handler names what it supports in
@@ -139,15 +139,23 @@ Supports:
 - Plain text with automatic paragraph breaks (LF, CRLF and CR line endings)
 - Markdown-style code blocks (```language); the language may be any word without backticks, such as `c++`
 - Headings (# syntax in plain text)
-- Photo URLs (converted to image HTML) with the alternative text from
+- Uploaded photos (`photos.py`): a photo stored by the media endpoint or sent
+  with the post becomes a Wagtail image with its own copy of the file and an
+  `image` block, so the CMS keeps it when the post is saved. This also covers an
+  uploaded `<img>` directly in a paragraph of HTML content. Title: the post's
+  title; description: the alternative text (at most 255 characters). A damaged
+  or missing upload is rejected with `400`; a rejected post leaves no image
+- Other photo URLs and uploaded GIFs (converted to image HTML, not downloaded;
+  the CMS editor refuses to open such a post instead of dropping the picture)
+- For both, the alternative text from
   `mp-photo-alt` (a list of strings aligned with `photo`) at the same position,
   or from a `{"value", "alt"}` object; no entry at a photo's position gives an
-  empty `alt`. Other photo shapes are rejected with `400`, and so is an
+  empty `alt`, or for an image block the title of the image, which is the title
+  of the post. Other photo shapes are rejected with `400`, and so is an
   `mp-photo-alt` that is not a list of strings after django-indieweb's
   normalization: inside a JSON `properties` envelope it must be an array (a
   `null` element is refused); flat JSON and forms may send a single string,
-  which becomes a one-element list. django-indieweb's endpoint currently accepts only URL strings for
-  `photo`, so objects only reach the handler when it is called directly
+  which becomes a one-element list
 - Location data (formatted with OpenStreetMap links)
 
 All paragraph HTML (from HTML input, plain text, photos and locations) is
@@ -267,7 +275,8 @@ source query with `400 invalid_request` instead of returning a truncated post.
 Updates, deletes and undeletes remain unsupported.
 
 HTML imports use the same safe image allowlist as photo-property blocks, keeping
-source-image URLs/alt text during a new create without downloading media. Code
+source-image URLs/alt text during a new create without downloading media; only
+photos uploaded through Micropub become image blocks. Code
 imports/preview use django-cast's `source` field; HTML code whitespace is kept.
 These changes do not republish or rewrite historical posts.
 

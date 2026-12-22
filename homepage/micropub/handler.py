@@ -26,6 +26,7 @@ from wagtail.log_actions import log as wagtail_log
 from homepage.core.page_lookup import find_page_for_url
 
 from .converters import ContentConverter
+from .photos import create_image, delete_files_on_error, embed_uploaded_photos
 from .validation import MAX_CATEGORY_COUNT, MAX_CATEGORY_TEXT_LENGTH, validate_category, validate_title
 
 logger = logging.getLogger(__name__)
@@ -179,8 +180,8 @@ class CastPostMicropubHandler(MicropubContentHandler):
             content = self._get_content(properties)
             published = self._get_published_date(properties)
 
-            with transaction.atomic():
-                return self._create_post(properties, user, title, content, published, categories)
+            with transaction.atomic(), delete_files_on_error() as images:
+                return self._create_post(properties, user, title, content, published, categories, images)
         except SAFE_ERRORS as error:
             logger.warning("Micropub create failed: %s", type(error).__name__)
             raise
@@ -234,10 +235,12 @@ class CastPostMicropubHandler(MicropubContentHandler):
         content: str,
         published: datetime,
         categories: list[str],
+        images: list[Any],
     ) -> MicropubEntry:
         """Create the post and publish it unless it is a draft.
 
-        Runs inside a transaction, so failures leave no partial post.
+        Runs inside a transaction, so failures leave no partial post. Every
+        Wagtail image created for it is added to ``images``.
         """
         # Resolve the explicitly selected (or configured default) blog and make sure
         # the user may add and publish posts there before writing anything.
@@ -281,8 +284,15 @@ class CastPostMicropubHandler(MicropubContentHandler):
             has_unpublished_changes=True,
         )
 
+        # Uploaded photos become Wagtail images with the title of the post.
+        def store_photo(name: str, alt: str) -> Any:
+            images.append(create_image(name, alt, title=title, user=current_user))
+            return images[-1]
+
         # Set the body content using StreamField
-        post.body = self._create_streamfield_content(content, properties)
+        blocks = embed_uploaded_photos(self.converter.convert_content(content, properties), store_photo)
+        # Using 'overview' as the main content area
+        post.body = StreamValue(stream_block=Post.body.field.stream_block, stream_data=[("overview", blocks)])
 
         # Add the post as a child of the blog
         blog.add_child(instance=post)
@@ -405,22 +415,6 @@ class CastPostMicropubHandler(MicropubContentHandler):
             raise MicropubPermissionError(f"User {user.pk} may not publish posts in blog {blog.pk}")
 
         return blog
-
-    def _create_streamfield_content(self, content: str, properties: dict[str, list[Any]]) -> StreamValue:
-        """
-        Create StreamField content from micropub content.
-
-        Converts plain text or HTML content into appropriate StreamField blocks.
-        """
-        # Use the content converter to process content
-        blocks = self.converter.convert_content(content, properties)
-
-        # Create StreamValue for the body field
-        # Using 'overview' as the main content area
-        return StreamValue(
-            stream_block=Post.body.field.stream_block,
-            stream_data=[("overview", blocks)],
-        )
 
     def get_entry(self, url: str, user: User) -> MicropubEntry | None:
         """

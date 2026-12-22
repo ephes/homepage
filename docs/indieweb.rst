@@ -101,12 +101,11 @@ Photos
    ``alt``, so screen readers skip it. An ``mp-photo-alt`` that is not an
    array of strings (a string inside ``properties``, a number, a ``null``
    element) is rejected with ``400 invalid_request`` and creates nothing.
-   The handler also accepts the JSON form ``{"value": url, "alt": text}``
-   (``alt`` must be a string when given), but django-indieweb (locked commit)
-   accepts only URL strings for ``photo`` and rejects such objects with ``400
-   invalid_request`` before the handler runs. Any other photo shape (other
-   keys, numbers, lists) is rejected with ``400`` as well; a photo is never
-   dropped silently.
+   JSON clients can also send ``{"value": url, "alt": text}`` (``alt`` must be
+   a string when given). Any other photo shape (other keys, numbers, lists) is
+   rejected with ``400``. Multipart clients can upload files as ``photo`` or
+   ``photo[]``; a file in any other field, such as ``audio`` or ``video``, is
+   rejected with ``400``. A photo or file is never dropped silently.
 
 Media endpoint and configuration
    The handler's configuration has no ``media-endpoint`` of its own.

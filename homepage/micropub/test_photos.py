@@ -147,20 +147,16 @@ def test_flat_json_create_reads_a_scalar_mp_photo_alt_as_one_value(client, blogs
 
 
 @pytest.mark.django_db
-def test_json_photo_object_is_refused_by_the_endpoint_not_dropped(client, blogs, users):  # noqa: F811
-    """django-indieweb (locked commit) accepts only URL strings for ``photo``.
-
-    The handler already stores photo objects with their alt text; until the
-    endpoint lets them through, the request fails loudly and creates nothing.
-    """
+def test_json_create_stores_the_alt_text_of_a_photo_object(client, blogs, users):  # noqa: F811
     response = micropub_json(
         client,
         users["publisher"],
         {"content": ["Look"], "mp-channel": ["alpha"], "photo": [{"value": PHOTO, "alt": "A cat"}]},
     )
 
-    assert response.status_code == 400
-    assert not Post.objects.exists()
+    assert response.status_code == 201
+    img = BeautifulSoup(body_html(Post.objects.get()), "html.parser").img
+    assert (img["src"], img["alt"]) == (PHOTO, "A cat")
 
 
 @pytest.mark.django_db

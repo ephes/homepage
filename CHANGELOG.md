@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Update django-indieweb on develop from `47a983a` to `d5f9ddc` (0.7.1).
+  Webmentions whose target was sent in another spelling of the post address
+  (umlauts, a fragment, without the trailing slash) now appear and count,
+  including those already stored; mentions with very long author data are kept.
+  Micropub stores files sent as `photo[]`, accepts photos with alternative
+  text in JSON, refuses other file fields with HTTP 400 and accepts more audio
+  and video types at the media endpoint. Outgoing requests try another address
+  of a host that is not reachable at the first one, and logging in with a long
+  IndieAuth `state` works. The migration `indieweb.0034` widens one column; a
+  rollback needs no database step.
+
 - Update django-resume on main from `d9c40c9` (0.3.0) to `a390659` (after
   0.5.0). JSON Resume imports and exports keep the order of jobs (resumes that
   are already imported stay as they are), pasted paragraphs and lists keep

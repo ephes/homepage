@@ -157,6 +157,22 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-22 imprint and privacy policy on production
+---------------------------------------------------
+
+``34935ed`` switches ``/impressum/`` and ``/datenschutz/`` on for production too, with the
+right postal address and email (:doc:`legal`). ``c153df6`` filters the user ID of password
+reset links in error mails. No migration.
+
+Deployed ``c153df6`` on 2026-12-22 to staging and then production with ``just
+deploy-one homepage <host>``. No open database tasks before the production restart.
+Verified on both hosts: both pages answer 200 with the new address and email in German
+and English, the footer of all five themes links them, the pages of the portfolio host
+have the same HTML as before, web and worker are active with ``NRestarts=0``, the
+journal holds no error since the start and ``just smoke`` passes. The newsletter is off
+and its signup page answers 404.
+Rollback: deploy ``3956442`` the same way; no database step.
+
 2026-12-22 error mails without personal data
 --------------------------------------------
 

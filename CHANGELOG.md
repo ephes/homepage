@@ -10,6 +10,12 @@
   stored are not changed. This updates django-resume on main from `ec27001` to
   `cee6f18`; no database migration is needed.
 
+- Update django-cast on develop from `2d6cd96f` to `c5bda186` (0.2.71). Deleting
+  a user account keeps the audio and video it uploaded; they were deleted with
+  it. A speaker name whose decision is taken back leaves the published
+  transcript. Migration `cast.0099` lets audio and video exist without a user;
+  it changes no rows.
+
 - Update django-resume on main from `2511c61` to `ec27001`. The inline addresses
   for a single CV access token answer with a form instead of a server error; no
   page links to them. Replacing a token whose imported ID starts or ends with

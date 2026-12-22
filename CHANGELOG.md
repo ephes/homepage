@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Feeds no longer join the words before and after a line break, and code blocks
+  keep their lines; they arrived in feed readers as one line. This updates
+  django-cast on develop from `a01faab0` to `5b609cfe` (0.2.71); no database
+  migration is needed.
+
 - Micropub: a post sent as a draft (`post-status: draft`) is saved as an
   unpublished draft in the CMS instead of going live. Posts marked as private
   or unlisted, and any other unknown status or visibility, are refused with

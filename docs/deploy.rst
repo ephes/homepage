@@ -157,6 +157,25 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-22 django-cast 47a0b010
+-------------------------------
+
+``3e97cb8`` updates django-cast from ``1ac189dc`` to ``47a0b010``. Quotes and
+lists sent to the editor API as Markdown keep their form; ``> Text`` was stored as
+an empty quote and an ordinary paragraph. Micropub uses the same
+code and splits a quote around a list, heading, rule or quote inside it. No migration.
+
+Deployed ``3e97cb8`` on 2026-12-22 to staging and then production with ``just
+deploy-one homepage <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: the venv names ``47a0b010``, web and worker are active with
+``NRestarts=0``, the journal holds no error since the start, ``just smoke`` passes
+and the newsletter is off. In a shell on both hosts, Markdown with quotes and lists
+kept its form through the API's conversion and back. On staging, a post created from
+Markdown through the API and sent back with ``PATCH`` stayed the same, in a
+transaction that was rolled back.
+Rollback: deploy ``0c425f1`` the same way; no database step.
+
 2026-12-22 django-cast 1ac189dc
 -------------------------------
 

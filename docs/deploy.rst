@@ -157,6 +157,23 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-22 django-resume 16eeeb0
+--------------------------------
+
+``f2fa907`` updates django-resume from ``f25a9ba`` to ``16eeeb0``: replacing the
+token of an expired CV link gives the new link its full lifetime. No migration.
+
+Deployed ``f2fa907`` on 2026-12-22 to staging and then production with ``just
+deploy-one homepage <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: the venv names ``16eeeb0``, web and worker are active
+with ``NRestarts=0``, the journal holds no error since the start and ``just
+smoke`` passes. On staging, in a transaction that was rolled back, a synthetic
+expired link stayed refused after renaming its receiver, and the link of a new
+token opened the CV. On production the stored resumes are unchanged and their
+public pages show the same text as before.
+Rollback: deploy ``e51d2e7`` the same way; no database step.
+
 2026-12-22 django-cast 7efb967b
 -------------------------------
 

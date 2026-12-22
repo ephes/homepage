@@ -136,6 +136,26 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-22 Webmention and Micropub fixes, django-indieweb 1089ed5
+-----------------------------------------------------------------
+
+``b3996e4`` updates django-indieweb from ``305d320`` to ``1089ed5``: spam
+decisions last, unreachable link targets are reported, malformed Micropub JSON
+is refused (:doc:`indieweb`). No migration.
+
+Deployed ``b3996e4`` on 2026-12-22 to staging and then production with ``just
+deploy-one homepage <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: the venv names ``1089ed5``, web and worker are active
+with ``NRestarts=0``, the journal holds no warning, ``just smoke`` passes and the
+stored webmentions are unchanged. In a fresh process with a mock HTTP transport
+an unreachable target was reported as failed, a 204 counted as delivered,
+umlauts of an ISO-8859-1 page and an MP4 recording were accepted. On staging, in
+a transaction that was rolled back, a webmention set to ``spam`` stayed spam and
+malformed JSON got 400. No webmention was sent for the check.
+Rollback: deploy ``fafe0a6`` the same way; no database step. The old code shows
+a webmention set to ``spam`` again when its source sends it once more.
+
 2026-12-22 Outgoing webmentions in the background worker
 --------------------------------------------------------
 

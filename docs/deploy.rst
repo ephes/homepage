@@ -136,6 +136,21 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-22 django-cast 3134014e
+-------------------------------
+
+``33dcbb4`` updates django-cast from ``5b609cfe`` to ``3134014e``, a
+restructuring without visible changes. No migration.
+
+Deployed ``33dcbb4`` on 2026-12-22 to staging and then production with ``just
+deploy-one homepage <host>``.
+Verified on both hosts: the venv names ``3134014e``, web and worker are active
+with ``NRestarts=0``, the journal holds no error since the start and ``just
+smoke`` passes. The blog feeds and the modal facets are the same bytes as
+before; the facet counts API lists the same options in another order, which was
+never defined.
+Rollback: deploy ``203c429`` the same way; no database step.
+
 2026-12-22 Webmention and Micropub fixes, django-indieweb 1089ed5
 -----------------------------------------------------------------
 

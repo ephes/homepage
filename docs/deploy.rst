@@ -157,6 +157,22 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-22 weeknotes newsletter, switched off
+---------------------------------------------
+
+``09893bd`` prepares the newsletter for the weeknotes (:doc:`newsletter`): own texts, the
+signup form below the weeknotes and links on the start page and in every footer. All of
+it shows only while the newsletter is on, and it is off on both hosts. No migration.
+
+Deployed ``09893bd`` on 2026-12-22 to staging and then production with ``just deploy-one
+homepage <host>``. Verified on both hosts: web and worker are active with
+``NRestarts=0``, the journal holds no error since the start, ``just smoke`` passes and
+the signup page answers 404. On production, the start page, the profile pages, a 404 page
+and the blog overview, weeknotes and an article in all five themes have the same HTML as
+before except for the name of the stylesheet; the imprint and the privacy policy still
+answer 404.
+Rollback: deploy ``b6f1bc7`` the same way; no database step.
+
 2026-12-22 imprint and privacy policy, staging only
 ---------------------------------------------------
 

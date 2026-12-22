@@ -52,7 +52,10 @@ def send(client, users):  # noqa: F811
 
 
 @pytest.fixture
-def webmentions():
+def webmentions(settings):
+    # Run the queued delivery at once instead of leaving it to the worker.
+    immediate = {"BACKEND": "django_tasks.backends.immediate.ImmediateBackend"}
+    settings.TASKS = {**settings.TASKS, "cast_transcripts": immediate}
     with patch("indieweb.senders.WebmentionSender.send_webmentions", return_value=[]) as sender:
         with patch("homepage.core.webmention_integration.WebmentionSender", None):
             yield sender

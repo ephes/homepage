@@ -10,15 +10,17 @@ publication has been committed:
 * a page with a Wagtail view restriction (its own or one inherited from an
   ancestor) is neither rendered nor announced, because a webmention tells
   third-party endpoints the source URL and which links the page contains;
-* the outbound work runs in an ``on_commit`` callback, so a publication inside
-  a transaction that is rolled back announces nothing. Without an open
-  transaction Django calls the callback at once, inside the signal receiver;
-* after rendering, the callback checks again that the same revision is live
+* an ``on_commit`` callback queues the outbound work, so a publication inside
+  a transaction that is rolled back announces nothing;
+* rendering and sending run in the ``cast_transcripts`` worker
+  (``homepage.core.webmention_tasks``), so publishing never waits for other
+  servers;
+* after rendering, the task checks again that the same revision is live
   and publicly accessible on the publishing database and that its canonical
   source URL, resolved from site root paths read from the database instead of
   Wagtail's shared cache, is unchanged.
-* delivery and its failure logging are best effort and never fail the committed
-  publication.
+* queueing, delivery and their failure logging are best effort and never fail
+  the committed publication.
 """
 
 import logging
@@ -50,10 +52,9 @@ def send_webmentions_on_publish(sender, **kwargs):
     1. Listens for Wagtail page_published signals
     2. Checks if the published page is a django-cast Post or Episode
     3. Ignores pages that are not publicly accessible
-    4. Schedules the delivery for after the surrounding transaction commits
+    4. Queues the delivery after the surrounding transaction commits
 
-    Inside a transaction nothing is rendered and no request leaves the process
-    before the commit. Without one, ``on_commit`` runs the delivery immediately.
+    Nothing is rendered or sent here; the worker does that.
     """
     page = kwargs["instance"]
 
@@ -67,8 +68,8 @@ def send_webmentions_on_publish(sender, **kwargs):
         return
 
     # Capture only identifiers so delivery can reload the committed publication.
-    deliver = partial(_deliver_webmentions, post.pk, post.live_revision_id, database)
-    transaction.on_commit(deliver, using=database)
+    queue = partial(_queue_webmentions, post.pk, post.live_revision_id, database)
+    transaction.on_commit(queue, using=database)
 
 
 def _load_post_models() -> bool:
@@ -108,26 +109,45 @@ def _is_publicly_accessible(page, database) -> bool:
     return not PageViewRestriction.objects.using(database).filter(page_id__in=page_ids).exists()
 
 
+def _queue_webmentions(page_id, live_revision_id, database) -> None:
+    """Queue the webmentions of a committed publication; never raises.
+
+    The publication is done at this point, so a failure here is swallowed: it
+    must not turn a successful publication into an error response.
+    """
+    try:
+        # The task module imports this one.
+        from homepage.core.webmention_tasks import enqueue_webmention_delivery
+
+        enqueue_webmention_delivery(page_id, live_revision_id, database)
+    except Exception as exc:
+        # A failing logging handler must not prevent later commit callbacks.
+        with suppress(Exception):
+            logger.warning("Webmention delivery could not be queued for page %s: %s", page_id, type(exc).__name__)
+
+
 def _deliver_webmentions(page_id, live_revision_id, database) -> None:
     """Send the webmentions of a committed publication; never raises.
 
-    Runs after the publishing transaction committed. The publication is done at
-    this point, so a failure here is swallowed: it must not turn a
-    successful publication into an error response. Only the exception class is
-    logged, because the message can quote URLs from the post content.
+    Runs in the worker. Only the exception class of a failure is logged, because
+    the message can quote URLs from the post content; raising would store it in
+    the task result.
 
-    The CMS also runs on the portfolio host, whose URL configuration serves
-    pages from ``/``. Posts live on the main site, so their source URL and
-    their links are resolved with the main URL configuration.
+    With an in-process task backend this runs in the publishing request. The CMS
+    also runs on the portfolio host, whose URL configuration serves pages from
+    ``/``. Posts live on the main site, so their source URL and their links are
+    resolved with the main URL configuration.
     """
     urlconf = get_urlconf()
     set_urlconf(None)
     try:
+        # The worker process has not run the signal receiver, which loads them for publishing.
+        if not _load_post_models():
+            return
         post = _committed_public_post(page_id, live_revision_id, database)
         if post is not None:
             _send_webmentions_for(post)
     except Exception as exc:
-        # A failing logging handler must not prevent later commit callbacks.
         with suppress(Exception):
             logger.warning("Webmention delivery failed for page %s: %s", page_id, type(exc).__name__)
     finally:

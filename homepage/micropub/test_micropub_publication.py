@@ -173,8 +173,11 @@ def secret_properties(**overrides):
 
 
 @pytest.fixture
-def webmention_results():
+def webmention_results(settings):
     """Publication sends webmentions; answer for the sender without any network."""
+    # Run the queued delivery at once instead of leaving it to the worker.
+    immediate = {"BACKEND": "django_tasks.backends.immediate.ImmediateBackend"}
+    settings.TASKS = {**settings.TASKS, "cast_transcripts": immediate}
 
     def send_webmentions(source_url, html_content):
         target = f"https://user:pw@example.test:8443/doc?token={SECRETS['link']}#frag"

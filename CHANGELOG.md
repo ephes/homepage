@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Publishing a post no longer waits for the servers it links to. Its
+  webmentions are queued and sent by the existing background worker; publishing
+  the same revision again while they wait sends them only once. No database
+  migration is needed.
+
 - Feeds no longer join the words before and after a line break, and code blocks
   keep their lines; they arrived in feed readers as one line. This updates
   django-cast on develop from `a01faab0` to `5b609cfe` (0.2.71); no database

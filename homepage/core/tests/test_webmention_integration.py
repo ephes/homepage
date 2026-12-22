@@ -13,12 +13,21 @@ from wagtail.models import Locale, Page, PageViewRestriction, Site
 from wagtail.models.sites import SITE_ROOT_PATHS_CACHE_KEY, SITE_ROOT_PATHS_CACHE_VERSION
 
 from homepage.core.webmention_integration import (
-    _deliver_webmentions,
+    _queue_webmentions,
     _send_webmentions_for,
     _uncached_site_root_paths,
     send_webmentions_on_publish,
 )
 from homepage.portfolio.hosts import PORTFOLIO_URLCONF
+
+
+@pytest.fixture(autouse=True)
+def deliver_without_a_worker(settings):
+    """Run the queued delivery at once; the queue has its own tests (test_webmention_delivery_queue.py)."""
+    settings.TASKS = {
+        **settings.TASKS,
+        "cast_transcripts": {"BACKEND": "django_tasks.backends.immediate.ImmediateBackend"},
+    }
 
 
 @pytest.fixture
@@ -230,7 +239,7 @@ def restrict(page):
 
 def deliveries(callbacks):
     """The scheduled webmention deliveries among the captured on-commit callbacks."""
-    return [callback for callback in callbacks if getattr(callback, "func", None) is _deliver_webmentions]
+    return [callback for callback in callbacks if getattr(callback, "func", None) is _queue_webmentions]
 
 
 class TestPublicVisibility:
@@ -612,7 +621,7 @@ def test_secondary_publication_rollback_discards_delivery():
         # Treebeard locks the parent row, so routed tree writes need a transaction there.
         with transaction.atomic(using="legacy"):
             post = draft_post(create_blog())
-        with patch("homepage.core.webmention_integration._deliver_webmentions") as deliver:
+        with patch("homepage.core.webmention_integration._queue_webmentions") as deliver:
             with transaction.atomic(using="legacy"):
                 post.save_revision().publish()
                 assert Post.objects.using("legacy").get(pk=post.pk).live

@@ -241,22 +241,22 @@ Only public pages
 Only committed publications
    The ``page_published`` receiver uses the publishing database to resolve a
    base page to its Post or Episode and check access restrictions before
-   registering delivery with ``transaction.on_commit``. Rendering and sending
-   run in the same process after the outermost open transaction on that
-   database commits. The caller controls that transaction.
+   registering a ``transaction.on_commit`` callback. The callback queues the
+   delivery after the outermost open transaction on that database commits. The
+   caller controls that transaction.
 
    * a Micropub post is published inside the handler's own transaction, so its
-     webmentions leave after that transaction has committed;
+     webmentions are queued after that transaction has committed;
    * with ``ATOMIC_REQUESTS`` (the default in ``config/settings/base.py``, used
      for local development and tests) it is the request;
    * ``config/settings/production.py`` replaces the database setting and sets
      ``ATOMIC_REQUESTS = False`` on purpose, so in production it is the
-     transaction the publishing code itself opened, and the delivery can run
-     before the admin request has finished. Turning it on would move delivery
-     to the end of the admin request; that is an owner decision;
-   * when the publishing connection is in autocommit, ``on_commit`` calls the
-     delivery at once, so it runs inside the signal receiver, after Wagtail has
-     saved the page as live. There is nothing left to roll back in that case.
+     transaction the publishing code itself opened, and the delivery can be
+     queued before the admin request has finished. Turning it on would move
+     that to the end of the admin request; that is an owner decision;
+   * when the publishing connection is in autocommit, ``on_commit`` queues the
+     delivery at once, inside the signal receiver, after Wagtail has saved the
+     page as live. There is nothing left to roll back in that case.
 
    A publication that is rolled back announces nothing. At delivery time the
    specific page and access restrictions are read from the publishing database
@@ -267,13 +267,24 @@ Only committed publications
    example when the page moves to another blog or its site gets another
    hostname. Both URL resolutions read the site root paths from the publishing
    database directly, bypassing Wagtail's shared cache. A newer publication has
-   its own delivery callback.
+   its own delivery.
 
-Delivery is best effort. A failure while rendering or sending does not fail or
-undo the publication. The delivery callback attempts to log
-``Webmention delivery failed for page <id>: <exception class>`` at ``WARNING``.
-If logging fails, publication still succeeds and later commit callbacks can
-run. There is no automatic retry. Publish the page again to resend.
+Sent by the worker
+   Publishing does not wait for other servers. The task
+   ``homepage.core.webmention_tasks.deliver_webmentions`` renders the page and
+   sends its webmentions in the same ``cast_transcripts`` worker that processes
+   received ones, one task at a time. A delivery therefore waits behind a
+   running transcript job, and without a running worker nothing is sent. The
+   checks above run when the task starts, however long it waited. Publishing
+   the same revision again while its delivery still waits adds no second task.
+
+Delivery is best effort. A failure while queueing, rendering or sending does not
+fail or undo the publication. It is logged at ``WARNING`` as ``Webmention
+delivery could not be queued for page <id>: <exception class>`` or ``Webmention
+delivery failed for page <id>: <exception class>``; the task itself then still
+counts as successful. If logging fails, publication still succeeds and later
+commit callbacks can run. There is no automatic retry. Publish the page again to
+resend.
 
 Receiving webmentions
 ---------------------

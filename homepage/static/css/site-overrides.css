@@ -364,7 +364,7 @@ code {
   color: var(--bs-danger-text-emphasis);
 }
 
-/* Seitenfuß mit Impressum und Datenschutz (docs/legal.rst). */
+/* Seitenfuß mit Newsletter-Link, Impressum und Datenschutz (docs/newsletter.rst, docs/legal.rst). */
 .site-footer {
   margin-block-start: 3rem;
   padding-block: 1rem 1.5rem;
@@ -397,7 +397,7 @@ code {
   overflow-wrap: anywhere;
 }
 
-.legal-page h1 {
+:is(.legal-page, .cast-newsletter) h1 {
   font-size: clamp(2.25rem, 9vw, 3rem);
 }
 

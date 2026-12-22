@@ -1,0 +1,8 @@
+{% extends "cast/bootstrap4/blog_list_of_posts.html" %}
+{% load weeknotes_newsletter %}
+
+{# Newsletter-Anmeldung unter der Liste, außerhalb von #paging-area (docs/newsletter.rst). #}
+{% block content %}
+  {{ block.super }}
+  {% weeknotes_signup %}
+{% endblock content %}

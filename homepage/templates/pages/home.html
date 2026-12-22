@@ -53,6 +53,14 @@
                   Blog
                 </a>
               </li>
+              {% if weeknotes_signup_url %}
+                <li>
+                  <a href="{{ weeknotes_signup_url }}">
+                    <span class="link-icon">✉️</span>
+                    Weeknotes by email
+                  </a>
+                </li>
+              {% endif %}
               <li>
                 <a href="/resume/jochen/">
                   <span class="link-icon">📄</span>

@@ -1,0 +1,14 @@
+{% extends "cast/react/page.html" %}
+
+{# Rahmen der Newsletter-Seiten von django-cast im React-Theme (docs/newsletter.rst). #}
+{% block title %}{% block newsletter_title %}{% endblock newsletter_title %}{% endblock title %}
+
+{% block robots %}
+  <meta name="robots" content="noindex">
+{% endblock robots %}
+
+{% block content %}
+  <div class="cast-newsletter">
+    {% block newsletter_content %}{% endblock newsletter_content %}
+  </div>
+{% endblock content %}

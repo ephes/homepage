@@ -5,6 +5,7 @@
 {% load wagtailimages_tags %}
 {% load webmention_tags %}
 {% load comments %}
+{% load weeknotes_newsletter %}
 
 {% block meta %}
   {{ block.super }}
@@ -30,5 +31,7 @@
   {% endif %}
 
   <p><a href="{{ blog_url }}">Return to blog</a></p>
+
+  {% weeknotes_signup %}
 
 {% endblock %}

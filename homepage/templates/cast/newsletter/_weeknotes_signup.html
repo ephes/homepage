@@ -1,0 +1,9 @@
+{% load cast_newsletter wagtailsettings_tags %}
+{# Anmeldung am Ende der Blogübersicht und der Weeknotes; der Tag weeknotes_signup entscheidet, wo (docs/newsletter.rst). #}
+{% get_settings use_default_site=False %}
+<section class="cast-reading site-newsletter" aria-labelledby="site-newsletter-title">
+  <h2 id="site-newsletter-title">
+    {% if settings.cast.NewsletterSettings.template_language == "de" %}Weeknotes per Mail, etwa einmal pro Woche{% else %}Weeknotes by email, about once a week{% endif %}
+  </h2>
+  {% newsletter_signup_form blog %}
+</section>

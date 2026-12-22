@@ -1,0 +1,15 @@
+{% autoescape off %}Hi,
+
+someone, hopefully you, entered this address to get my weeknotes by email, about once a week ({{ blog_url }}).
+
+If that was you, open this link and click "Yes, subscribe":
+
+{{ confirm_url }}
+
+The link is valid for {{ pending_days }} days. If it wasn't you, just ignore this email: without your confirmation you won't get any weeknotes, and your address is deleted automatically.
+
+Jochen
+{% if imprint_url %}
+Imprint: {{ imprint_url }}{% endif %}{% if privacy_url %}
+Privacy policy: {{ privacy_url }}{% endif %}
+{% endautoescape %}

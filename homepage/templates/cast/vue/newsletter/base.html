@@ -1,0 +1,14 @@
+{% extends "cast/vue/base.html" %}
+
+{# Rahmen der Newsletter-Seiten von django-cast im Vue-Theme (docs/newsletter.rst). #}
+{% block title %}{% block newsletter_title %}{% endblock newsletter_title %}{% endblock title %}
+
+{% block head %}
+  <meta name="robots" content="noindex">
+{% endblock head %}
+
+{% block content %}
+  <div class="cast-newsletter">
+    {% block newsletter_content %}{% endblock newsletter_content %}
+  </div>
+{% endblock content %}

@@ -5,6 +5,7 @@
 {% load wagtailimages_tags %}
 {% load webmention_tags %}
 {% load comments %}
+{% load weeknotes_newsletter %}
 
 {% block meta %}
   {{ block.super }}
@@ -73,6 +74,8 @@
         <a class="return-to-blog" href="{{ blog_url }}">{% trans "Return to blog" %}</a>
       </div>
     {% endwith %}
+
+    {% weeknotes_signup %}
 
     <script>
       (function () {

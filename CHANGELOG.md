@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Prepare the newsletter for the weeknotes. While it is on, the signup form
+  "Weeknotes by email, about once a week" stands below the post list of the
+  weeknotes blog and at the end of its weeknotes (Bootstrap 5, Bootstrap 4 and
+  plain theme), and the start page and the footer of every theme link to the
+  signup page, which links the latest issue. Form, signup page and confirmation
+  have their own English texts, and the newsletter pages use the site layout in the
+  Vue and React themes too. Other blogs and posts no longer show the form. The
+  plain theme now has the footer with imprint and privacy policy where these are
+  on. The newsletter stays off, so nothing changes for visitors
+  (`docs/newsletter.rst`). No database migration is needed.
+
 - Update django-cast on develop from `1ac189dc` to `47a0b010` (0.2.71). Quotes and
   lists sent to the editor API as Markdown keep their form; `> Text` was stored as
   an empty quote and an ordinary paragraph. Micropub uses the same code and now

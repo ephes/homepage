@@ -1,0 +1,1 @@
+{% autoescape off %}Please confirm: weeknotes from {{ blog.title }} by email{% endautoescape %}

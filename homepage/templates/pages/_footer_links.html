@@ -1,0 +1,3 @@
+{# Links im Seitenfuß aller Themes: Newsletter (docs/newsletter.rst), Impressum und Datenschutz (docs/legal.rst). #}
+{% if weeknotes_signup_url %}<a href="{{ weeknotes_signup_url }}"{% if link_class %} class="{{ link_class }}"{% endif %}>Weeknotes by email</a>{% endif %}
+{% if show_legal_links %}{% include "pages/_legal_links.html" %}{% endif %}

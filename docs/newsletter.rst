@@ -10,28 +10,36 @@ the post, and a very long post is cut with a link to the rest. This page
 describes how the homepage uses it.
 
 The newsletter is **off** until it is enabled in the Wagtail admin. While it is
-off, the blog overview shows no signup form, the signup page answers 404 and
+off, no page shows a signup form or a link to it, the signup page answers 404 and
 nothing is mailed.
 
 What the homepage adds
 ----------------------
 
-* **Signup form on the blog overview.** The Bootstrap 5 override
-  ``homepage/templates/cast/bootstrap5/blog_list_of_posts.html`` adds a
-  section below the post list with django-cast's ``newsletter_signup_form``
-  tag for the current blog. The section only appears while the newsletter is
-  enabled. Its heading follows the newsletter language (``de``: "Neue
-  Beiträge per Mail", otherwise "New posts by email"); the form text and the
-  privacy link come from django-cast. HTMX paging only swaps the post list, so
-  the form is never repeated. The Vue and React themes do not show the form;
-  the signup page works with every theme.
-* **No form on restricted blogs.** A blog with view restrictions has no
-  signup page (django-cast answers 404), so its overview shows no form either.
+* **Weeknotes only.** The newsletter carries the weeknotes of one blog
+  (``WEEKNOTES_BLOG_SLUG`` in ``homepage/core/newsletter.py``, ``ephes_blog``). A post
+  counts as weeknotes when its slug starts with ``weeknotes-``. This only decides
+  where forms and links appear; nothing stops an editor from mailing another post, so
+  send weeknotes only: the signup form promises "nothing else".
+* **Signup form** below the post list of that blog and at the end of its weeknotes,
+  not below other posts and not on other blogs. The tag ``weeknotes_signup``
+  (``homepage/core/templatetags/weeknotes_newsletter.py``) decides that; the
+  Bootstrap 5, Bootstrap 4 and plain themes use it in their ``blog_list_of_posts.html``
+  and ``post.html`` overrides. HTMX paging only swaps the post list, so the form is
+  never repeated.
+* **Links to the signup page** on the start page (Jochen's quick links) and in the
+  footer of every theme (``homepage/templates/pages/_footer_links.html``). The Vue and
+  React themes draw their blog pages in the browser and do not show the form; there the
+  footer link is the way to the signup page.
+* **Nothing while it is off.** Forms and links use ``weeknotes_signup_url``
+  (``homepage/core/newsletter.py``). It is empty while the newsletter is off, when the
+  blog is unpublished or has view restrictions, and on portfolio hosts: wherever the
+  signup page would answer 404.
+* **Latest issue.** The signup page links the newest weeknotes everybody can read.
 * **Site layout for the newsletter pages.**
-  ``homepage/templates/cast/bootstrap5/newsletter/base.html`` renders the
-  signup, confirmation and unsubscribe pages in the Bootstrap 5 site layout;
-  Bootstrap 4 uses django-cast's shell with the homepage's Bootstrap 4 base,
-  Vue and React django-cast's standalone page.
+  ``homepage/templates/cast/<theme>/newsletter/base.html`` renders the signup,
+  confirmation and unsubscribe pages in the Bootstrap 5, Vue and React layout;
+  Bootstrap 4 and plain use django-cast's shell with the homepage's base template.
 * **Newsletter links stay private.** Confirmation and unsubscribe URLs contain
   the subscriber's secret key. The middleware
   ``homepage.core.newsletter.newsletter_link_privacy`` handles every response
@@ -143,13 +151,21 @@ nothing (see "Only a sender of its own" above).
 Own wording
 -----------
 
-django-cast's texts speak of "a new post". To change them, put a template with
-the same name below ``homepage/templates/cast/newsletter/en/`` (``form.html``,
-``subscribe.html``, ``confirm_done.html``, ``confirm_body.txt`` and so on; the
-list is in django-cast's newsletter documentation, "Wording and templates"). The
-heading above the form on the blog overview is in
-``homepage/templates/cast/bootstrap5/blog_list_of_posts.html``. No text is
-overridden yet.
+The English texts of the form, the signup page and the confirmation (mail and pages)
+are the homepage's own, in ``homepage/templates/cast/newsletter/en/``. The other texts
+(newsletter mail, unsubscribing, "Please check your inbox") and all German ones come
+from django-cast; the German texts speak of "a new post", so keep the newsletter
+language on English (``en``, or blank). To change another text, put a template with the
+same name there; the list is in django-cast's newsletter documentation, "Wording and
+templates". The heading above the form is in ``_weeknotes_signup.html`` next to that
+directory.
+
+django-cast stores the text of ``form.html`` and ``confirm.html`` with every signup as
+proof of consent. Both have to say what subscribers get and how often.
+
+The newsletter setting covers the whole Wagtail site. Other public blogs of the site
+therefore also have a signup page while it is on. No page links to it, and instead of
+the form it shows a link to the signup page of the weeknotes.
 
 Disabling
 ---------
@@ -161,12 +177,13 @@ unsubscribe.
 Tests
 -----
 
-``homepage/tests/test_newsletter.py`` checks the disabled state, one form per
-blog overview with the right signup URL for two synthetic blogs, no form on a
-restricted blog, the heading language, HTMX paging, signup, confirmation and
-unsubscription with the ``cast_transcripts`` worker run in batch mode and
-Django's test outbox, no mail with a blank sender or ``DEFAULT_FROM_EMAIL``,
-no analytics and an origin-only referrer on the Bootstrap 4 and 5 newsletter
-pages and on a CSRF error page at a newsletter link, and the Sentry scrubbing.
+``homepage/tests/test_newsletter.py`` checks the disabled state; the form on the
+weeknotes blog and below its weeknotes only, and the footer link, in every theme; the
+link on the start page; no links for a restricted or unpublished blog or on a portfolio
+host; the latest issue on the signup page; the heading language and HTMX paging; signup,
+confirmation, stored wording and unsubscription with the ``cast_transcripts`` worker run
+in batch mode and Django's test outbox; no mail with a blank sender or
+``DEFAULT_FROM_EMAIL``; no analytics and an origin-only referrer on the Bootstrap 4 and 5
+newsletter pages and on a CSRF error page at a newsletter link; and the Sentry scrubbing.
 ``homepage/tests/test_production_sentry.py`` checks that production installs
 the scrubbers.

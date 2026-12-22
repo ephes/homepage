@@ -1,0 +1,8 @@
+{% extends "cast/plain/post.html" %}
+{% load weeknotes_newsletter %}
+
+{# Newsletter-Anmeldung unter Weeknotes, außerhalb von #paging-area (docs/newsletter.rst). #}
+{% block javascript %}
+  {% weeknotes_signup %}
+  {{ block.super }}
+{% endblock javascript %}

@@ -1,6 +1,7 @@
-"""django-cast's newsletter on the homepage's blog overview (docs/newsletter.rst).
+"""The weeknotes newsletter: signup forms, links, wording and mail (docs/newsletter.rst).
 
-The signup form sits below the post list of the Bootstrap 5 theme and only while the
+The signup form sits below the post list of the weeknotes blog and below its weeknotes,
+the start page and the footers link to the signup page, all of it only while the
 newsletter is enabled in the site settings. Confirmation mails run on the
 ``cast_transcripts`` database worker; the tests run that worker once in batch mode
 and capture the mail in Django's test outbox. All addresses are synthetic.
@@ -8,9 +9,11 @@ and capture the mail in Django's test outbox. All addresses are synthetic.
 
 import json
 import re
+from datetime import timedelta
 from html.parser import HTMLParser
 
 import pytest
+from bs4 import BeautifulSoup
 from cast.devdata import create_user
 from cast.models import Blog, NewsletterSettings, NewsletterSubscriber, Post, TemplateBaseDirectory
 from cast.newsletter.mail import build_issue_mailing, newsletter_site_for
@@ -20,6 +23,7 @@ from django.core.cache import cache
 from django.core.management import call_command
 from django.test import Client
 from django.urls import reverse
+from django.utils import timezone
 from wagtail.models import Locale, Page, PageViewRestriction, Site
 
 from homepage.core.newsletter import drop_newsletter_transactions, scrub_newsletter_tokens
@@ -27,6 +31,8 @@ from homepage.core.newsletter import drop_newsletter_transactions, scrub_newslet
 READER = "reader@example.org"
 SENDER = "Synthetic Blog <newsletter@example.org>"
 ANALYTICS = "plausible.io/js/script.js"
+SUBSCRIBE_URL = "/blogs/newsletter/subscribe/ephes_blog/"
+FORM_THEMES = ["bootstrap5", "bootstrap4", "plain"]
 
 
 class _Forms(HTMLParser):
@@ -58,18 +64,31 @@ def _clear_signup_limit():
 
 @pytest.fixture
 def blogs(db):
-    """Two synthetic blogs on a Bootstrap 5 site."""
+    """The weeknotes blog and another synthetic blog on a Bootstrap 5 site."""
     Locale.objects.get_or_create(language_code="en")
     root = Page.get_first_root_node() or Page.add_root(instance=Page(title="Root", slug="root"))
     Site.objects.all().delete()
     site = Site.objects.create(hostname="testserver", root_page=root, is_default_site=True)
     TemplateBaseDirectory.objects.create(site=site, name="bootstrap5")
     owner = create_user(name="newsletter-owner")
-    first = Blog(title="First Synthetic Blog", slug="first-synthetic-blog", owner=owner)
+    first = Blog(title="First Synthetic Blog", slug="ephes_blog", owner=owner)
     second = Blog(title="Second Synthetic Blog", slug="second-synthetic-blog", owner=owner)
     root.add_child(instance=first)
     root.add_child(instance=second)
     return site, first, second
+
+
+def add_post(blog, slug, *, days_ago=0, **fields):
+    visible_date = timezone.now() - timedelta(days=days_ago)
+    post = Post(title=f"Synthetic {slug}", slug=slug, owner=blog.owner, visible_date=visible_date, **fields)
+    blog.add_child(instance=post)
+    return post
+
+
+def signup_links(response, selector):
+    """Targets of the links to the signup page inside ``selector``."""
+    soup = BeautifulSoup(response.content, "html.parser")
+    return [link["href"] for link in soup.select(f"{selector} a[href]") if "/newsletter/subscribe/" in link["href"]]
 
 
 def enable_newsletter(site, **fields):
@@ -115,20 +134,117 @@ def test_disabled_newsletter_adds_nothing_to_the_blog_overview(client, blogs):
     assert client.get(subscribe_url).status_code == 404
 
 
-def test_enabled_newsletter_shows_one_form_for_the_current_blog(client, blogs):
+@pytest.fixture
+def vite_dev_mode(monkeypatch, settings):
+    """The test settings have no built manifest for these themes; dev mode needs none."""
+    settings.DJANGO_VITE = {**settings.DJANGO_VITE, "cast": {"dev_mode": True}, "cast_vue": {"dev_mode": True}}
+    monkeypatch.setattr("django_vite.core.asset_loader.DjangoViteAssetLoader._instance", None)
+
+
+@pytest.mark.parametrize("theme", FORM_THEMES)
+def test_form_is_on_the_weeknotes_blog_and_below_weeknotes_only(client, blogs, vite_dev_mode, theme):
     site, first, second = blogs
     enable_newsletter(site, privacy_url="https://example.org/privacy/")
+    TemplateBaseDirectory.objects.filter(site=site).update(name=theme)
+    weeknotes = add_post(first, "weeknotes-2026-12-21")
+    article = add_post(first, "an-article")
+    elsewhere = add_post(second, "weeknotes-2026-12-14")
 
-    for blog in (first, second):
-        response = client.get(blog.url)
-        assert response.status_code == 200
-        assert newsletter_form_actions(response) == [reverse("cast:newsletter-subscribe", kwargs={"slug": blog.slug})]
+    for page in (first, weeknotes):
+        response = client.get(page.url)
+        assert f"cast/{theme}/base.html" in [template.name for template in response.templates]
+        assert newsletter_form_actions(response) == [SUBSCRIBE_URL]
         content = response.content.decode()
-        assert content.count('class="cast-reading site-newsletter"') == 1
-        assert "New posts by email" in content
+        assert "Weeknotes by email, about once a week" in content
         assert 'href="https://example.org/privacy/"' in content
-        # The overview keeps the homepage's own template override.
-        assert 'id="heroCanvas"' in content
+    for page in (article, second, elsewhere):
+        response = client.get(page.url)
+        assert response.status_code == 200
+        assert newsletter_form_actions(response) == []
+
+
+@pytest.mark.parametrize("theme", [*FORM_THEMES, "vue", "react"])
+def test_footer_links_to_the_signup_page_only_while_enabled(client, blogs, vite_dev_mode, theme):
+    site, first, second = blogs
+    TemplateBaseDirectory.objects.filter(site=site).update(name=theme)
+    pages = [first, second, add_post(first, "weeknotes-2026-12-21"), add_post(first, "an-article")]
+
+    for page in pages:
+        response = client.get(page.url)
+        assert f"cast/{theme}/base.html" in [template.name for template in response.templates]
+        assert signup_links(response, "body") == []
+    enable_newsletter(site)
+    for page in pages:
+        assert signup_links(client.get(page.url), "footer") == [SUBSCRIBE_URL]
+
+
+def test_start_page_links_to_the_signup_page_only_while_enabled(client, blogs):
+    site, _first, _second = blogs
+
+    assert signup_links(client.get("/"), "body") == []
+    enable_newsletter(site)
+    response = client.get("/")
+    assert signup_links(response, ".quick-links") == [SUBSCRIBE_URL]
+    assert signup_links(response, "footer") == [SUBSCRIBE_URL]
+
+
+def test_no_signup_links_without_a_public_weeknotes_blog(client, blogs):
+    site, first, _second = blogs
+    enable_newsletter(site)
+    restriction = PageViewRestriction.objects.create(page=first, restriction_type=PageViewRestriction.LOGIN)
+
+    assert signup_links(client.get("/"), "body") == []
+    restriction.delete()
+    first.unpublish()
+    assert signup_links(client.get("/"), "body") == []
+
+
+def test_portfolio_host_has_no_signup_link(client, blogs, settings):
+    """A portfolio host without a site of its own gets the default site, where the newsletter is on."""
+    site, _first, _second = blogs
+    enable_newsletter(site)
+    settings.PORTFOLIO_HOSTS = ["design.example.org"]
+    settings.ALLOWED_HOSTS = ["testserver", "design.example.org"]
+
+    response = client.get("/gibt-es-nicht/", HTTP_HOST="design.example.org")
+
+    assert response.status_code == 404
+    assert signup_links(response, "body") == []
+    assert signup_links(client.get("/gibt-es-nicht/"), "footer") == [SUBSCRIBE_URL]
+
+
+@pytest.mark.parametrize("theme", [*FORM_THEMES, "vue", "react"])
+def test_signup_page_links_the_newest_public_weeknotes(client, blogs, vite_dev_mode, theme):
+    site, first, second = blogs
+    enable_newsletter(site)
+    TemplateBaseDirectory.objects.filter(site=site).update(name=theme)
+    assert "latest issue" not in client.get(SUBSCRIBE_URL).content.decode()
+
+    add_post(first, "weeknotes-2026-12-07", days_ago=14)
+    newest = add_post(first, "weeknotes-2026-12-14", days_ago=7)
+    add_post(first, "an-article")
+    add_post(second, "weeknotes-elsewhere")
+    add_post(first, "weeknotes-draft", live=False)
+    restricted = add_post(first, "weeknotes-restricted")
+    PageViewRestriction.objects.create(page=restricted, restriction_type=PageViewRestriction.LOGIN)
+
+    response = client.get(SUBSCRIBE_URL)
+
+    assert f"cast/{theme}/newsletter/base.html" in [template.name for template in response.templates]
+    assert newsletter_form_actions(response) == [SUBSCRIBE_URL]
+    soup = BeautifulSoup(response.content, "html.parser")
+    links = [link["href"] for link in soup.select(".cast-newsletter a[href]")]
+    assert links == [newest.url]
+
+
+def test_signup_page_of_another_blog_leads_to_the_weeknotes(client, blogs):
+    site, _first, second = blogs
+    enable_newsletter(site)
+
+    response = client.get(reverse("cast:newsletter-subscribe", kwargs={"slug": second.slug}))
+
+    assert newsletter_form_actions(response) == []
+    assert signup_links(response, ".cast-newsletter") == [SUBSCRIBE_URL]
 
 
 def test_signup_heading_follows_the_newsletter_language(client, blogs):
@@ -137,14 +253,20 @@ def test_signup_heading_follows_the_newsletter_language(client, blogs):
 
     content = client.get(first.url).content.decode()
 
-    assert "Neue Beiträge per Mail" in content
+    assert "Weeknotes per Mail, etwa einmal pro Woche" in content
     assert "E-Mail-Adresse" in content
 
 
-def test_htmx_paging_does_not_repeat_the_form(client, blogs):
+@pytest.mark.parametrize("theme", FORM_THEMES)
+def test_htmx_paging_does_not_repeat_the_form(client, blogs, vite_dev_mode, theme):
     site, first, _second = blogs
     enable_newsletter(site)
+    TemplateBaseDirectory.objects.filter(site=site).update(name=theme)
 
+    # Paging replaces the content of #paging-area, so the form has to stand outside of it.
+    soup = BeautifulSoup(client.get(first.url).content, "html.parser")
+    assert soup.select_one("#paging-area") is not None
+    assert soup.select_one("#paging-area .cast-newsletter-form") is None
     response = client.get(first.url, headers={"HX-Request": "true", "HX-Target": "paging-area"})
 
     assert response.status_code == 200
@@ -168,6 +290,7 @@ def test_signup_confirm_and_unsubscribe_through_the_worker(
     assert subscriber.blog_id == first.pk
     assert subscriber.status == NewsletterSubscriber.Status.PENDING
     assert not NewsletterSubscriber.objects.filter(blog=second).exists()
+    assert "You get my weeknotes, about once a week, and nothing else." in subscriber.signup_text
 
     run_worker()
 
@@ -175,6 +298,8 @@ def test_signup_confirm_and_unsubscribe_through_the_worker(
     confirmation = mail.outbox[0]
     assert confirmation.to == [READER]
     assert confirmation.from_email == SENDER
+    assert confirmation.subject == "Please confirm: weeknotes from First Synthetic Blog by email"
+    assert "to get my weeknotes by email, about once a week" in confirmation.body
     confirm_prefix = reverse("cast:newsletter-confirm", kwargs={"token": "TOKEN"}).removesuffix("TOKEN/")
     match = re.search(rf"http://testserver({re.escape(confirm_prefix)}[\w-]+/)", confirmation.body)
     assert match is not None
@@ -187,8 +312,15 @@ def test_signup_confirm_and_unsubscribe_through_the_worker(
     assert ANALYTICS not in page  # the secret link must not reach analytics
     assert confirm_page["Referrer-Policy"] == "strict-origin"  # nor the next page as referrer
 
-    assert client.post(confirm_url).status_code == 200
+    confirmed = client.post(confirm_url)
+    assert confirmed.status_code == 200
+    assert "Why did you sign up?" in confirmed.content.decode()
     subscriber.refresh_from_db()
+    assert "weeknotes from First Synthetic Blog by email, about once a week" in subscriber.confirmation_text
+    assert "Yes, subscribe" in subscriber.confirmation_text
+    assert "Thanks for telling me!" in client.post(confirm_url, {"reason": "Curiosity"}).content.decode()
+    subscriber.refresh_from_db()
+    assert subscriber.signup_reason == "Curiosity"
     assert subscriber.status == NewsletterSubscriber.Status.CONFIRMED
     assert subscriber.blog_id == first.pk
 
@@ -228,7 +360,7 @@ def test_whole_post_mail_contains_the_weeknote_links(blogs):
 
 
 def test_restricted_blog_gets_no_form(client, blogs):
-    site, first, second = blogs
+    site, first, _second = blogs
     enable_newsletter(site)
     PageViewRestriction.objects.create(page=first, restriction_type=PageViewRestriction.LOGIN)
     client.force_login(create_user(name="newsletter-reader"))
@@ -237,7 +369,6 @@ def test_restricted_blog_gets_no_form(client, blogs):
 
     assert response.status_code == 200
     assert newsletter_form_actions(response) == []
-    assert len(newsletter_form_actions(client.get(second.url))) == 1
 
 
 def test_bootstrap4_newsletter_pages_load_no_analytics(client, blogs):

@@ -246,6 +246,7 @@ TEMPLATES = [
                 "cast.context_processors.site_template_base_dir",
                 "homepage.core.context_processors.default_follow_links",
                 "homepage.core.context_processors.legal_links",
+                "homepage.core.context_processors.weeknotes_newsletter",
             ],
         },
     },

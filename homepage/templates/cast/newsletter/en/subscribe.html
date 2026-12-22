@@ -1,0 +1,22 @@
+{% extends newsletter_base_template %}
+{% load wagtailcore_tags weeknotes_newsletter %}
+
+{% block newsletter_title %}Weeknotes by email – {{ blog.title }}{% endblock newsletter_title %}
+
+{% block newsletter_content %}
+  <h1>Weeknotes by email</h1>
+  <p>About once a week I write down what I worked on and what I stumbled upon. Want it in your inbox?</p>
+  {% latest_weeknotes_of blog as latest %}
+  {% if latest %}
+    <p>Not sure yet? Have a look at the latest issue: <a href="{% pageurl latest %}">{{ latest.title }}</a></p>
+  {% endif %}
+  {% if rate_limited %}
+    <p class="cast-newsletter-error" role="alert">There were too many signups from your network. Please try again later.</p>
+  {% endif %}
+  {% if weeknotes_signup_url and weeknotes_signup_url != subscribe_url %}
+    {# The signup page of another blog on the site: its subscribers would never get the weeknotes. #}
+    <p><a href="{{ weeknotes_signup_url }}">Sign up for the weeknotes</a></p>
+  {% else %}
+    {% include newsletter_form_template %}
+  {% endif %}
+{% endblock newsletter_content %}

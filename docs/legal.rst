@@ -44,11 +44,12 @@ Where the texts are
 * ``impressum.html`` and ``datenschutz.html``: the texts;
 * ``_legal_address.html`` and ``_legal_mail.html``: name, address and email, used
   by both pages and both languages;
-* ``_legal_links.html``: the footer links of all themes.
+* ``_legal_links.html``: the two footer links, included by ``_footer_links.html``, which
+  all themes use and which also has the newsletter link (:doc:`newsletter`).
 
-The Bootstrap themes show the links in the site's own ``base.html`` overrides. In
+The Bootstrap and plain themes show the links in the site's own ``base.html`` overrides. In
 the Vue and React themes the script draws the footer of the blog pages, so the
-links are a second line below it (``_legal_footer.html``). React's error pages
+links are a second line below it (``_site_footer.html``). React's error pages
 have no footer and link only to the start page.
 
 Keeping the privacy policy true

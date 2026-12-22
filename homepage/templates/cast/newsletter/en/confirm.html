@@ -1,0 +1,13 @@
+{% extends newsletter_base_template %}
+
+{% block newsletter_title %}Confirm your subscription – {{ blog.title }}{% endblock newsletter_title %}
+
+{% block newsletter_content %}
+  <h1>One last click</h1>
+  <p>Do you want to get my weeknotes from {{ blog.title }} by email, about once a week, at {{ subscriber.email }}?</p>
+  <form method="post" action="{{ confirm_url }}">
+    {% csrf_token %}
+    <p><button class="btn btn-primary" type="submit">Yes, subscribe</button></p>
+  </form>
+  <p class="cast-newsletter-note">That wasn’t you? Just close this page and you won’t get any weeknotes.</p>
+{% endblock newsletter_content %}

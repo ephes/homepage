@@ -1,0 +1,11 @@
+{% extends "cast/plain/base.html" %}
+
+{# Newsletter, Impressum und Datenschutz am Seitenende, außerhalb von #paging-area (docs/newsletter.rst, docs/legal.rst). #}
+{% block javascript %}
+  {% if show_legal_links or weeknotes_signup_url %}
+    <footer>
+      <nav aria-label="Footer">{% include "pages/_footer_links.html" %}</nav>
+    </footer>
+  {% endif %}
+  {{ block.super }}
+{% endblock javascript %}

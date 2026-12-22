@@ -76,9 +76,9 @@
 {% endblock navigation%}
 
 {% block modal %}
-  {% if show_legal_links %}
+  {% if show_legal_links or weeknotes_signup_url %}
     <footer class="container site-footer">
-      <nav aria-label="Legal">{% include "pages/_legal_links.html" %}</nav>
+      <nav aria-label="Footer">{% include "pages/_footer_links.html" %}</nav>
     </footer>
   {% endif %}
   {{ block.super }}

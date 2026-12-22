@@ -1,5 +1,7 @@
 """Site rules around django-cast's newsletter (docs/newsletter.rst).
 
+* The newsletter carries the weeknotes of one blog. :func:`weeknotes_signup_url`
+  decides whether pages link to its signup page.
 * Newsletter mail only leaves with a sender of its own that an editor set in the
   Newsletter settings. A blank sender falls back to ``DEFAULT_FROM_EMAIL``;
   :class:`ConfiguredSenderEmailBackend` refuses mail from that address.
@@ -8,13 +10,26 @@
   :func:`scrub_newsletter_tokens` removes it from Sentry events.
 """
 
+from __future__ import annotations
+
 import re
 from email.utils import parseaddr
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from django.conf import settings
 from django.core import mail
 from django.core.mail.backends.base import BaseEmailBackend
+from django.http import Http404, HttpRequest
+from django.urls import reverse
+
+from homepage.portfolio.hosts import PORTFOLIO_URLCONF
+
+if TYPE_CHECKING:
+    from cast.models import Blog, Post
+
+# The newsletter setting covers the whole site; the texts and links are for this blog.
+WEEKNOTES_BLOG_SLUG = "ephes_blog"
+WEEKNOTE_SLUG_PREFIX = "weeknotes-"
 
 # Matches the URL path of django-cast's confirmation and unsubscribe pages, wherever
 # the cast URLs are mounted; group 2 is the subscriber's key.
@@ -22,6 +37,40 @@ NEWSLETTER_TOKEN = re.compile(r"(/newsletter/(?:confirm|unsubscribe)/)([^/?#\s\"
 FILTERED = "[Filtered]"
 # The analytics script of the site templates (cast/bootstrap4/base.html, cast/bootstrap5/base.html).
 ANALYTICS_SCRIPT = re.compile(rb"[ \t]*<script\b[^>]*\bsrc=\"https://plausible\.io/[^\"]*\"[^>]*>\s*</script>\n?")
+
+
+def is_weeknote(page: Any) -> bool:
+    return page.slug.startswith(WEEKNOTE_SLUG_PREFIX)
+
+
+def latest_weeknotes(blog: Blog) -> Post | None:
+    """The newest weeknotes everybody can read."""
+    from cast.models import Post
+
+    weeknotes = Post.objects.live().public().child_of(blog).filter(slug__startswith=WEEKNOTE_SLUG_PREFIX)
+    return weeknotes.order_by("-visible_date").first()
+
+
+def weeknotes_signup_url(request: HttpRequest) -> str:
+    """Path of the weeknotes signup page, or "" where that page would answer 404.
+
+    That is the case while the newsletter is off, on other Wagtail sites and
+    portfolio hosts, and for a restricted or unpublished blog.
+    """
+    from cast.models import Blog, NewsletterSettings
+    from cast.site_lookup import get_site_specific_unrestricted_page_or_404
+    from wagtail.models import Site
+
+    if getattr(request, "urlconf", None) == PORTFOLIO_URLCONF:
+        return ""
+    site = Site.find_for_request(request)
+    if site is None or not NewsletterSettings.objects.filter(site=site, enabled=True).exists():
+        return ""
+    try:
+        get_site_specific_unrestricted_page_or_404(Blog, request, slug=WEEKNOTES_BLOG_SLUG)
+    except Http404:
+        return ""
+    return reverse("cast:newsletter-subscribe", kwargs={"slug": WEEKNOTES_BLOG_SLUG})
 
 
 class NewsletterSenderNotConfigured(Exception):

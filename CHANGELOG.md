@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Publish the imprint (`/impressum/`) and the privacy policy (`/datenschutz/`) on
+  production, with links in the footer of every theme and the right postal address
+  and email. The privacy policy now says that Google receives emails to that
+  address. The portfolio's own legal pages are unchanged. No database migration is
+  needed.
+
 - Error mails to the admins no longer contain the client address, cookies, headers
   with credentials, form data, the query string or the user. They still name the
   time, page, view, browser and the type and traceback of the error; the error
@@ -40,9 +46,8 @@
   database migration is needed.
 
 - Add an imprint (`/impressum/`) and a privacy policy (`/datenschutz/`) to the main
-  site, in German and English, with links in the footer of every theme. They are
-  on for staging only; on production the pages answer 404 and the links are
-  missing until `HOMEPAGE_LEGAL_PAGES` is changed there (`docs/legal.rst`).
+  site, in German and English, with links in the footer of every theme. The setting
+  `HOMEPAGE_LEGAL_PAGES` switches them on and off (`docs/legal.rst`).
   The portfolio's own legal pages are unchanged. No database migration is needed.
 
 - Micropub: posts written in Markdown keep their form when they are saved in the

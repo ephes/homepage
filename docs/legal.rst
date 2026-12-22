@@ -23,18 +23,13 @@ Switching the pages on and off
 ------------------------------
 
 ``HOMEPAGE_LEGAL_PAGES`` controls the pages and the footer links together. Off
-means 404 and no links. The default is off; ``config/settings/production.py``
-sets it to true only where ``DJANGO_SENTRY_ENVIRONMENT`` is ``staging``. Production
-stays off until the owner has approved the texts.
+means 404 and no links. ``config/settings/production.py``, which staging uses too,
+sets it to ``True``: the owner approved the texts on 2026-12-22. To take the pages
+back, set it to ``False`` there and deploy; there is no database step.
 
-To publish them on production, set it to ``True`` in
-``config/settings/production.py`` and deploy. To take them back,
-change it back to the staging condition and deploy again; there is no database
-step. The environment variable ``DJANGO_HOMEPAGE_LEGAL_PAGES`` works only with the
-local settings; staging and production ignore it.
-
-Afterwards set *Privacy policy URL* and *Imprint URL* in the newsletter settings
-(:doc:`newsletter`).
+Everywhere else the default is off. The environment variable
+``DJANGO_HOMEPAGE_LEGAL_PAGES=True`` shows the pages with the local settings; staging
+and production ignore it.
 
 Where the texts are
 -------------------
@@ -74,5 +69,7 @@ any of these:
   ``scatter-plot-quartiles``, which loads scripts from cdnjs.cloudflare.com;
 * login and form limits (``homepage/users/login_throttle.py``) and the browsers'
   security reports (:doc:`csp`);
+* email to the contact address: Google receives it (MX records of
+  ``wersdoerfer.de``);
 * the newsletter: what django-cast stores (:doc:`newsletter`);
 * how long servers keep logs and backups. That is set outside this repository.

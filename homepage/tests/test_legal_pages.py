@@ -55,9 +55,17 @@ def test_pages_are_german_and_english_with_the_same_contact(client, home, legal_
     assert (german["lang"], english["lang"]) == ("de", "en")
     assert english["id"] == "english"
     assert len(german.find_all("h2")) == len(english.find_all("h2"))
-    for article in (german, english):
-        assert "Jochen Wersdörfer" in article.address.get_text()
-        assert article.select_one('a[href^="mailto:"]') is not None
+    for article, country in ((german, "Deutschland"), (english, "Germany")):
+        assert list(article.address.stripped_strings) == [
+            "Jochen Wersdörfer",
+            "Augustastraße 6",
+            "40477 Düsseldorf",
+            country,
+        ]
+        mail_links = article.select('a[href^="mailto:"]')
+        assert {(link["href"], link.get_text()) for link in mail_links} == {
+            ("mailto:jochen-www@wersdoerfer.de", "jochen-www@wersdoerfer.de")
+        }
         assert "Katharina Wersd" not in article.get_text()
     assert legal_links(soup) == LEGAL_PATHS
 
@@ -112,21 +120,16 @@ def test_portfolio_host_without_its_own_site_stays_404(client, home, legal_pages
     assert client.get(path, HTTP_HOST=PORTFOLIO_HOST).status_code == 404
 
 
-@pytest.mark.parametrize(
-    "extra_env, expected",
-    [
-        ({"DJANGO_SENTRY_ENVIRONMENT": "staging"}, True),
-        ({"DJANGO_SENTRY_ENVIRONMENT": "production"}, False),
-        ({}, False),
-        ({"DJANGO_SENTRY_ENVIRONMENT": "production", "DJANGO_HOMEPAGE_LEGAL_PAGES": "True"}, False),
-    ],
-)
-def test_production_settings_switch_the_pages_on_for_staging_only(tmp_path, extra_env, expected):
+@pytest.mark.parametrize("environment", ["staging", "production"])
+def test_production_settings_switch_the_pages_on(tmp_path, environment):
     probe = "import json; from django.conf import settings; print(json.dumps(settings.HOMEPAGE_LEGAL_PAGES))"
     env = {"PATH": os.environ.get("PATH", ""), "HOME": os.environ.get("HOME", "")}
-    env |= DUMMY_PRODUCTION_ENV | {"DJANGO_CACHE_LOCATION": str(tmp_path)} | extra_env
+    env |= DUMMY_PRODUCTION_ENV | {
+        "DJANGO_CACHE_LOCATION": str(tmp_path),
+        "DJANGO_SENTRY_ENVIRONMENT": environment,
+    }
     result = subprocess.run(
         [sys.executable, "-c", probe], cwd=REPO_ROOT, env=env, capture_output=True, text=True, timeout=120, check=False
     )
     assert result.returncode == 0, result.stderr
-    assert json.loads(result.stdout.strip().splitlines()[-1]) is expected
+    assert json.loads(result.stdout.strip().splitlines()[-1]) is True

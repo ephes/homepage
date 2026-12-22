@@ -196,9 +196,8 @@ INDIEWEB_RATE_LIMIT_TRUSTED_PROXY_HOPS = env.int("DJANGO_NUM_PROXIES", default=1
 # only a site that is explicitly named production may delete (docs/deploy.rst).
 DJANGO_RESUME_DELETE_REPLACED_IMAGES = env("DJANGO_SENTRY_ENVIRONMENT", default="") == "production"
 
-# Imprint and privacy policy of the main site: on staging only, until the owner has
-# approved the texts. To publish them on production, set this to True (docs/legal.rst).
-HOMEPAGE_LEGAL_PAGES = env("DJANGO_SENTRY_ENVIRONMENT", default="") == "staging"
+# Imprint and privacy policy of the main site, on staging and production (docs/legal.rst).
+HOMEPAGE_LEGAL_PAGES = True
 
 # Sentry Configuration
 SENTRY_DSN = env("DJANGO_SENTRY_DSN")

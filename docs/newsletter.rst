@@ -97,8 +97,8 @@ Do these steps in this order, separately for staging and production:
    refuses as newsletter sender. Without the relay entry the relay rejects the
    mails with 403.
 2. **Privacy policy.** ``/datenschutz/`` has a newsletter section and
-   ``/impressum/`` is the imprint. On production both are off until the owner has
-   approved them; publish them first (:doc:`legal`). What
+   ``/impressum/`` is the imprint. Both are public on staging and production
+   (:doc:`legal`). What
    django-cast stores per subscriber: the address, the blog, the status
    (waiting, confirmed, blocked), a random key for the links, and the times of
    signup, of the last confirmation mail and of the confirmation, the wording of
@@ -122,8 +122,7 @@ Do these steps in this order, separately for staging and production:
    set *Sender*, optionally *Reply-To*, *Language*, *Privacy policy URL*
    (``https://wersdoerfer.de/datenschutz/#newsletter``, in English
    ``#newsletter-en``) and *Imprint URL* (``https://wersdoerfer.de/impressum/``).
-   On staging use ``https://homepage.staging.django-cast.com`` instead: the
-   production pages answer 404 until they are published. To mail whole weeknotes
+   On staging use ``https://homepage.staging.django-cast.com`` instead. To mail whole weeknotes
    set *Content of the mail* to *The whole post*. Leave *Sending* on "Only when an editor presses “Send
    newsletter”".
 4. **Test mail.** Check under *Settings → Sites* that the site uses port 443,

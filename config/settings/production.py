@@ -255,8 +255,11 @@ LOGGING = {
     },
     "handlers": {
         "console": {"level": "DEBUG", "class": "logging.StreamHandler", "formatter": "verbose"},
+        # Replaces Django's handler, whose mails list the whole request.
+        "mail_admins": {"level": "ERROR", "class": "homepage.core.error_mail.PrivateAdminEmailHandler"},
     },
     "loggers": {
+        "django": {"level": "INFO", "handlers": ["mail_admins"]},
         "django.db.backends": {
             "level": "ERROR",
             "handlers": [

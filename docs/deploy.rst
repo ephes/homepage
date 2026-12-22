@@ -875,7 +875,7 @@ Rollback: none needed for data; deploy ``6933cb3`` the same way to remove the
 option.
 
 2026-12-10 Image worklist in the content audit
----------------------------------------------
+----------------------------------------------
 
 Deployed ``e74e30f`` (last recorded deploy ``c875889``) to staging and then to
 production on 2026-12-10 with ``just deploy-one homepage staging`` /
@@ -3067,7 +3067,7 @@ Sentry Privacy
 Error reports sent to Sentry do not identify visitors or users:
 ``config.settings.production`` calls ``sentry_sdk.init`` with
 ``send_default_pii=False`` and ``max_request_body_size="never"``. Events keep
-the stack trace (including local variables) and the request URL, method and
+the stack trace (without local variables) and the request URL, method and
 non-sensitive headers, but not client IP addresses, the logged-in user,
 cookies or request bodies (form posts, JSON payloads, uploads).
 
@@ -3075,6 +3075,27 @@ These are fixed defaults, not ``.env`` settings; change them in the settings
 module only after an owner decision. ``homepage/tests/test_production_sentry.py``
 guards them, and also that profiling (1 % of the sampled transactions) is set
 with the regular ``profiles_sample_rate`` option instead of ``_experiments``.
+
+.. _error-mails:
+
+Error Mails
+~~~~~~~~~~~
+
+On a server error, staging and production also mail the ``ADMINS``. The mail comes from
+``homepage.core.error_mail.PrivateAdminEmailHandler``, which replaces Django's
+handler in ``LOGGING``. It contains the time, method, path, host, view and browser,
+and the type and traceback of the exception and its causes.
+
+Everything else is left out: client addresses, cookies, other headers, form data,
+the query string, the user, settings and local variables. In the path, values that
+the URL pattern names ``username`` or like a secret (``token``, ``key``) become
+``[Filtered]``; a path that matches no URL is not shown. The error message is missing too, because
+it can repeat what somebody entered (PostgreSQL's
+``Key (email)=(...) already exists``). Read it in Sentry or, with the time from the mail,
+in the service's journal.
+
+``homepage/tests/test_error_mail.py`` runs the production logging configuration with
+Django's in-memory mail backend and sends nothing.
 
 .. _hsts:
 

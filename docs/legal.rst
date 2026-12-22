@@ -59,8 +59,8 @@ The policy describes what the site does. Change the text in the same commit as
 any of these:
 
 * error reports: ``sentry_sdk.init`` in ``config/settings/production.py`` and
-  Django's error mails to ``ADMINS`` (they contain the client address, cookies
-  and form data);
+  the error mails to ``ADMINS`` (``homepage/core/error_mail.py``,
+  :ref:`error-mails`);
 * analytics: the Plausible script in the ``base.html`` overrides;
 * media delivery: ``AWS_S3_CUSTOM_DOMAIN`` in ``config/settings/base.py``;
 * cookies: ``csrftoken`` (one year) and ``sessionid`` (14 days, only after choosing

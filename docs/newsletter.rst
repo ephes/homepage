@@ -64,6 +64,8 @@ What the homepage adds
   transactions of pages with "newsletter" in the URL (public pages and
   admin) are dropped (``drop_newsletter_transactions``), because their
   template spans carry the render context.
+* **Error mails** to ``ADMINS`` contain no keys and no subscriber addresses
+  (:ref:`error-mails`).
 * **Only a sender of its own.** ``CAST_NEWSLETTER_MAILER`` points to
   ``homepage.core.newsletter.ConfiguredSenderEmailBackend``. It hands
   newsletter mail (confirmations, test mails, mailings) to the normal email

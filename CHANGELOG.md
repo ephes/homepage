@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Error mails to the admins no longer contain the client address, cookies, headers
+  with credentials, form data, the query string or the user. They still name the
+  time, page, view, browser and the type and traceback of the error; the error
+  message itself is in Sentry and in the server log (`docs/deploy.rst`, "Error
+  Mails"). The privacy policy describes the new mails. No database migration is needed.
+
 - Update django-resume on main from `16eeeb0` to `597173d`. An imported list entry
   whose ID holds a slash is refused with a message instead of breaking the editing
   view and the admin page with a server error. Stored entries with such an ID open

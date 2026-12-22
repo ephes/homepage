@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Update django-cast on develop from `b8768ec5` to `4c74bafa` (0.2.71). When the
+  file of an audio is replaced, approved voice samples that are a time range of
+  it need a new approval before they are used for speaker recognition again. No
+  database migration is needed.
+
 - Update django-resume on main from `64311f3` to `f25a9ba`. Resumes show text in
   angle brackets, such as `List<String>`, instead of dropping it; it is always
   escaped. The `headwind` theme no longer shows visitors placeholders such as

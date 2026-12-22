@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Update django-cast on develop from `4c74bafa` to `7efb967b` (0.2.71). After a
+  contributor is renamed, transcripts of old episodes show the new name instead of
+  none. No database migration is needed; run `manage.py assign_transcript_speakers`
+  once for existing transcripts.
+
 - CMS: posts with a picture inside the text open again and keep it when they are
   saved. This covers Micropub posts with a picture from another site, a GIF, a
   photo in a link or a list, and older posts with a photo; they failed with a

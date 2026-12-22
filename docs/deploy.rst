@@ -136,6 +136,19 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-22 django-cast a01faab0
+-------------------------------
+
+``04fece5`` updates django-cast from ``744f42cc`` to ``a01faab0``. No migration.
+
+Deployed ``04fece5`` on 2026-12-22 to staging and then production with ``just
+deploy-one homepage <host>``.
+Verified on both hosts: the lock and the installed package name the commit, web
+and worker are active with ``NRestarts=0``, the journal holds no warning and
+``just smoke`` passes. The installed feed writer leaves out control characters;
+no stored post or chapter title contains one.
+Rollback: deploy ``8a0e765`` the same way; no database step.
+
 2026-12-22 cast-bootstrap5 69e65dd and django-cast 744f42cc
 -----------------------------------------------------------
 

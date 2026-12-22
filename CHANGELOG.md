@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Update django-resume on main from `f25a9ba` to `16eeeb0`. Replacing the token of
+  an expired CV link gives the new link its full lifetime; it was refused at once.
+  Other changes to the entry still do not renew the link. Stored resumes are not
+  changed; no database migration is needed.
+
 - Update django-cast on develop from `4c74bafa` to `7efb967b` (0.2.71). After a
   contributor is renamed, transcripts of old episodes show the new name instead of
   none. No database migration is needed; run `manage.py assign_transcript_speakers`

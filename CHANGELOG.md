@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Update django-indieweb on develop from `1089ed5` to `7d5e999`. It is
+  restructured inside; login, Micropub, webmentions and WebSub stay the same.
+  An absurdly large webmention fetch timeout in the settings now falls back to
+  the default instead of making every received webmention fail. No database
+  migration is needed.
+
 - Update django-cast on develop from `5b609cfe` to `3134014e` (0.2.71). It is
   restructured inside; pages, feeds and the API stay the same. A feed whose
   blog is deleted while it is being built answers 404 instead of 500. No

@@ -157,6 +157,26 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-22 Micropub photos as Wagtail images
+--------------------------------------------
+
+``644daf5`` stores uploaded Micropub photos as Wagtail images in image blocks, so
+the CMS opens such a post and keeps the photo when it is saved (:doc:`indieweb`).
+Existing posts are not changed. No migration.
+
+Deployed ``644daf5`` on 2026-12-22 to staging and then production with ``just
+deploy-one homepage <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: web and worker are active with ``NRestarts=0``, the
+journal holds no warning and ``just smoke`` passes. On staging a test photo with a
+GPS position went through the media endpoint into a draft: the image had no
+position, the editor opened and saved the draft with the photo still in it, and
+the draft view showed it with its alternative text and sizes. The test data was
+deleted. On production the installed files match the commit and an upload address
+is recognised; no test post was made there.
+Rollback: deploy ``5f06c59`` the same way; no database step. Posts made in the
+meantime keep their image blocks, which the old code shows too.
+
 2026-12-22 django-cast b8768ec5
 -------------------------------
 

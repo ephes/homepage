@@ -157,6 +157,24 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-22 django-cast 1ac189dc
+-------------------------------
+
+``c394d72`` updates django-cast from ``72097853`` to ``1ac189dc``. The
+editor API no longer removes pictures, iframes, tables, code, anchors or the quote
+around a paragraph when a client sends back a post it read; it shows such a
+paragraph as a placeholder that keeps it unchanged. No migration.
+
+Deployed ``c394d72`` on 2026-12-22 to staging and then production with ``just
+deploy-one homepage <host>``. No open database tasks before the production restart.
+Verified on both hosts: the venv names ``1ac189dc``, web and worker are active with
+``NRestarts=0``, the journal holds no error since the start, ``just smoke`` passes
+and the newsletter is off. In a read-only transaction, the text blocks of all posts
+were converted to the API form and back without a loss; 18 of 1755 are
+placeholders. On staging, a ``PATCH`` of each of the 16 posts with such text kept
+it, in a transaction that was rolled back.
+Rollback: deploy ``5d54102`` the same way; no database step.
+
 2026-12-22 django-cast 72097853
 -------------------------------
 

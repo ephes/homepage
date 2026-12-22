@@ -136,6 +136,26 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-22 django-resume 2511c61
+--------------------------------
+
+``949ec22`` updates django-resume from ``a390659`` to ``2511c61``, a
+restructuring without visible changes. Creating or changing a CV access token in
+the admin works again; it failed with a server error since Django 6.0. No
+migration.
+
+Deployed ``949ec22`` on 2026-12-22 to staging and then production with ``just
+deploy-one homepage <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: the venv names ``2511c61``, web and worker are active
+with ``NRestarts=0``, the journal holds no warning since the start, ``just
+smoke`` passes and the public resume pages and ``/jochen/`` and ``/katharina/``
+are the same as before. On staging, in a transaction that was rolled back, a
+token was saved through the admin form and a section through the inline form. On
+production the deploy installed the six JSON Resume catalog themes again, and
+each renders a synthetic resume with the same length as before.
+Rollback: deploy ``91802c4`` the same way; no database step.
+
 2026-12-22 django-cast 2d6cd96f and cast-bootstrap5 57bd1ec
 -----------------------------------------------------------
 

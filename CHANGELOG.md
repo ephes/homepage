@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- Webmentions: one that was set to `spam` in the admin stays hidden when its
+  source sends it again. Umlauts of older source pages, which name their
+  encoding only in the HTML, are kept.
+
+- Outgoing webmentions: a linked page that cannot be reached is reported as
+  failed and recorded instead of being skipped silently. Every 2xx answer of
+  the other side counts as delivered.
+
+- Micropub: sound recordings with a general MP4 signature are accepted, and
+  malformed JSON is refused with HTTP 400 instead of creating a wrong or empty
+  post. This and the two entries above update django-indieweb on develop from
+  `305d320` to `1089ed5`; no database migration is needed.
+
 - Publishing a post no longer waits for the servers it links to. Its
   webmentions are queued and sent by the existing background worker; publishing
   the same revision again while they wait sends them only once. No database

@@ -284,7 +284,9 @@ delivery could not be queued for page <id>: <exception class>`` or ``Webmention
 delivery failed for page <id>: <exception class>``; the task itself then still
 counts as successful. If logging fails, publication still succeeds and later
 commit callbacks can run. There is no automatic retry. Publish the page again to
-resend.
+resend. A linked page that cannot be reached counts as a failed webmention in the
+worker's output and has a row in the outbound history; a page without a
+webmention endpoint is left out.
 
 Receiving webmentions
 ---------------------
@@ -312,6 +314,10 @@ Failed tasks
    is ``FAILED`` in the Django admin under ``Tasks Database Backend``,
    the webmention stays ``pending`` and nothing retries it. A sender that
    submits the same source and target again queues it again.
+
+Hiding a webmention
+   Set its status to ``spam`` in the Django admin. It stays hidden when the
+   source sends it again; any other status is overwritten then.
 
 Rate limit
    ``INDIEWEB_RATE_LIMITS`` allows 60 requests per client address and HTTP

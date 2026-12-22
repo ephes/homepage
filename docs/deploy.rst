@@ -157,6 +157,23 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-22 django-cast 4c74bafa
+-------------------------------
+
+``11f2ede`` updates django-cast from ``b8768ec5`` to ``4c74bafa``: when the file of
+an audio is replaced, approved voice samples that are a time range of it go back
+to pending and need a new approval before they are used for speaker recognition
+again. No migration.
+
+Deployed ``11f2ede`` on 2026-12-22 to staging and then production with ``just
+deploy-one homepage <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: the venv names ``4c74bafa``, web and worker are active
+with ``NRestarts=0``, the journal holds no error since the start and ``just
+smoke`` passes. On staging, in a transaction that was rolled back, changing the
+file of an audio set an approved sample to pending; changing the title did not.
+Rollback: deploy ``34972d0`` the same way; no database step.
+
 2026-12-22 django-resume f25a9ba
 --------------------------------
 

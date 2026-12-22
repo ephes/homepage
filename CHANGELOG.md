@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Update django-resume on main from `d9c40c9` (0.3.0) to `a390659` (after
+  0.5.0). JSON Resume imports and exports keep the order of jobs (resumes that
+  are already imported stay as they are), pasted paragraphs and lists keep
+  their lines, two open "add" forms both save, resumes opened from the list
+  show their own theme, and the import report names sections it does not take
+  over. Import addresses with umlauts work. The first theme install after the
+  update moves the theme cache to a new layout and keeps the old files. No
+  database migration is needed.
+
 - Update django-cast on develop from `b8170ee0` to `813306ec` (0.2.71). After
   the file of an image is replaced in the Wagtail admin, posts that use it
   show the new image by themselves. The existing database worker creates its

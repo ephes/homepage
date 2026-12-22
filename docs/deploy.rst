@@ -157,6 +157,25 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-22 Pictures in the text open in the CMS
+-----------------------------------------------
+
+``3675104`` lets the CMS open posts with a picture inside the text and keep it when
+saving (:doc:`indieweb`). They failed with a server error, and old imported posts
+lost such pictures. Stored posts are not changed. No migration.
+
+Deployed ``3675104`` on 2026-12-22 to staging and then production with ``just
+deploy-one homepage <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: web and worker are active with ``NRestarts=0``, the
+journal holds no warning and ``just smoke`` passes. On staging, in a transaction
+that was rolled back, texts with a picture from another site, a GIF and a picture
+in a link and in a list opened and were saved unchanged, and an old imported post
+kept its two pictures. On production a read-only conversion of the only stored
+post with such pictures kept both.
+Rollback: deploy ``11f2ede`` the same way; no database step. The old code again
+fails to open such posts, or drops their pictures when saving old imported ones.
+
 2026-12-22 django-cast 4c74bafa
 -------------------------------
 

@@ -62,6 +62,12 @@ dev = [
     "playwright>=1.64.1",
 ]
 
+[tool.uv]
+# CVE-2026-144963 and CVE-2026-144966 are fixed in docutils 0.23.1, but Sphinx 9.1 caps docutils
+# below 0.23 and Sphinx 9.2 needs Python 3.13. Only the docs build uses docutils.
+# Drop the override once every locked Sphinx allows docutils 0.23.
+override-dependencies = ["docutils>=0.23.1"]
+
 [tool.uv.sources]
 # Vue theme redesign, pinned to a commit (not on PyPI).
 cast-vue = { git = "https://github.com/ephes/cast-vue", tag = "v0.0.30" }

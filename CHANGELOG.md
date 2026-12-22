@@ -10,6 +10,12 @@
   subtitles. No database migration is needed; the deploy rebuilds the search
   index.
 
+- Lock docutils 0.23.2 (from 0.22.4), which fixes a TeX injection through image
+  URIs (CVE-2026-144963) and an XSS through image alt texts (CVE-2026-144966).
+  Only the docs build uses docutils; production does not install it. A uv
+  override lifts the cap in Sphinx 9.1 (`docutils<0.23`), because Sphinx 9.2
+  needs Python 3.13.
+
 - After an audio or video upload the same person can upload the next file at
   once. Production lacked `CAST_MEDIA_UPLOAD_LOCK_DIR`, so a cache entry
   blocked further uploads for up to two hours (HTTP 429 in the editor API).

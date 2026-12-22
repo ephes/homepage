@@ -157,6 +157,23 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-22 Micropub quotes, lists and code keep their form
+----------------------------------------------------------
+
+``9f27335`` stores the HTML of new Micropub posts so that saving in the CMS keeps
+quotes, lists and code without a language (:doc:`indieweb`). Stored posts are not
+changed. No migration.
+
+Deployed ``9f27335`` on 2026-12-22 to staging and then production with ``just
+deploy-one homepage <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: web and worker are active with ``NRestarts=0``, the
+journal holds no error since the start and ``just smoke`` passes. On both hosts
+a quote and a list with paragraphs, a list item without a list and code without
+a language came out of the converter in the new form, and the text field of the
+CMS returned the quote and the lists unchanged; nothing was stored.
+Rollback: deploy ``f2fa907`` the same way; no database step.
+
 2026-12-22 django-resume 16eeeb0
 --------------------------------
 

@@ -157,6 +157,24 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-22 django-cast b8768ec5
+-------------------------------
+
+``180f1e2`` updates django-cast from ``c5bda186`` to ``b8768ec5``: the audio, video
+and transcript choosers open for users who may choose but not add media. They
+failed with a server error. No migration.
+
+Deployed ``180f1e2`` on 2026-12-22 to staging and then production with ``just
+deploy-one homepage <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: the venv names ``b8768ec5``, web and worker are active
+with ``NRestarts=0``, the journal holds no error since the start and ``just
+smoke`` passes. On staging, in a transaction that was rolled back, a user with
+only the choose permission got each chooser without the upload tab and could pick
+audio and video, and the
+upload was still refused.
+Rollback: deploy ``2a3ebb1`` the same way; no database step.
+
 2026-12-22 django-resume 64311f3
 --------------------------------
 

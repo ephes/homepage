@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Update django-cast on develop from `5b609cfe` to `3134014e` (0.2.71). It is
+  restructured inside; pages, feeds and the API stay the same. A feed whose
+  blog is deleted while it is being built answers 404 instead of 500. No
+  database migration is needed.
+
 - Webmentions: one that was set to `spam` in the admin stays hidden when its
   source sends it again. Umlauts of older source pages, which name their
   encoding only in the HTML, are kept.

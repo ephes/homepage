@@ -187,6 +187,11 @@ CAST_MEDIA_UPLOAD_LOCK_DIR = os.path.join(env("DJANGO_CACHE_LOCATION"), "upload-
 # Local and test settings keep the library default 0 (REMOTE_ADDR).
 INDIEWEB_RATE_LIMIT_TRUSTED_PROXY_HOPS = env.int("DJANGO_NUM_PROXIES", default=1)
 
+# django-resume deletes the file of a replaced or removed resume image. Staging runs
+# this module with a copy of the production database and the same media bucket, so
+# only a site that is explicitly named production may delete (docs/deploy.rst).
+DJANGO_RESUME_DELETE_REPLACED_IMAGES = env("DJANGO_SENTRY_ENVIRONMENT", default="") == "production"
+
 # Sentry Configuration
 SENTRY_DSN = env("DJANGO_SENTRY_DSN")
 # Staging runs this same settings module. Without an explicit environment the

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Resumes: a newly uploaded image is stored without the place where it was
+  taken; of its metadata only the orientation and the colour profile are kept.
+  If an image is replaced or removed in the editor, production deletes its file
+  once no resume uses it any more. Staging and local checkouts never delete,
+  because they share the media bucket with production. Images that are already
+  stored are not changed. This updates django-resume on main from `ec27001` to
+  `cee6f18`; no database migration is needed.
+
 - Update django-resume on main from `2511c61` to `ec27001`. The inline addresses
   for a single CV access token answer with a form instead of a server error; no
   page links to them. Replacing a token whose imported ID starts or ends with

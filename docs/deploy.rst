@@ -94,6 +94,24 @@ It requests the front page, ``/blogs/``, ``/jochen/``, ``/katharina/``,
 ``/cms/login/``, ``robots.txt`` and the portfolio front page under the site
 names above and fails unless each answers 200.
 
+Resume images
+-------------
+
+Uploaded resume images (profile, "no access" and signature images) are public.
+django-resume stores new ones without the place where they were taken; of their
+metadata only the orientation and the colour profile are kept.
+
+If an image is replaced or removed in the resume editor, production deletes its
+file once the change is saved and no resume names it any more
+(``DJANGO_RESUME_DELETE_REPLACED_IMAGES`` in ``config.settings.production``).
+Staging and local checkouts never delete: they use the same media bucket with a
+copy of the production database, so they would delete files that production still
+shows. The switch is on only if ``DJANGO_SENTRY_ENVIRONMENT`` is ``production``,
+which ops-control sets for the production host. Files that were left behind
+earlier, and files with an older name than ``uploads/`` and 32 hexadecimal
+digits, are not deleted. CloudFront can serve a deleted file until its cache
+entry expires.
+
 Database Backup
 ---------------
 

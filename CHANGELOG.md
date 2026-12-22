@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Update django-resume on main from `2511c61` to `ec27001`. The inline addresses
+  for a single CV access token answer with a form instead of a server error; no
+  page links to them. Replacing a token whose imported ID starts or ends with
+  spaces now replaces it instead of adding a second one. No database migration
+  is needed.
+
 - Update django-cast on develop from `3134014e` to `2d6cd96f` (0.2.71) and
   cast-bootstrap5 from `69e65dd` to `57bd1ec`. After paging, Back or a browser
   restart no longer shows the blog without header and styles. A comment can be

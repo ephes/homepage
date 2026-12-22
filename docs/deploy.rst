@@ -136,6 +136,25 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-22 Micropub drafts and private posts, django-indieweb 305d320
+---------------------------------------------------------------------
+
+``d545748`` saves Micropub drafts as unpublished drafts and refuses private,
+unlisted and unknown values with 400 (:doc:`indieweb`). It updates
+django-indieweb from ``093b5d7`` to ``305d320``. No migration.
+
+Deployed ``d545748`` on 2026-12-22 to staging and then production with ``just
+deploy-one homepage <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: the venv names ``305d320``, web and worker are active
+with ``NRestarts=0``, the journal holds no warning and ``just smoke`` passes.
+Private, unlisted and unknown values got 400 and stored nothing, on staging
+also with an uploaded photo. On staging a draft was missing from the blog
+list, search, feed, sitemap and page API, and its address answered 404; the
+test draft was deleted.
+Rollback: deploy ``e3d5ba8`` the same way; no database step. Saved drafts stay
+drafts, but the old code publishes new ones at once again.
+
 2026-12-22 Micropub photos, line breaks and code, django-indieweb 093b5d7
 -------------------------------------------------------------------------
 

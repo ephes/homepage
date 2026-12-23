@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Visitors who are not logged in get finished pages and feeds from memory
+  (`wagtail-guestcache`, `docs/guest_pages.rst`). Every change of the content, also a
+  comment, is visible with the next request. The link from a post back to the list now
+  leads to its first page. `migrate` creates triggers in the database; the previous
+  version runs with them. `DJANGO_GUESTCACHE=False` and a restart switch it off.
+
 - Posts go online at their "Go live" time and offline at their expiry time, within about
   five minutes; so far nothing ran Wagtail's `publish_scheduled`. ops-control installs the
   timer with the site's deploy (`docs/deploy.rst`, "Scheduled Publishing").

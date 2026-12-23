@@ -44,6 +44,10 @@ python-podcast:
   unfiltered list. That covers the facets (closed to crawlers in
   ``robots.txt``), the date range, searches and orderings.
 
+Pages for guests from memory (:doc:`guest_pages`) are rendered without tracking and
+empty parameters. ``?page=2&search=`` is then exactly the page ``?page=2``, and names
+itself like it.
+
 The rule applies to the Bootstrap 5 theme, the theme both blogs use and
 crawlers see. The other selectable themes keep django-cast's canonical.
 

@@ -120,8 +120,8 @@ Do these steps in this order, separately for staging and production:
    reader's IP address; the policy has to say so.
 3. **Newsletter settings** (Wagtail admin, *Settings → Newsletter settings*):
    set *Sender*, optionally *Reply-To*, *Language*, *Privacy policy URL*
-   (``https://wersdoerfer.de/datenschutz/#newsletter``, in English
-   ``#newsletter-en``) and *Imprint URL* (``https://wersdoerfer.de/impressum/``).
+   (``https://wersdoerfer.de/datenschutz/#newsletter``; the page picks the language
+   by the browser, :doc:`legal`) and *Imprint URL* (``https://wersdoerfer.de/impressum/``).
    On staging use ``https://homepage.staging.django-cast.com`` instead. To mail whole weeknotes
    set *Content of the mail* to *The whole post*. Leave *Sending* on "Only when an editor presses “Send
    newsletter”".

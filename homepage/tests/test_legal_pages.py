@@ -16,6 +16,10 @@ from .test_production_sentry import DUMMY_PRODUCTION_ENV, REPO_ROOT
 pytestmark = pytest.mark.django_db
 
 LEGAL_PATHS = ["/impressum/", "/datenschutz/"]
+TITLES = {
+    "/impressum/": {"de": "Impressum", "en": "Imprint"},
+    "/datenschutz/": {"de": "Datenschutz", "en": "Privacy"},
+}
 
 
 @pytest.fixture
@@ -47,34 +51,89 @@ def test_pages_are_off_by_default(client, home, path):  # noqa: F811
     assert legal_links(soup_of(client.get("/"))) == []
 
 
+@pytest.mark.parametrize(
+    "accept_language, language",
+    [
+        ("de", "de"),
+        ("de-DE,de;q=0.9,en;q=0.8", "de"),
+        ("de-AT", "de"),
+        ("en-US,en;q=0.9,de;q=0.8", "en"),
+        ("en;q=0.5,de;q=0.9", "de"),
+        ("fr", "en"),
+        ("*", "en"),
+        (None, "en"),
+    ],
+)
 @pytest.mark.parametrize("path", LEGAL_PATHS)
-def test_pages_are_german_and_english_with_the_same_contact(client, home, legal_pages_on, path):  # noqa: F811
-    soup = soup_of(client.get(path))
+def test_pages_are_in_the_language_of_the_browser(
+    client, home, legal_pages_on, path, accept_language, language  # noqa: F811
+):
+    headers = {"accept-language": accept_language} if accept_language else {}
+    response = client.get(path, headers=headers)
+    soup = soup_of(response)
 
-    german, english = soup.select("main article")
-    assert (german["lang"], english["lang"]) == ("de", "en")
-    assert english["id"] == "english"
-    assert len(german.find_all("h2")) == len(english.find_all("h2"))
-    for article, country in ((german, "Deutschland"), (english, "Germany")):
-        assert list(article.address.stripped_strings) == [
-            "Jochen Wersdörfer",
-            "Augustastraße 6",
-            "40477 Düsseldorf",
-            country,
-        ]
-        mail_links = article.select('a[href^="mailto:"]')
-        assert {(link["href"], link.get_text()) for link in mail_links} == {
-            ("mailto:jochen-www@wersdoerfer.de", "jochen-www@wersdoerfer.de")
-        }
-        assert "Katharina Wersd" not in article.get_text()
+    (article,) = soup.select("main article")
+    assert (soup.html["lang"], article["lang"]) == (language, language)
+    assert (soup.title.get_text(), article.h1.get_text()) == (TITLES[path][language],) * 2
+    assert "accept-language" in response["Vary"].lower()
+    # Neither a switch nor a link to the other language.
+    assert soup.select("[hreflang], main a[href^='#']") == []
     assert legal_links(soup) == LEGAL_PATHS
 
 
-def test_privacy_policy_has_newsletter_anchors(client, home, legal_pages_on):  # noqa: F811
-    soup = soup_of(client.get("/datenschutz/"))
+@pytest.mark.parametrize("language, country", [("de", "Deutschland"), ("en", "Germany")])
+@pytest.mark.parametrize("path", LEGAL_PATHS)
+def test_pages_have_the_same_contact_in_both_languages(
+    client, home, legal_pages_on, path, language, country  # noqa: F811
+):
+    article = soup_of(client.get(path, headers={"accept-language": language})).select_one("main article")
 
-    assert soup.select_one('article[lang="de"] h2#newsletter') is not None
-    assert soup.select_one('article[lang="en"] h2#newsletter-en') is not None
+    assert list(article.address.stripped_strings) == [
+        "Jochen Wersdörfer",
+        "Augustastraße 6",
+        "40477 Düsseldorf",
+        country,
+    ]
+    mail_links = article.select('a[href^="mailto:"]')
+    assert {(link["href"], link.get_text()) for link in mail_links} == {
+        ("mailto:jochen-www@wersdoerfer.de", "jochen-www@wersdoerfer.de")
+    }
+    assert "Katharina Wersd" not in article.get_text()
+
+
+@pytest.mark.parametrize("path", LEGAL_PATHS)
+def test_both_languages_have_the_same_sections(client, home, legal_pages_on, path):  # noqa: F811
+    german, english = (soup_of(client.get(path, headers={"accept-language": lang})) for lang in ("de", "en"))
+
+    assert len(german.select("main h2")) == len(english.select("main h2")) > 3
+
+
+@pytest.mark.parametrize(
+    "language, heading", [("de", "Wer hinter dieser Seite steckt"), ("en", "Who is behind this site")]
+)
+def test_imprint_does_not_refer_to_the_ddg(client, home, legal_pages_on, language, heading):  # noqa: F811
+    article = soup_of(client.get("/impressum/", headers={"accept-language": language})).select_one("main article")
+
+    assert article.h2.get_text() == heading
+    assert "DDG" not in article.get_text()
+    assert "MStV" in article.get_text()
+
+
+@pytest.mark.parametrize("language", ["de", "en"])
+def test_privacy_policy_has_newsletter_anchors(client, home, legal_pages_on, language):  # noqa: F811
+    soup = soup_of(client.get("/datenschutz/", headers={"accept-language": language}))
+
+    assert soup.select_one("h2#newsletter").get_text() == "Newsletter"
+    # Older mails and the newsletter settings may link to this one.
+    assert soup.select_one("h2#newsletter #newsletter-en") is not None
+
+
+def test_other_pages_ignore_the_browser_language(client, blog, legal_pages_on):  # noqa: F811
+    client.get("/impressum/", headers={"accept-language": "de"})
+    response = client.get("/blogs/synthetic_blog/", headers={"accept-language": "de"})
+
+    assert soup_of(response).html["lang"] == "en-us"
+    assert "accept-language" not in response.get("Vary", "").lower()
 
 
 @pytest.mark.parametrize("theme", ["bootstrap5", "bootstrap4", "plain", "react", "vue"])

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The imprint and the privacy policy are served in one language: German if the
+  browser prefers it, otherwise English (`docs/legal.rst`, "Language"). The imprint
+  no longer refers to § 5 DDG. The anchor `#newsletter` now works in both languages,
+  and `#newsletter-en` keeps working. The rest of the site and the portfolio's own
+  legal pages are unchanged. No database migration is needed.
+
 - Deploys no longer rebuild the search index; a daily timer does. Saved pages are
   still found at once. After an update of django-cast or Wagtail whose release notes
   ask for `update_index`, start `homepage-search-index.service` once on each host

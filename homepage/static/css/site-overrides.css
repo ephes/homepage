@@ -389,7 +389,7 @@ code {
   text-decoration: underline;
 }
 
-/* Die beiden Seiten selbst: Deutsch, darunter Englisch. */
+/* Die beiden Seiten selbst. */
 .legal-page {
   max-width: 44rem;
   margin-inline: auto;
@@ -404,12 +404,6 @@ code {
 .legal-page h2 {
   margin-block: 2rem 0.75rem;
   font-size: 1.35rem;
-}
-
-.legal-page > article[lang="en"] {
-  margin-block-start: 3.5rem;
-  padding-block-start: 2.5rem;
-  border-top: 1px solid var(--cast-border);
 }
 
 .legal-page .legal-objection {

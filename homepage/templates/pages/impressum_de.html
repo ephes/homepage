@@ -1,0 +1,40 @@
+{% extends cast_base_template %}
+
+{% block title %}Impressum{% endblock %}
+
+{% block meta %}
+  {% include "pages/_page_meta.html" with meta_title="Impressum" meta_description="Wer hinter wersdoerfer.de steckt" meta_author="Jochen Wersdörfer" %}
+  <meta name="robots" content="noindex">
+{% endblock %}
+
+{% block additionalheaders %}{% endblock %}
+
+{% block content %}
+  <div class="legal-page">
+    <article lang="de">
+      <h1>Impressum</h1>
+      <p>
+        Beep Boop, hallo Mensch! Wer in Deutschland eine Website betreibt, muss sagen, wer dahintersteckt.
+        Mache ich gern: Ich bin’s, Jochen. Ab hier wird es kurz amtlich.
+      </p>
+
+      <h2>Wer hinter dieser Seite steckt</h2>
+      {% include "pages/_legal_address.html" with country="Deutschland" %}
+
+      <h2>Kontakt</h2>
+      <p>E-Mail: {% include "pages/_legal_mail.html" %}</p>
+
+      <h2>Verantwortlich für den Inhalt nach §&nbsp;18 Abs. 2 MStV</h2>
+      <p>Jochen Wersdörfer, Anschrift wie oben</p>
+
+      <h2>Und sonst?</h2>
+      <p>
+        Das war der amtliche Teil, danke fürs Durchhalten. Katharinas Portfolio unter
+        <a href="https://design.wersdoerfer.de/">design.wersdoerfer.de</a> hat ein eigenes Impressum. Was diese
+        Seite über dich weiß (wenig), steht unter <a href="{% url 'portfolio_privacy' %}">Datenschutz</a>. Und
+        wenn hier irgendwo etwas falsch ist oder dir gehört: Schreib mir einfach, das klären wir ohne großes
+        Besteck.
+      </p>
+    </article>
+  </div>
+{% endblock content %}

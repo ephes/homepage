@@ -1,9 +1,9 @@
 {% extends cast_base_template %}
 
-{% block title %}Datenschutz / Privacy{% endblock %}
+{% block title %}Datenschutz{% endblock %}
 
 {% block meta %}
-  {% include "pages/_page_meta.html" with meta_title="Datenschutz / Privacy" meta_description="Was diese Seite über dich weiß · What this site knows about you" meta_author="Jochen Wersdörfer" %}
+  {% include "pages/_page_meta.html" with meta_title="Datenschutz" meta_description="Was diese Seite über dich weiß" meta_author="Jochen Wersdörfer" %}
   <meta name="robots" content="noindex">
 {% endblock %}
 
@@ -14,7 +14,6 @@
   <div class="legal-page">
     <article lang="de">
       <h1>Datenschutz</h1>
-      <p><a href="#english" hreflang="en" lang="en">English version below</a></p>
       <p>
         Schön, dass du das hier liest. Damit gehörst du zu einer kleinen, feinen Minderheit. Dies ist ein
         privates Blog und keine Datensammelstelle: Ich will wissen, ob der Server noch läuft und ob
@@ -162,7 +161,8 @@
         eigenen Angaben am EU-US Data Privacy Framework teil.
       </p>
 
-      <h2 id="newsletter">Newsletter</h2>
+      {# Auf #newsletter-en können verschickte Mails und die Newsletter-Einstellungen zeigen (docs/legal.rst). #}
+      <h2 id="newsletter"><span id="newsletter-en"></span>Newsletter</h2>
       <p>
         Meine Weeknotes kann man per Mail abonnieren, sobald und solange der Newsletter eingeschaltet ist. Sie
         kommen etwa einmal pro Woche. Ist der Newsletter ausgeschaltet, nimmt die Seite keine Anmeldungen an.
@@ -255,239 +255,6 @@
       </p>
 
       <p><small>Stand: Dezember 2026. Ändert sich die Seite, ändere ich auch diesen Text.</small></p>
-    </article>
-
-    <article lang="en" id="english">
-      <h1>Privacy</h1>
-      <p>
-        You are actually reading the privacy policy. Welcome to a small and distinguished club. This is a
-        personal blog, not a data collection business: I want to know whether the server is still up and
-        whether anybody is reading along. That’s it.
-      </p>
-      <p>The short version:</p>
-      <ul>
-        <li>No ads, no advertising cookies, no selling of data. That is why there is no cookie banner.</li>
-        <li>I count visits with Plausible, without cookies.</li>
-        <li>The server keeps a log, as servers do, and throws it away after a few weeks.</li>
-        <li>Images, audio and video come from Amazon CloudFront, error reports go to Sentry.</li>
-      </ul>
-      <p>And now the long version.</p>
-
-      <h2>Who is responsible?</h2>
-      {% include "pages/_legal_address.html" with country="Germany" %}
-      <p>Email: {% include "pages/_legal_mail.html" %}</p>
-
-      <h2>Server and logs</h2>
-      <p>
-        The site runs on a server of Hetzner Online GmbH in Germany. For every request it notes your IP
-        address, date and time, the address you requested, whether it worked, how much data was sent, and the
-        name your browser introduces itself with. The log does not say which page you came from.
-      </p>
-      <p>
-        I need this to find errors and to recognise attacks (legitimate interest, Art. 6(1)(f) GDPR). Some of
-        the entries also go to my own log server for 14 days. After about five weeks at the latest, the entries
-        are deleted everywhere.
-      </p>
-      <p>
-        To keep people from hammering logins and forms, the site also counts attempts there per IP address,
-        for logins also per user name and for password resets per email address (only a hash of either is
-        remembered). These counters expire after an hour at most.
-      </p>
-      <p>
-        If your browser comes across something on the site that breaks its security rules, it reports that to
-        my server automatically. Only the broken rule, heavily shortened addresses and a line number end up in
-        the log.
-      </p>
-
-      <h2>When something breaks</h2>
-      <p>
-        This software has bad days, too. When an error occurs, a report goes to Sentry (Functional Software,
-        Inc., USA). It contains the technical description of the error, the requested address and details of
-        your browser such as its name and version, but neither your IP address nor cookies or submitted forms.
-        There are two exceptions: a search term is part of the address and therefore of the report, and in rare
-        cases the error message itself names a value that was entered. For about one percent of the requests,
-        the time they take is measured as well. Sentry states that it participates in the EU-US Data Privacy
-        Framework.
-      </p>
-      <p>
-        On a server error the site also sends me an email. It contains the time, the requested page, the place in
-        the program and the identification your browser sends along, but neither your IP address nor cookies,
-        search terms or whatever you entered into a form. That email goes only to me. Both serve to fix errors
-        (legitimate interest, Art. 6(1)(f) GDPR).
-      </p>
-
-      <h2>Counting visits with Plausible</h2>
-      <p>
-        I am happy when somebody reads my posts, and Plausible tells me how many do. It is run by Plausible
-        Insights OÜ in Estonia. Your browser loads a small script from plausible.io for this. It records the
-        page you visited, where the visit came from, browser, operating system and device type, and the
-        approximate location.
-      </p>
-      <p>
-        Plausible sets no cookies. Your IP address and browser details are turned into a hash whose salt is
-        deleted every 24 hours; according to Plausible, the IP address and the full browser details are not
-        stored, and the data stays in the EU. There is more in
-        <a href="https://plausible.io/data-policy">Plausible’s data policy</a>. The legal basis is my legitimate
-        interest in modest statistics (Art. 6(1)(f) GDPR).
-      </p>
-
-      <h2>Images, audio and video</h2>
-      <p>
-        My photos and recordings are stored with Amazon Web Services and delivered through its CloudFront
-        network. Your browser fetches them directly from there, so Amazon learns your IP address and browser
-        details. The server that answers you may be outside the EU; Amazon Web Services, Inc. states that it
-        participates in the EU-US Data Privacy Framework. Without this, the site would load at a very leisurely
-        pace (legitimate interest, Art. 6(1)(f) GDPR). Fonts come from my own server.
-      </p>
-
-      <h2>Cookies and browser storage</h2>
-      <p>Reading the site and changing its settings involves two cookies, and neither follows you around:</p>
-      <ul>
-        <li><strong>csrftoken</strong> protects forms against forged requests. It lasts one year.</li>
-        <li>
-          <strong>sessionid</strong> only exists if you change the design of the site or log in (the latter
-          mostly concerns me). It lasts 14 days.
-        </li>
-      </ul>
-      <p>
-        Your browser also remembers settings, for example light or dark mode, the settings of the audio player
-        and, if you share a post on the Fediverse, the name of your instance. This stays in your browser and is
-        not sent to me. All of it is necessary for the things you are using (§&nbsp;25(2) no. 2 TDDDG, Art. 6(1)(f)
-        GDPR). You can delete it in your browser settings at any time.
-      </p>
-
-      <h2>Comments</h2>
-      <p>
-        Comments are currently switched off. The database still holds a few comments from 2023 with name, text,
-        time and the IP address of that time; they are not shown. Is one of them yours? Write to me and I will
-        delete it.
-      </p>
-
-      <h2>Webmentions and the Fediverse</h2>
-      <p>
-        Webmentions are the pneumatic post of the web: when another website links to one of my posts and
-        announces it here, my server fetches the linking page and shows the mention below the post. Replies,
-        likes and boosts from Mastodon arrive the same way, through a service called
-        <a href="https://brid.gy/about">Bridgy</a>. The site stores the address and a copy of the linking page
-        as well as the name, profile address, address of the profile picture and text, as far as they are public
-        there (legitimate interest in conversations between websites, Art. 6(1)(f) GDPR). They stay until the
-        entry is deleted. If you would rather not appear, a short email is enough.
-      </p>
-      <p>
-        Your browser loads the profile pictures next to mentions from wherever they are. Mostly that is my own
-        Mastodon server fedi.wersdoerfer.de, sometimes somebody else’s server, which then sees your IP address.
-        If you follow me or write to me on the Fediverse, this Mastodon server processes your public profile
-        data and messages; <a href="https://fedi.wersdoerfer.de/privacy-policy">its own privacy policy</a>
-        applies to that.
-      </p>
-
-      <h2>Links to other places</h2>
-      <p>
-        I link a lot, and happily. YouTube videos and posts from social networks are currently only linked, not
-        embedded: the other site learns about you only when you click. The same goes for the share buttons
-        below the posts.
-      </p>
-      <p>
-        I know of one exception: an old post about scatter plots contains an embedded notebook that loads
-        scripts from cdnjs.cloudflare.com when you open the post. Cloudflare then learns your IP address and
-        browser details (legitimate interest in a working notebook, Art. 6(1)(f) GDPR).
-      </p>
-
-      <h2>Emails to me</h2>
-      <p>
-        If you write to me, I have your address and your message; answering would be tricky otherwise. I use
-        them only for that (legitimate interest, Art. 6(1)(f) GDPR). Google receives emails to the address above
-        for me, possibly on servers outside the EU. Google LLC states that it participates in the EU-US Data
-        Privacy Framework.
-      </p>
-
-      <h2 id="newsletter-en">Newsletter</h2>
-      <p>
-        You can subscribe to my weeknotes by email whenever the newsletter is switched on. They arrive about
-        once a week. While the newsletter is switched off, the site accepts no signups. For every signup, this
-        applies:
-      </p>
-      <ul>
-        <li>
-          <strong>Signing up:</strong> You first get an email with a confirmation link. The newsletter only
-          starts after you confirm. The legal basis is your consent (Art. 6(1)(a) GDPR).
-        </li>
-        <li>
-          <strong>What is stored:</strong> your email address, the blog you subscribed to, the status of the
-          subscription, a random key for the links in the emails, the times of signup, confirmation email and
-          confirmation, and the wording you agreed to. Times and wording are the proof of your consent.
-        </li>
-        <li>
-          <strong>Voluntary:</strong> After the confirmation I ask why you signed up. Pure curiosity. If you
-          answer, the answer is stored with your address; if you don’t, you get the newsletter anyway.
-        </li>
-        <li>
-          <strong>IP address:</strong> It is not stored with your subscription. To prevent mass signups, the
-          site only remembers a hash of it, for one hour at most.
-        </li>
-        <li>
-          <strong>Not confirmed?</strong> Then the signup expires after seven days and is deleted a day later at
-          the latest.
-        </li>
-        <li>
-          <strong>Delivery:</strong> The emails are sent by my own mail server, not by a newsletter service. It
-          logs when it delivered to which address and deletes that after about five weeks. While a mailing is
-          running or has not fully worked yet, the site also remembers for each recipient whether the email has
-          gone out. Once the mailing is complete, only the numbers remain.
-        </li>
-        <li>
-          <strong>No tracking:</strong> Nobody measures whether you open an email or click on something. If an
-          email contains images, your mail program loads them from Amazon CloudFront, which then sees your IP
-          address.
-        </li>
-        <li>
-          <strong>Unsubscribing:</strong> Your subscription stays stored until you unsubscribe, even if the
-          newsletter is switched off in between. Every newsletter email contains an unsubscribe link. Using it
-          withdraws your consent, and your data is deleted from the subscriber list at once. The exception:
-          addresses I have blocked, for example because emails bounced, stay on a block list so that they get no
-          more mail (legitimate interest, Art. 6(1)(f) GDPR).
-        </li>
-      </ul>
-
-      <h2>Personal links to a CV</h2>
-      <p>
-        The detailed CVs on this site have personal access links. The site stores for whom a link is meant
-        (legitimate interest, Art. 6(1)(f) GDPR).
-      </p>
-
-      <h2>Backups</h2>
-      <p>
-        The database is backed up every night, and a copy goes to my test server. Whatever I delete at your
-        request therefore disappears there only gradually, as new copies replace the old ones.
-      </p>
-
-      <h2 id="rights">Your rights</h2>
-      <p>No jokes for a moment. You have the right to:</p>
-      <ul>
-        <li>access your data (Art. 15 GDPR)</li>
-        <li>have wrong data corrected (Art. 16 GDPR)</li>
-        <li>have your data erased (Art. 17 GDPR)</li>
-        <li>restrict the processing (Art. 18 GDPR)</li>
-        <li>receive the data you gave me in a portable format (Art. 20 GDPR)</li>
-        <li>withdraw consent at any time with effect for the future (Art. 7(3) GDPR)</li>
-        <li>
-          complain to a data protection authority (Art. 77 GDPR), in North Rhine-Westphalia the
-          <a href="https://www.ldi.nrw.de/">Landesbeauftragte für Datenschutz und Informationsfreiheit</a>
-        </li>
-      </ul>
-      <div class="legal-objection">
-        <p>
-          <strong>Right to object (Art. 21 GDPR):</strong> Where I process data on the basis of a legitimate
-          interest, you can object at any time on grounds relating to your particular situation.
-        </p>
-      </div>
-      <p>
-        An informal email to {% include "pages/_legal_mail.html" %} is enough for all of this. You do not have
-        to give me any data to read this site, although without an IP address the server has nowhere to send the
-        page. There are no automated decisions and no profiles about you.
-      </p>
-
-      <p><small>As of December 2026. When the site changes, this text changes with it.</small></p>
     </article>
   </div>
 {% endblock content %}

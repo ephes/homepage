@@ -1,10 +1,25 @@
 Imprint and Privacy Policy
 ==========================
 
-The main site has its own ``/impressum/`` and ``/datenschutz/``, each in German
-with the English version below it (anchor ``#english``). Every theme links both
-pages in the footer. The privacy policy has a newsletter section with the
-anchors ``#newsletter`` (German) and ``#newsletter-en`` (English).
+The main site has its own ``/impressum/`` and ``/datenschutz/``. Every theme links
+both pages in the footer.
+
+Language
+--------
+
+Each page is served in one language: in German if the browser's ``Accept-Language``
+prefers German (``de``, ``de-AT``, ...), otherwise and without that header in English.
+There is no switch and no link to the other language (owner decision, 2026-12-23).
+The responses carry ``Vary: Accept-Language``.
+
+Django's ``get_language_from_request`` picks the language in ``homepage.core.legal``,
+only for these two pages. ``LocaleMiddleware`` stays off: it would also translate
+the controls of the English blog.
+
+The newsletter section of the privacy policy has the anchor ``#newsletter`` in both
+languages. ``#newsletter-en``, the anchor of the English section while both languages
+were on one page, still works in both: mails already sent and the newsletter settings
+may link to it.
 
 Which host shows what
 ---------------------
@@ -36,7 +51,8 @@ Where the texts are
 
 ``homepage/templates/pages/``:
 
-* ``impressum.html`` and ``datenschutz.html``: the texts;
+* ``impressum_de.html``, ``impressum_en.html``, ``datenschutz_de.html`` and
+  ``datenschutz_en.html``: the texts. Change both languages together;
 * ``_legal_address.html`` and ``_legal_mail.html``: name, address and email, used
   by both pages and both languages;
 * ``_legal_links.html``: the two footer links, included by ``_footer_links.html``, which

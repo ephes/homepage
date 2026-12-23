@@ -1,0 +1,40 @@
+{% extends cast_base_template %}
+
+{% block title %}Imprint{% endblock %}
+
+{% block meta %}
+  {% include "pages/_page_meta.html" with meta_title="Imprint" meta_description="Who runs this site" meta_author="Jochen Wersdörfer" %}
+  <meta name="robots" content="noindex">
+{% endblock %}
+
+{% block additionalheaders %}{% endblock %}
+
+{% block content %}
+  <div class="legal-page">
+    <article lang="en">
+      <h1>Imprint</h1>
+      <p>
+        Beep boop, hello human! If you run a website in Germany, the law wants to know who you are. Fair
+        enough: it’s me, Jochen. The next few lines are the official part.
+      </p>
+
+      <h2>Who is behind this site</h2>
+      {% include "pages/_legal_address.html" with country="Germany" %}
+
+      <h2>Contact</h2>
+      <p>Email: {% include "pages/_legal_mail.html" %}</p>
+
+      <h2>Responsible for the content according to §&nbsp;18 (2) MStV</h2>
+      <p>Jochen Wersdörfer, address as above</p>
+
+      <h2>Anything else?</h2>
+      <p>
+        That was the official part, thanks for bearing with me. Katharina’s portfolio at
+        <a href="https://design.wersdoerfer.de/">design.wersdoerfer.de</a> has an imprint of its own. What this
+        site knows about you (not much) is in the
+        <a href="{% url 'portfolio_privacy' %}">privacy policy</a>. And if something here is wrong or
+        belongs to you, just drop me a line and we’ll sort it out.
+      </p>
+    </article>
+  </div>
+{% endblock content %}

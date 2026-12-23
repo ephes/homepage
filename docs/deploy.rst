@@ -173,6 +173,10 @@ deploy-one homepage <host>``. No open database tasks before the production resta
 Verified on both hosts: the venv names ``0f93fcb2``, both migrations are applied, web
 and worker are active with ``NRestarts=0``, the journal holds no error since the start
 and ``just smoke`` passes.
+django-resume ``66df5dd`` no longer reinstalls the JSON Resume themes if they are already
+there in the pinned versions (`JSON Resume render themes`_). On production, that step
+took 1.9 s; the 37 deploys of the day before needed 15 s in the median and up to 35 s.
+The theme cache is still the one installed on 2026-12-22.
 Rollback: deploy ``418b16b`` the same way; no database step. That version runs on the
 new schema but cannot create iTunes artwork there.
 

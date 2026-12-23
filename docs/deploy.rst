@@ -177,6 +177,21 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-23 imprint and privacy policy in the browser's language
+---------------------------------------------------------------
+
+``66542b8`` serves ``/impressum/`` and ``/datenschutz/`` in German or English by
+``Accept-Language`` (:doc:`legal`) and drops § 5 DDG from the imprint. No migration.
+
+Deployed ``66542b8`` on 2026-12-23 to staging and then production with ``just
+deploy-one homepage <host>``. No open database tasks before the production restart.
+Verified on both hosts: both pages answer in German for a German browser, in English
+for an English or French one and without the header, with ``Vary: Accept-Language``;
+the start page, the blog overview and the pages of the portfolio host have the same HTML
+as before for a German browser. Web and worker are active with ``NRestarts=0``, the
+journal holds no error since the start and ``just smoke`` passes.
+Rollback: deploy ``e78c64c`` the same way; no database step.
+
 2026-12-23 django-cast 0f93fcb2 and django-resume 66df5dd
 ---------------------------------------------------------
 

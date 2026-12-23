@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Update django-cast on develop from `2114a898` to `85a6b035` (0.2.71). A blog may have
+  umlauts and other Unicode letters in its address; before, all its pages were server
+  errors and its feeds were not found. Posts with umlauts worked already, and existing
+  addresses stay the same. The editor says at the visible date that it does not delay
+  publication. Migration `cast.0103` adds the empty column `Episode.external_guid`; the
+  previous version runs with it.
+
 - Update django-cast on develop from `0f93fcb2` to `2114a898` (0.2.71). A page of the
   type "Home page" (`cast.HomePage`) no longer answers with a server error, neither on
   the site nor in the editor's preview, and one with a gallery opens in the editor

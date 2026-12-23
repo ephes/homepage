@@ -10,7 +10,7 @@ from cast.models.pages import SOCIAL_COVER_RENDITION_SPEC
 from cast.site_lookup import get_site_specific_unrestricted_page_or_404
 from django import template
 from django.http import Http404
-from django.urls import NoReverseMatch, reverse
+from django.urls import reverse
 from django.utils.html import format_html
 
 register = template.Library()
@@ -78,12 +78,8 @@ def blog_feed_links(context: Any, slug: str | None = None) -> str:
     blog = _feed_blog(context, request, slug)
     if blog is None:
         return ""
-    try:
-        rss_url = reverse("cast:latest_entries_feed", kwargs={"slug": blog.slug})
-        atom_url = reverse("cast:latest_entries_atom_feed", kwargs={"slug": blog.slug})
-    except NoReverseMatch:
-        # A Unicode slug, which the feed routes' slug converter does not match.
-        return ""
+    rss_url = reverse("cast:latest_entries_feed", kwargs={"slug": blog.slug})
+    atom_url = reverse("cast:latest_entries_atom_feed", kwargs={"slug": blog.slug})
     return format_html(
         '<link rel="alternate" type="application/rss+xml" title="{} (RSS)" href="{}">\n'
         '<link rel="alternate" type="application/atom+xml" title="{} (Atom)" href="{}">',

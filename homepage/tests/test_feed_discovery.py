@@ -41,6 +41,17 @@ def test_blog_list_and_post_name_both_feeds(client, blog, owner):  # noqa: F811
         assert client.get(href).status_code == 200
 
 
+def test_blog_with_an_umlaut_in_its_address_names_its_feeds(client, blog, owner):  # noqa: F811
+    blog.slug = "küche"
+    blog.save()
+
+    feeds = alternates(client.get("/blogs/küche/"))
+
+    assert [href for _, href in feeds] == ["/blogs/k%C3%BCche/feed/rss.xml", "/blogs/k%C3%BCche/feed/atom.xml"]
+    for _, href in feeds:
+        assert client.get(href).status_code == 200
+
+
 def test_restricted_blog_names_no_feed(client, blog, owner):  # noqa: F811
     add_post(blog, owner, "beitrag")
     PageViewRestriction.objects.create(page=blog, restriction_type=PageViewRestriction.LOGIN)

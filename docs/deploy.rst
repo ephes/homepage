@@ -181,6 +181,25 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-23 addresses with umlauts, django-cast 85a6b035
+-------------------------------------------------------
+
+``c22aa23`` updates django-cast from ``2114a898`` to ``85a6b035``: a blog may
+have umlauts in its address. Posts with umlauts worked before.
+Migration ``cast.0103`` adds the empty column ``Episode.external_guid``.
+
+Deployed ``c22aa23`` on 2026-12-23 to staging and then production with ``just
+deploy-one homepage <host>``. No open database tasks before the production restart.
+Verified on both hosts: the venv names ``85a6b035``, web and worker are active with
+``NRestarts=0``, the journal holds no warning since the start and ``just smoke``
+passes. On staging, a blog and a post with umlauts (removed again) answered
+200 over HTTPS, as did the blog's feed page and both feeds; before the deploy its
+pages were server errors and its feeds were not found.
+The start page, blog lists, all feeds and the 17 blog posts whose address already had
+umlauts have the same content as before on both hosts, apart from form tokens.
+Rollback: deploy ``0568a0c`` the same way; no database step, the previous version runs
+with the new column.
+
 2026-12-23 home pages with images, django-cast 2114a898
 -------------------------------------------------------
 

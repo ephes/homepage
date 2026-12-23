@@ -194,6 +194,25 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-23 image sizes in the background, django-cast 8246f84a
+--------------------------------------------------------------
+
+``6abe485`` updates django-cast from ``0c4eb56c`` to ``8246f84a``: ``homepage-db-worker``
+creates the image sizes of a published post, no longer the request. It also brings the
+timeouts for S3 and Mailgun (`Timeouts of S3 and Mailgun`_). No migration.
+
+Deployed ``6abe485`` on 2026-12-23 to staging and then production with ``just
+deploy-one homepage <host>``. No open database tasks before the production restart.
+Verified on both hosts: web and worker are active with ``NRestarts=0``, the journal holds
+no error since the start, and 20 public addresses (start page, lists, filter, search,
+posts, all feeds, login page) answer as before. On staging, publishing a post with ten
+photos of 12 megapixels in the editor took 0.4 instead of 58 s and held no transaction
+longer than 0.3 s (51 s before); all sizes were there after 61 s. Until then the page
+showed the originals. An image whose task was lost got its sizes after the next
+view of the page. A file of 150 MB went to S3 within the new timeouts.
+Rollback: deploy ``851b6c5`` the same way; no database step. Queued tasks run with the old
+version, too.
+
 2026-12-23 leaner pages and feeds, django-cast 0c4eb56c
 -------------------------------------------------------
 

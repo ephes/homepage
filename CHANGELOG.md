@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- On the servers, the four web processes share the memory of the loaded site, and during
+  a restart visitors wait for a few seconds instead of getting an error (`docs/deploy.rst`,
+  "Server Processes").
+
 - Publishing a post with many photos answers at once. The task worker creates the
   image sizes afterwards; until then the post shows the original photos
   (django-cast `8246f84a`). A post sent as a newsletter gets its image sizes before the first

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Posts go online at their "Go live" time and offline at their expiry time, within about
+  five minutes; so far nothing ran Wagtail's `publish_scheduled`. ops-control installs the
+  timer with the site's deploy (`docs/deploy.rst`, "Scheduled Publishing").
+
 - Update django-cast on develop from `85a6b035` to `0c4eb56c` (0.2.71). Blog pages and
   feeds need fewer database queries and less computing time. Images in blog lists and
   feeds carry their description as alternative text, as on the page of the post; before,

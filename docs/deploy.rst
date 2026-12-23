@@ -94,6 +94,19 @@ It requests the front page, ``/blogs/``, ``/jochen/``, ``/katharina/``,
 ``/cms/login/``, ``robots.txt`` and the portfolio front page under the site
 names above and fails unless each answers 200.
 
+Scheduled Publishing
+--------------------
+
+``homepage-publish-scheduled.timer`` runs Wagtail's ``publish_scheduled`` every five
+minutes on both hosts. It publishes posts at their "Go live" time and withdraws pages
+at their expiry time. It pauses while a deploy is unfinished, also after one that
+failed, until the next deploy succeeds.
+
+Staging does not publish what was scheduled on production: every start of the site there
+withdraws all approved go-live times. After a deploy to staging, schedule a test page
+again. Details, checks and removal: ops-control
+``docs/HOMEPAGE_PYTHON_PODCAST_ECHOPORT.md``, "Scheduled Publishing Timer".
+
 Search Index
 ------------
 

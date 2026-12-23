@@ -194,6 +194,22 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-23 leaner pages and feeds, django-cast 0c4eb56c
+-------------------------------------------------------
+
+``41fac95`` updates django-cast from ``85a6b035`` to ``0c4eb56c``: blog lists, posts and
+feeds need fewer queries, and images in lists and feeds carry their description as
+alternative text. No migration.
+
+Deployed ``41fac95`` on 2026-12-23 to staging and then production with ``just
+deploy-one homepage <host>``. No open database tasks before the production restart.
+Verified on both hosts: the lock file names ``0c4eb56c``, web and worker are active with
+``NRestarts=0`` and the journal holds no error since the start. Of 54 public addresses
+(start page, lists, filters, search, all themes, 25 posts, all feeds, login page), 49 are
+unchanged except for tokens; the other five show one image that now has its alternative
+text. On staging, the preview of posts and lists and the editor worked.
+Rollback: deploy ``f742d16`` the same way; no database step.
+
 2026-12-23 prepared database queries and the search index
 ---------------------------------------------------------
 

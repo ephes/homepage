@@ -177,6 +177,22 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-23 home pages with images, django-cast 2114a898
+-------------------------------------------------------
+
+``336731b`` updates django-cast from ``0f93fcb2`` to ``2114a898``: a ``cast.HomePage``
+no longer answers with a server error, with or without images. No migration. This site
+has no such page yet.
+
+Deployed ``336731b`` on 2026-12-23 to staging and then production with ``just
+deploy-one homepage <host>``. No open database tasks before the production restart.
+Verified on both hosts: the venv names ``2114a898``, web and worker are active with
+``NRestarts=0``, the journal holds no warning since the start and ``just smoke``
+passes. On staging, three home pages (text, image, gallery) created in a transaction
+that was rolled back answered 500 before and 200 after the deploy. On production, the
+blog overview and five posts have the same HTML as before.
+Rollback: deploy ``dfde19a`` the same way; no database step.
+
 2026-12-23 imprint and privacy policy in the browser's language
 ---------------------------------------------------------------
 

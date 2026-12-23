@@ -3282,6 +3282,17 @@ module only after an owner decision. ``homepage/tests/test_production_sentry.py`
 guards them, and also that profiling (1 % of the sampled transactions) is set
 with the regular ``profiles_sample_rate`` option instead of ``_experiments``.
 
+Timeouts of S3 and Mailgun
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+When S3 or Mailgun does not answer, a request gives up soon. ``AWS_S3_CLIENT_CONFIG``
+(``config/settings/base.py``) allows 2 seconds to connect, 10 seconds without a byte and
+one retry; boto3's defaults would block a request for five minutes. The timeouts do not
+limit the length of a transfer. ``ANYMAIL["REQUESTS_TIMEOUT"]``
+(``config/settings/production.py``) allows 3 seconds to connect to Mailgun and 10 for its
+answer. If a newsletter mail runs into that limit, its delivery is marked as failed
+although Mailgun may have accepted it; look there before sending it again.
+
 .. _error-mails:
 
 Error Mails

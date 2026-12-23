@@ -38,6 +38,9 @@ EMAIL_BACKEND = env("DJANGO_EMAIL_BACKEND", default="django.core.mail.backends.c
 # Preview of the imprint and the privacy policy (docs/legal.rst)
 HOMEPAGE_LEGAL_PAGES = env.bool("DJANGO_HOMEPAGE_LEGAL_PAGES", default=False)
 
+# No task worker runs here, so publishing creates the image sizes itself.
+CAST_RENDITION_TASK_BACKEND = "default"
+
 # CACHING
 # ------------------------------------------------------------------------------
 # CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": ""}}

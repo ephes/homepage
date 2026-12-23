@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Publishing a post with many photos answers at once. The task worker creates the
+  image sizes afterwards; until then the post shows the original photos
+  (django-cast `8246f84a`). A post sent as a newsletter gets its image sizes before the first
+  mail. No database migration is needed.
+
+- If S3 or Mailgun does not answer, a request gives up after seconds instead of
+  minutes (`docs/deploy.rst`, "Timeouts of S3 and Mailgun"). The S3 timeouts set so far
+  had no effect, because django-storages does not read `AWS_S3_CLIENT_PARAMS`.
+
 - Visitors who are not logged in get finished pages and feeds from memory
   (`wagtail-guestcache`, `docs/guest_pages.rst`). Every change of the content, also a
   comment, is visible with the next request. The link from a post back to the list now

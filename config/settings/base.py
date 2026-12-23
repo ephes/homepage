@@ -116,8 +116,8 @@ TASKS = {
 # web request. The newsletter itself stays off until it is enabled in the
 # Wagtail site settings (docs/newsletter.rst).
 CAST_NEWSLETTER_TASK_BACKEND = "cast_transcripts"
-# The same worker creates the new sizes of a replaced image, so saving in the
-# admin does not wait for them.
+# The same worker creates the image sizes of a published post and of a replaced
+# image, so publishing and saving do not wait for them.
 CAST_RENDITION_TASK_BACKEND = "cast_transcripts"
 # Newsletter mail leaves only with a sender of its own set in the Newsletter
 # settings, never from DEFAULT_FROM_EMAIL (the fallback of a blank sender).
@@ -399,9 +399,15 @@ AWS_S3_CUSTOM_DOMAIN = env("CLOUDFRONT_DOMAIN")
 
 from botocore.config import Config as BotocoreConfig
 
-AWS_S3_CLIENT_PARAMS = {
-    "config": BotocoreConfig(connect_timeout=60, read_timeout=300),
-}
+# Requests wait for S3, so give up soon instead of after five times 60 seconds. The read
+# timeout counts while nothing arrives, not for a whole transfer. django-storages
+# ignores its own signature setting next to this one.
+AWS_S3_CLIENT_CONFIG = BotocoreConfig(
+    connect_timeout=2,
+    read_timeout=10,
+    retries={"total_max_attempts": 2, "mode": "standard"},
+    signature_version=AWS_S3_SIGNATURE_VERSION,
+)
 
 # Cache public media for one week. django-storages 1.14 reads object metadata
 # from AWS_S3_OBJECT_PARAMETERS; the old AWS_HEADERS setting is no longer used.

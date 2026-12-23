@@ -80,6 +80,12 @@ def public_page(client, url):
     return response.content.decode()
 
 
+def shows(page, image):
+    """The original stands in until the worker has created the renditions, where browsers can show it."""
+    originals = [] if image.file.name.endswith((".heic", ".heif")) else [image.file.url]
+    return any(url in page for url in [*originals, *(rendition.url for rendition in image.renditions.all())])
+
+
 @pytest.mark.parametrize("route", ["micropub", "media"])
 def test_uploaded_photo_survives_saving_in_the_cms(client, blogs, users, route):  # noqa: F811
     response = upload(client, users["publisher"], route, encode("JPEG"), "photo.jpg", "image/jpeg")
@@ -96,7 +102,7 @@ def test_uploaded_photo_survives_saving_in_the_cms(client, blogs, users, route):
     assert photo == ("image", image.pk)
     assert BeautifulSoup(text[1], "html.parser").get_text() == "Look"
     page = public_page(client, post.get_url())
-    assert any(rendition.url in page for rendition in image.renditions.all())
+    assert shows(page, image)
 
 
 def test_image_carries_the_alt_text_and_the_title_of_the_post(blogs, users):  # noqa: F811
@@ -138,7 +144,7 @@ def test_other_formats_are_published_as_images(client, blogs, users, image_forma
     image = WagtailImage.objects.get()
     assert body_blocks(Post.objects.get())[0] == ("image", image.pk)
     page = public_page(client, response["Location"])
-    assert any(rendition.url in page for rendition in image.renditions.all())
+    assert shows(page, image)
 
 
 def test_gif_stays_an_animation_at_its_address(client, blogs, users):  # noqa: F811

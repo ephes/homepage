@@ -159,6 +159,23 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-23 django-cast 0f93fcb2 and django-resume 66df5dd
+---------------------------------------------------------
+
+``6f1e78d`` updates django-cast from ``47a0b010`` to ``0f93fcb2``: transcript pages
+read only the file they show, and podcast feeds offer transparent artwork. This site
+has neither transcripts nor podcast artwork. Migration ``cast.0101`` adds a column,
+``cast.0102`` found nothing to copy. The deploy also brought ``019110f``
+(django-resume ``66df5dd``).
+
+Deployed ``6f1e78d`` on 2026-12-23 to staging and then production with ``just
+deploy-one homepage <host>``. No open database tasks before the production restart.
+Verified on both hosts: the venv names ``0f93fcb2``, both migrations are applied, web
+and worker are active with ``NRestarts=0``, the journal holds no error since the start
+and ``just smoke`` passes.
+Rollback: deploy ``418b16b`` the same way; no database step. That version runs on the
+new schema but cannot create iTunes artwork there.
+
 2026-12-22 imprint and privacy policy on production
 ---------------------------------------------------
 

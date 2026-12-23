@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Update django-cast on develop from `0f93fcb2` to `2114a898` (0.2.71). A page of the
+  type "Home page" (`cast.HomePage`) no longer answers with a server error, neither on
+  the site nor in the editor's preview, and one with a gallery opens in the editor
+  again. This site has no such page yet. No database migration is needed.
+
 - The imprint and the privacy policy are served in one language: German if the
   browser prefers it, otherwise English (`docs/legal.rst`, "Language"). The imprint
   no longer refers to § 5 DDG. The anchor `#newsletter` now works in both languages,

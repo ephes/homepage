@@ -181,6 +181,27 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-23 prepared database queries and the search index
+---------------------------------------------------------
+
+``28e2507`` prepares database queries (:ref:`database-connections`) and adds the index
+for the search with migration ``users.0004`` (`Search Index`_).
+
+Deployed ``750fef7`` (the same code) on 2026-12-23 to staging and then production with
+``just deploy-one homepage <host>``. No open database tasks before the production
+restart.
+Verified on both hosts: the index is valid and used, web and worker started after the
+migration and are active with ``NRestarts=0``, the journal holds no error since the
+start and ``just smoke`` passes. Fifteen public pages, feeds, the search, a filter and
+the login page are unchanged except for tokens. The site still holds five PostgreSQL
+connections (production 18 of 100 in total) with 2 to 6 MB of memory each.
+Measured on staging, before and after in turns in one process: a post 53 and 46 ms, the
+blog index 74 and 68 ms, a tag filter 67 and 55 ms, a search 175 and 92 ms. The index
+alone would bring the search to 68 ms: PostgreSQL reuses a general plan for the prepared
+search, which does not know the search term. Two of 27,000 requests in two days were
+searches, so the other pages decide.
+Rollback: deploy ``c22aa23`` the same way; the index can stay.
+
 2026-12-23 addresses with umlauts, django-cast 85a6b035
 -------------------------------------------------------
 

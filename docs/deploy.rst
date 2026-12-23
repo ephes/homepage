@@ -94,6 +94,24 @@ It requests the front page, ``/blogs/``, ``/jochen/``, ``/katharina/``,
 ``/cms/login/``, ``robots.txt`` and the portfolio front page under the site
 names above and fails unless each answers 200.
 
+Search Index
+------------
+
+Wagtail puts a page into the search index as soon as it is saved, and removes it when
+it is deleted. A deploy does not rebuild the index; ``homepage-search-index.timer``
+does that daily at 06:10 UTC on both hosts.
+
+**When updating django-cast or Wagtail**, look in the release notes (django-cast:
+"Upgrade actions") for ``update_index``. If they ask for it, start the timer's service
+once on each host after the deploy, otherwise searches miss the new fields until the
+next morning::
+
+    ssh root@staging.wersdoerfer.de systemctl start homepage-search-index.service
+    ssh root@wersdoerfer.de systemctl start homepage-search-index.service
+
+The command returns when the rebuild is done and fails if the rebuild failed. Details:
+ops-control ``docs/PYINFRA.md``, "Search index of the Wagtail sites".
+
 Resume images
 -------------
 

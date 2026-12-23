@@ -103,6 +103,10 @@ CV and cover letter (`editorial` theme):
 - Use conventional commits format when appropriate
 
 ## Local Development with Editable Dependencies
+When updating django-cast or Wagtail, check the release notes for `update_index`: a deploy does
+not rebuild the search index, so start `homepage-search-index.service` once per host after it
+(`docs/deploy.rst`, "Search Index").
+
 When working on dependencies like django-cast or cast-vue:
 
 1. Switch to local editable sources: `uv run commands.py switch-to-dev-environment`

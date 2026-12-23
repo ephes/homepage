@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Deploys no longer rebuild the search index; a daily timer does. Saved pages are
+  still found at once. After an update of django-cast or Wagtail whose release notes
+  ask for `update_index`, start `homepage-search-index.service` once on each host
+  (`docs/deploy.rst`, "Search Index").
+
 - Update django-cast on develop from `47a0b010` to `0f93fcb2` (0.2.71). Transcript
   pages read only the file they show from the media storage. Podcast feeds offer
   transparent podcast artwork as `podcast:image`; this site has no podcast artwork

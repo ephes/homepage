@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Update django-cast on develop from `47a0b010` to `0f93fcb2` (0.2.71). Transcript
+  pages read only the file they show from the media storage. Podcast feeds offer
+  transparent podcast artwork as `podcast:image`; this site has no podcast artwork
+  and no transcripts, so nothing changes for visitors. Migration `cast.0101` adds a
+  column, and `cast.0102` finds no artwork to copy here.
+
 - Update django-resume on main from `597173d` to `66df5dd`. A production deploy no
   longer copies the JSON Resume theme cache and starts npm if the themes and the
   renderer are already there in the pinned versions;

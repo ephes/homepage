@@ -553,9 +553,6 @@ CAST_PODLOVE_PLAYER_THEMES = {
     }
 }
 
-# post repository for blog index page
-CAST_BLOG_INDEX_REPOSITORY = "raw"
-
 CAST_POST_BODY_BLOCKS = {
     "overview": [
         "homepage.core.weeknotes.blocks.weeknote_links_block",

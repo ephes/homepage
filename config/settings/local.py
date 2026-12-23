@@ -157,8 +157,5 @@ DJANGO_VITE = {
     },
 }
 
-# post data
-CAST_USE_POST_DATA = True
-
 # Override INDIEWEB_ME_URL for local development
 INDIEWEB_ME_URL = env("INDIEWEB_ME_URL", default="http://localhost:8000")

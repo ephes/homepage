@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Update django-cast on develop from `85a6b035` to `0c4eb56c` (0.2.71). Blog pages and
+  feeds need fewer database queries and less computing time. Images in blog lists and
+  feeds carry their description as alternative text, as on the page of the post; before,
+  it was missing there. Everything else stays the same. Two settings that django-cast no
+  longer reads are gone. No database migration is needed.
+
 - The site prepares its database queries, so PostgreSQL can keep their plans
   (`docs/deploy.rst`, "Database connections"), and the search has the index it was
   missing: on staging, a post took 46 instead of 53 ms and a search 92 instead of 175 ms.

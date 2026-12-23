@@ -150,7 +150,9 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 * Production: the ops-control deploy (``pyinfra_support/homepage.py``)
   installs Node.js 24 (NodeSource) and runs
   ``python manage.py install_json_resume_catalog_themes`` on every deploy,
-  where ``homepage_resume_themes_enabled`` is set for the host. The cache
+  where ``homepage_resume_themes_enabled`` is set for the host. The command does
+  nothing if the themes and the renderer are already there in the pinned versions;
+  ``--force`` fetches all packages again, for example if files are damaged. The cache
   directory is excluded from the rsync, so it survives deploys. Staging has
   the switch off: themes answer 403 there.
 * Locally, with Node.js 24 and npm on ``PATH``::

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Update django-resume on main from `597173d` to `66df5dd`. A production deploy no
+  longer copies the JSON Resume theme cache and starts npm if the themes and the
+  renderer are already there in the pinned versions;
+  `install_json_resume_catalog_themes --force` fetches them again
+  (`docs/deploy.rst`, "JSON Resume render themes"). No database migration is needed.
+
 - Publish the imprint (`/impressum/`) and the privacy policy (`/datenschutz/`) on
   production, with links in the footer of every theme and the right postal address
   and email. The privacy policy now says that Google receives emails to that

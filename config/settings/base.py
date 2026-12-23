@@ -190,6 +190,12 @@ DATABASES = {
     "legacy": env.db("LEGACY_DATABASE_URL", default="postgres:///homepage_legacy"),
 }
 DATABASES["default"]["ATOMIC_REQUESTS"] = True
+# PostgreSQL plans a query on every run unless its statement is prepared, and for these
+# short queries planning often takes longer than running them. Prepare what a connection
+# runs for the third time, so that PostgreSQL can keep the plan (docs/deploy.rst, "Database connections").
+POSTGRES_OPTIONS = {"server_side_binding": True, "prepare_threshold": 2}
+if DATABASES["default"]["ENGINE"] == "django.db.backends.postgresql":
+    DATABASES["default"].setdefault("OPTIONS", {}).update(POSTGRES_OPTIONS)
 
 
 # GENERAL CONFIGURATION

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The site prepares its database queries, so PostgreSQL can keep their plans
+  (`docs/deploy.rst`, "Database connections"), and the search has the index it was
+  missing: on staging, a search in the largest blog took 45 instead of 140 ms. Migration
+  `users.0004` creates the index; the site can read and write meanwhile.
+
 - Update django-cast on develop from `2114a898` to `85a6b035` (0.2.71). A blog may have
   umlauts and other Unicode letters in its address; before, all its pages were server
   errors and its feeds were not found. Posts with umlauts worked already, and existing

@@ -112,6 +112,10 @@ next morning::
 The command returns when the rebuild is done and fails if the rebuild failed. Details:
 ops-control ``docs/PYINFRA.md``, "Search index of the Wagtail sites".
 
+Migration ``users.0004`` adds the PostgreSQL index that Wagtail's search needs and does
+not create itself. Without it, every search reads the whole table of indexed pages. When
+a Wagtail release brings its own index on ``title || body``, drop ours in a new migration.
+
 Resume images
 -------------
 
@@ -3139,7 +3143,7 @@ staging deploys report ``environment=staging``.
 Database Connections
 ~~~~~~~~~~~~~~~~~~~~
 
-``config.settings.production`` reads ``DATABASE_URL`` and adds three options to
+``config.settings.production`` reads ``DATABASE_URL`` and adds these options to
 the ``default`` database:
 
 * ``CONN_MAX_AGE`` from ``DJANGO_CONN_MAX_AGE``, 60 seconds by default: a
@@ -3156,9 +3160,20 @@ the ``default`` database:
 * ``ATOMIC_REQUESTS = False``, unlike ``config/settings/base.py`` (local
   development and tests). Requests are not wrapped in a transaction; the
   timing of Webmention delivery depends on it (:doc:`indieweb`). Switching it
-  on is an owner decision.
+  on is an owner decision. It would also undo most of the next option, because
+  every 404 would roll back and psycopg then drops all prepared statements.
+* ``server_side_binding`` and ``prepare_threshold`` (``POSTGRES_OPTIONS`` in
+  ``config/settings/base.py``, so local development and tests use them too):
+  a connection prepares a query when it runs it for the third time, and
+  PostgreSQL can then keep its plan.
 
-``homepage/tests/test_production_database.py`` guards the three values.
+If a migration changes the type of a column, a process that has prepared a query on it
+fails with ``cached plan must not change result type`` until it opens a new connection.
+A deploy restarts the web and the worker process after it has migrated. After a migration
+by hand, restart ``homepage`` and ``homepage-db-worker``. A connection pooler in front of
+PostgreSQL has to support prepared statements (PgBouncer from 1.22).
+
+``homepage/tests/test_production_database.py`` guards the values.
 
 .. _logging:
 

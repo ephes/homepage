@@ -40,6 +40,7 @@ print(json.dumps({
     "CONN_MAX_AGE": default.get("CONN_MAX_AGE"),
     "CONN_HEALTH_CHECKS": default.get("CONN_HEALTH_CHECKS"),
     "ATOMIC_REQUESTS": default.get("ATOMIC_REQUESTS"),
+    "OPTIONS": default.get("OPTIONS"),
     "aliases": sorted(settings.DATABASES),
 }))
 """
@@ -70,6 +71,7 @@ def test_production_database_reuses_checked_connections_without_atomic_requests(
         "CONN_MAX_AGE": 60,
         "CONN_HEALTH_CHECKS": True,
         "ATOMIC_REQUESTS": False,
+        "OPTIONS": {"server_side_binding": True, "prepare_threshold": 2},
         "aliases": ["default"],
     }
 

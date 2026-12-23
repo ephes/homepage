@@ -213,6 +213,26 @@ view of the page. A file of 150 MB went to S3 within the new timeouts.
 Rollback: deploy ``851b6c5`` the same way; no database step. Queued tasks run with the old
 version, too.
 
+2026-12-23 pages for guests from memory
+---------------------------------------
+
+``851b6c5`` gives visitors without a login finished pages and feeds from the memory of the
+web processes (:doc:`guest_pages`). ``migrate`` creates triggers on the content tables; there
+is no migration.
+
+Deployed ``851b6c5`` on 2026-12-23 to staging and then production with ``just
+deploy-one homepage <host>``.
+Verified on both hosts: web and worker are active with ``NRestarts=0``, the journal holds
+no error since the start and ``just smoke`` passes. On production,
+116 public addresses of the site and the portfolio are the same from the cache and past it,
+except for tokens.
+On staging, changed titles, a draft, its preview, a moderated comment, a protected and an
+unpublished post and lost database connections showed at once in all four processes.
+Measured locally with production settings and four processes: a list took 0.8 instead of 28 ms
+of computing time and the site answered 2,570 instead of 126 requests per second.
+Rollback: ``DJANGO_GUESTCACHE=False`` (:doc:`guest_pages`, "Switch it off"). ``ca432ff`` is the last version
+without the cache; it runs with the triggers.
+
 2026-12-23 leaner pages and feeds, django-cast 0c4eb56c
 -------------------------------------------------------
 

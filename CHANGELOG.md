@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Update django-cast on develop from `fef9b2ee` to `422e9eb8` (0.2.71). The texts around the
+- Update django-cast on develop from `fef9b2ee` to `00c5075d` (0.2.71). The texts around the
   audio players are translatable and included in German. This site declares its pages as
   English, so they stay the same. No migration.
 

@@ -212,6 +212,20 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-24 player texts follow the page language, django-cast 00c5075d
+----------------------------------------------------------------------
+
+``9a90a46`` and ``de31632`` update django-cast from ``fef9b2ee`` to ``00c5075d``: the texts around the player
+follow the language of the page. All pages of this site declare ``en-us``, so nothing changes for visitors.
+No migration.
+
+Deployed ``de31632`` on 2026-12-24 to staging and then production with ``just deploy-one homepage
+<host>``. No open database tasks before the production restart.
+Verified on both hosts: web and worker are active with ``NRestarts=0``, the four processes are warmed up,
+scheduled publishing runs, the page cache answers and ``just smoke`` passes. 320 public addresses answer
+as before, apart from the names of the player scripts.
+Rollback: deploy ``2477620`` the same way; no database step.
+
 2026-12-24 no dead feeds in the default cache, django-cast fef9b2ee
 -------------------------------------------------------------------
 

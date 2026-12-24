@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Update django-cast on develop from `8246f84a` to `fef9b2ee` (0.2.71). Finished feeds no
+  longer pile up in the default cache, where nobody read them since the pages for guests
+  come from memory. Editors who use Wagtail in German get German field names, help texts
+  and messages; the windows to choose audio, video and transcripts have their tabs back.
+  The public pages and feeds stay the same. Migration `cast.0104` changes labels only,
+  no table.
+
 - On the servers, the four web processes share the memory of the loaded site, and during
   a restart visitors wait for a few seconds instead of getting an error (`docs/deploy.rst`,
   "Server Processes").

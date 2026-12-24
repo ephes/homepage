@@ -212,6 +212,23 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-24 no dead feeds in the default cache, django-cast fef9b2ee
+-------------------------------------------------------------------
+
+``3deebdf`` updates django-cast from ``8246f84a`` to ``fef9b2ee``: django-cast respects the switched-off
+feed cache of this site and no longer writes every built feed to the default cache. Migration
+``cast.0104`` changes labels only and runs no SQL.
+
+Deployed ``3deebdf`` on 2026-12-24 to staging and then production with ``just deploy-one homepage
+<host>``. No open database tasks before the production restart.
+Verified on both hosts: web and worker are active with ``NRestarts=0``, the four processes are warmed up,
+scheduled publishing runs, the pages for guests are the same from memory and past it, and ``just
+smoke`` passes. 71 public pages answer as before, and both feeds with all their headers, compressed and
+as ``304``. Requests for the feeds left no new file in the cache directory.
+On production, 267 files with 23 MB of old feeds are still there. Django removes some when the cache
+reaches 10,000 entries; it holds 4,871.
+Rollback: deploy ``9a06779`` the same way; no database step.
+
 2026-12-23 one loaded site for four processes
 ---------------------------------------------
 

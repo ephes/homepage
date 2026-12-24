@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Update django-cast on develop from `fef9b2ee` to `422e9eb8` (0.2.71). The texts around the
+  audio players are translatable and included in German. This site declares its pages as
+  English, so they stay the same. No migration.
+
 - Update django-cast on develop from `8246f84a` to `fef9b2ee` (0.2.71). Finished feeds no
   longer pile up in the default cache, where nobody read them since the pages for guests
   come from memory. Editors who use Wagtail in German get German field names, help texts

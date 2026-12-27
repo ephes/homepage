@@ -226,6 +226,22 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-27 one blog in German, no link secrets in the log, sqlparse 0.6.1
+-------------------------------------------------------------------------
+
+``2f785be`` declares the pages and feeds of "Claas und Nora sagen Hallo" as German (`Page Language`_), logs
+the URL pattern instead of the path (`Logging`_) and updates sqlparse to 0.6.1 (CVE-2026-112307) and
+django-cast from ``00c5075d`` to ``59a4c3e5``. No migration.
+
+Deployed ``2f785be`` on 2026-12-27 to staging and then production with ``just deploy-one homepage
+<host>``.
+Verified on both hosts: web and worker are active with ``NRestarts=0``, the timers are active and ``just
+smoke`` passes. 87 addresses of the blog are in German, with the same addresses, feed GUIDs and dates; 158
+other addresses answer as before. German and English pages asked for in turn keep their language. An
+episode plays. A made-up newsletter link and an unknown address left no path in the journal.
+Rollback: deploy ``de31632`` the same way; no database step. To take back only the language, remove the
+entry in ``PATH_LANGUAGES``.
+
 2026-12-24 player texts follow the page language, django-cast 00c5075d
 ----------------------------------------------------------------------
 

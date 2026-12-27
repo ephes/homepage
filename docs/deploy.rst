@@ -226,6 +226,23 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-27 no reported inline scripts, videos load on play
+----------------------------------------------------------
+
+``219f5aa`` moves the scripts of the blog list and the posts to static files, allows the two early color mode
+scripts by their hash (``docs/csp.rst``) and underlines the links in the newsletter form and in webmentions.
+It updates cast-bootstrap5 from ``57bd1ec0`` to ``1348a878`` and django-cast from ``59a4c3e5`` to
+``b23122dd``, where a video with a poster loads only when it is played. No migration.
+
+Deployed ``219f5aa`` on 2026-12-27 to staging and then production with ``just deploy-one homepage
+<host>``.
+Verified on both hosts: ``just smoke`` passes. In a browser, 13 pages report no violation of the policy; the
+search for "python" does, because it lists the old post with the embedded notebook. The color mode is set
+before the first frame and the switch keeps its value after a reload. The video in the blog list sends no
+request before it is started, and plays. Copying the link and sharing to Mastodon work. Lighthouse 13.9.1
+on production: Accessibility and Best Practices are 100 on the blog list and on a post, mobile and desktop.
+Rollback: deploy ``2f785be`` the same way; no database step.
+
 2026-12-27 one blog in German, no link secrets in the log, sqlparse 0.6.1
 -------------------------------------------------------------------------
 

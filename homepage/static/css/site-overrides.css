@@ -417,3 +417,14 @@ code {
 .legal-page .legal-objection > :last-child {
   margin-block-end: 0;
 }
+
+/* Webmentions: Links auch ohne Farbe erkennbar, Namen über Antworten groß genug zum Tippen. */
+.webmentions-container .list-group-item a {
+  text-decoration: underline;
+}
+
+.webmentions-container h5 a {
+  display: inline-block;
+  min-width: 24px;
+  line-height: 24px;
+}

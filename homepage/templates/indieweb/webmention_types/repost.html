@@ -28,6 +28,8 @@
         <a href="{{ webmention.source_url }}" rel="nofollow noopener ugc" referrerpolicy="no-referrer">
           {% if webmention.published %}
             {{ webmention.published|date:"F j, Y" }}
+          {% else %}
+            {% trans "View repost" %}
           {% endif %}
         </a>
       </small>

@@ -19,12 +19,28 @@ The first policy:
   ``form-action 'self'``;
 * ``frame-ancestors 'self'`` (the Wagtail page preview frames the site from its
   own origin; ``X-Frame-Options: DENY`` still applies elsewhere);
-* scripts from the site, ``https://plausible.io`` and ``https://cdn.jsdelivr.net``
-  (no inline scripts, so inline ``<script>`` blocks are reported);
+* scripts from the site, ``https://plausible.io`` and ``https://cdn.jsdelivr.net``,
+  and two inline scripts by their hash (see "Inline Scripts"). Every other inline
+  ``<script>`` block is reported;
 * styles from the site and jsDelivr, inline styles allowed;
 * images from the site, ``data:`` and any ``https:`` source (webmention avatars);
 * media from the site, the CloudFront domain and ``https://s3.amazonaws.com``;
 * fonts from the site, ``data:`` and jsDelivr; connections to the site and Plausible.
+
+Inline Scripts
+--------------
+
+Lighthouse counts reports as an issue, so the public pages must not cause any. Scripts
+belong in static files. Two run inline because they set the color mode before the first
+paint: the one of cast-bootstrap5 (``cast_bootstrap5.csp.COLOR_MODE_SCRIPT_HASH``) and
+``portfolio/_head.js`` of the portfolio. Settings compute both hashes from the scripts, so
+nothing has to be updated by hand. Nonces are no option: visitors who are not logged in
+share the same stored HTML (:doc:`guest_pages`).
+
+Some pages for logged-in users still have inline scripts and cause reports: the Wagtail
+admin, the Micropub form and its preview, and the e-mail settings of allauth. So does the
+page after posting a comment without JavaScript, and the post ``scatter-plot-quartiles``,
+whose stored text brings its own script and frame for a notebook.
 
 Reports
 -------
@@ -75,7 +91,5 @@ Reading the reports on production::
 Next steps
 ----------
 
-Collect reports for a while, move inline scripts to static files or nonces
-(``{{ csp_nonce }}``, which needs ``CSP.NONCE`` in the directive and pages that are
-not cached with a fixed nonce), then copy the directives that produce no
-legitimate reports into ``SECURE_CSP`` to enforce them.
+Collect reports for a while, move the remaining inline scripts to static files, then copy
+the directives that produce no legitimate reports into ``SECURE_CSP`` to enforce them.

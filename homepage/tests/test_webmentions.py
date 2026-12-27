@@ -373,3 +373,11 @@ def test_undated_webmentions_stay_last_in_input_order_as_clock_advances(monkeypa
     ]
     assert [webmention.author_name for webmention in first] == expected
     assert [webmention.author_name for webmention in second] == expected
+
+
+@pytest.mark.parametrize("mention_type", ["repost", "mention", "reply"])
+def test_source_link_of_an_undated_webmention_has_a_text(mention_type):
+    webmention = Webmention(mention_type=mention_type, source_url="https://remote.example/post", author_name="Ada")
+    rendered = render_to_string(f"indieweb/webmention_types/{mention_type}.html", {"webmention": webmention})
+
+    assert f"View {mention_type}" in rendered

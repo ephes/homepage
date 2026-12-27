@@ -42,8 +42,8 @@
 
     {% with share_url=absolute_page_url|urlencode share_title=page.seo_title|default:page.title|urlencode %}
       <div class="cast-post-footer">
-        <nav class="cast-share-links" aria-label="{% trans "Share this post" %}">
-          <a class="cast-share-link" href="#" data-cast-share-fediverse data-share-url="{{ absolute_page_url }}" data-share-title="{{ page.seo_title|default:page.title }}" aria-label="{% trans "Share on Fediverse" %}">
+        <nav class="cast-share-links" data-cast-share aria-label="{% trans "Share this post" %}">
+          <a class="cast-share-link" href="#" data-cast-share-fediverse data-label-instance="{% translate 'Enter your Mastodon instance (e.g. mastodon.social)' as label %}{{ label|force_escape }}" data-share-url="{{ absolute_page_url }}" data-share-title="{{ page.seo_title|default:page.title }}" aria-label="{% trans "Share on Fediverse" %}">
             <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
               <path d="M11.19 12.195c2.016-.24 3.77-1.475 3.99-2.603.348-1.778.32-4.339.32-4.339 0-3.47-2.286-4.488-2.286-4.488C12.062.238 10.083.017 8.027 0h-.05C5.92.017 3.942.238 2.79.765c0 0-2.285 1.017-2.285 4.488l-.002.662c-.004.64-.007 1.35.011 2.091.083 3.394.626 6.74 3.78 7.57 1.454.383 2.703.463 3.709.408 1.823-.1 2.847-.647 2.847-.647l-.06-1.317s-1.303.41-2.767.36c-1.45-.05-2.98-.156-3.215-1.928a4 4 0 0 1-.033-.496s1.424.346 3.228.428c1.103.05 2.137-.064 3.188-.189zm1.613-2.47H11.13v-4.08c0-.859-.364-1.295-1.091-1.295-.804 0-1.207.517-1.207 1.541v2.233H7.168V5.89c0-1.024-.403-1.541-1.207-1.541-.727 0-1.091.436-1.091 1.296v4.079H3.197V5.522q0-1.288.66-2.046c.456-.505 1.052-.764 1.793-.764.856 0 1.504.328 1.933.983L8 4.39l.417-.695c.429-.655 1.077-.983 1.934-.983.74 0 1.336.259 1.791.764q.662.757.661 2.046z" fill="currentColor"></path>
             </svg>
@@ -58,7 +58,7 @@
               <path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V4zm2-1a1 1 0 0 0-1 1v.217l7 4.2 7-4.2V4a1 1 0 0 0-1-1H2zm13 2.383-4.708 2.825L15 11.105V5.383zm-.034 6.876-5.64-3.471L8 9.583l-1.326-.795-5.64 3.47A1 1 0 0 0 2 13h12a1 1 0 0 0 .966-.741zM1 11.105l4.708-2.897L1 5.383v5.722z"></path>
             </svg>
           </a>
-          <button type="button" class="cast-share-link" data-cast-copy-link data-url="{{ absolute_page_url }}" aria-label="{% trans "Copy link" %}">
+          <button type="button" class="cast-share-link" data-cast-copy-link data-label-copied="{% translate 'Link copied' as label %}{{ label|force_escape }}" data-url="{{ absolute_page_url }}" aria-label="{% trans "Copy link" %}">
             <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
               <path d="M4.715 6.542 3.343 7.914a3 3 0 1 0 4.243 4.243l1.828-1.829A3 3 0 0 0 8.586 5.5L8 6.086a1.002 1.002 0 0 0-.154.199 2 2 0 0 1 .861 3.337L6.88 11.45a2 2 0 1 1-2.83-2.83l.793-.792a4.018 4.018 0 0 1-.128-1.287z" fill="currentColor"></path>
               <path d="M6.586 4.672A3 3 0 0 0 7.414 9.5l.775-.776a2 2 0 0 1-.896-3.346L9.12 3.55a2 2 0 1 1 2.83 2.83l-.793.792c.112.42.155.855.128 1.287l1.372-1.372a3 3 0 1 0-4.243-4.243L6.586 4.672z" fill="currentColor"></path>
@@ -76,70 +76,5 @@
     {% endwith %}
 
     {% weeknotes_signup %}
-
-    <script>
-      (function () {
-        'use strict';
-
-        // Fediverse/Mastodon share
-        var fediverseLinks = document.querySelectorAll('[data-cast-share-fediverse]');
-        Array.prototype.forEach.call(fediverseLinks, function (link) {
-          link.addEventListener('click', function (e) {
-            e.preventDefault();
-            var shareUrl = link.getAttribute('data-share-url');
-            var shareTitle = link.getAttribute('data-share-title');
-            var instance = null;
-            try { instance = localStorage.getItem('cast-mastodon-instance'); } catch (err) {}
-            if (!instance) {
-              instance = window.prompt('{% trans "Enter your Mastodon instance (e.g. mastodon.social)" as instance_question %}{{ instance_question|escapejs }}');
-              if (!instance) return;
-            }
-            instance = instance.trim().replace(/^https?:\/\//, '').replace(/^@/, '').replace(/\/+$/, '');
-            if (!instance) return;
-            try { localStorage.setItem('cast-mastodon-instance', instance); } catch (err) {}
-            var text = shareTitle + '\n' + shareUrl;
-            window.open('https://' + instance + '/share?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer');
-          });
-        });
-
-        // Copy Link
-        var copyButtons = document.querySelectorAll('[data-cast-copy-link]');
-        var copyStatus = document.getElementById('cast-copy-status');
-        if (navigator.clipboard) {
-          Array.prototype.forEach.call(copyButtons, function (btn) {
-            var timer = null;
-            btn.addEventListener('click', function () {
-              var url = btn.getAttribute('data-url');
-              navigator.clipboard.writeText(url).then(function () {
-                if (timer) clearTimeout(timer);
-                btn.classList.add('copied');
-                if (copyStatus) copyStatus.textContent = '{% trans "Link copied" %}';
-                timer = setTimeout(function () {
-                  btn.classList.remove('copied');
-                  if (copyStatus) copyStatus.textContent = '';
-                  timer = null;
-                }, 2000);
-              });
-            });
-          });
-        } else {
-          Array.prototype.forEach.call(copyButtons, function (btn) { btn.hidden = true; });
-        }
-
-        // Web Share API
-        var shareButtons = document.querySelectorAll('[data-cast-web-share]');
-        if (navigator.share) {
-          Array.prototype.forEach.call(shareButtons, function (btn) {
-            btn.hidden = false;
-            btn.addEventListener('click', function () {
-              navigator.share({
-                title: btn.getAttribute('data-title'),
-                url: btn.getAttribute('data-url')
-              });
-            });
-          });
-        }
-      })();
-    </script>
   </article>
 {% endblock %}

@@ -4,9 +4,8 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <script>document.documentElement.classList.add("has-js");</script>
-    {# Gespeicherte Darstellung vor dem ersten Zeichnen setzen (kein Aufblitzen); „System“ folgt dem Gerät. #}
-    <script>(function () { var root = document.documentElement, choice; try { choice = localStorage.getItem("portfolio-theme"); } catch (e) {} if (choice !== "light" && choice !== "dark") choice = "system"; root.dataset.themeChoice = choice; if (choice !== "system") root.dataset.theme = choice; })();</script>
+    {# Eigene Datei, damit die Content-Security-Policy ihren Hash kennt (docs/csp.rst). #}
+    <script>{% include "portfolio/_head.js" %}</script>
     <meta name="description" content="{% block meta_description %}Portfolio{% if portfolio_site_settings.brand_name %} von {{ portfolio_site_settings.brand_name }}{% endif %}{% endblock %}">
     {% block meta_robots %}{% endblock %}
     <title>{% block title %}{{ page.seo_title|default:page.title }}{% endblock %}</title>

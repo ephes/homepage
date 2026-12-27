@@ -16,6 +16,16 @@
   keyboard shortcuts of the custom audio player are readable; this site uses the Podlove
   player, which does not show them. No migration.
 
+- PageSpeed: public pages no longer violate the report-only Content-Security-Policy, except
+  for one old post with an embedded notebook. The hero lines of the blog list and the share
+  links of a post are static files now; the two scripts that set the color mode early are
+  allowed by their hash (`docs/csp.rst`). Relocks cast-bootstrap5 to `1348a878`.
+
+- PageSpeed: a video with a poster loads only when it is started; the talk in the blog list
+  used to start loading 240 MB. Links in the newsletter form and in webmentions are
+  underlined, reposts without a date have a link text. Relocks django-cast to
+  `b23122dd`. No migration.
+
 - Update django-cast on develop from `fef9b2ee` to `00c5075d` (0.2.71). The texts around the
   audio players are translatable and included in German. They stay the same on the English
   pages. No migration.

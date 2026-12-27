@@ -62,7 +62,7 @@ def test_navigation_of_the_site_is_german(client, pages):
         assert text not in english
     assert ">Home<" in english
     assert "Mastodon profile for" in english
-    assert "'Enter your Mastodon instance (e.g. mastodon.social)'" in english
+    assert 'data-label-instance="Enter your Mastodon instance (e.g. mastodon.social)"' in english
     assert "Enter your Mastodon instance" not in german
 
 

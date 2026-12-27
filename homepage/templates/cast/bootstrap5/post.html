@@ -91,7 +91,7 @@
             var instance = null;
             try { instance = localStorage.getItem('cast-mastodon-instance'); } catch (err) {}
             if (!instance) {
-              instance = window.prompt('Enter your Mastodon instance (e.g. mastodon.social)');
+              instance = window.prompt('{% trans "Enter your Mastodon instance (e.g. mastodon.social)" as instance_question %}{{ instance_question|escapejs }}');
               if (!instance) return;
             }
             instance = instance.trim().replace(/^https?:\/\//, '').replace(/^@/, '').replace(/\/+$/, '');

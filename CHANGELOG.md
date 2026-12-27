@@ -2,9 +2,23 @@
 
 ## Unreleased
 
+- The pages and feeds of the blog "Claas und Nora sagen Hallo" are declared as German and
+  have German buttons, dates and player texts; before, they said they were English. Addresses
+  and feed IDs stay the same, and so do all other pages (`docs/deploy.rst`, "Page Language").
+
+- The log shows the URL pattern of a failed request instead of its path, so the secret
+  part of newsletter and password reset links no longer gets into the journal
+  (`docs/deploy.rst`, "Logging").
+
+- Update sqlparse to 0.6.1 (CVE-2026-112307).
+
+- Update django-cast on develop from `00c5075d` to `59a4c3e5` (0.2.71). The keys in the
+  keyboard shortcuts of the custom audio player are readable; this site uses the Podlove
+  player, which does not show them. No migration.
+
 - Update django-cast on develop from `fef9b2ee` to `00c5075d` (0.2.71). The texts around the
-  audio players are translatable and included in German. This site declares its pages as
-  English, so they stay the same. No migration.
+  audio players are translatable and included in German. They stay the same on the English
+  pages. No migration.
 
 - Update django-cast on develop from `8246f84a` to `fef9b2ee` (0.2.71). Finished feeds no
   longer pile up in the default cache, where nobody read them since the pages for guests

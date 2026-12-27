@@ -132,6 +132,8 @@ MIDDLEWARE = [
     "django.middleware.csp.ContentSecurityPolicyMiddleware",
     "homepage.portfolio.hosts.PortfolioHostMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    # The language of the pages in PATH_LANGUAGES. Below the cache for guests, which production puts further up.
+    "homepage.core.language.path_language",
     "django.middleware.common.CommonMiddleware",
     # No analytics and an origin-only referrer on newsletter links (docs/newsletter.rst).
     # Below CommonMiddleware, so a changed body gets its Content-Length there;
@@ -208,6 +210,9 @@ TIME_ZONE = "UTC"
 
 # See: https://docs.djangoproject.com/en/dev/ref/settings/#language-code
 LANGUAGE_CODE = "en-us"
+
+# Pages and feeds below these paths are in another language (docs/deploy.rst, "Page Language").
+PATH_LANGUAGES = {"/blogs/das_claas_und_nora_blog/": "de"}
 
 # See: https://docs.djangoproject.com/en/dev/ref/settings/#site-id
 SITE_ID = 1

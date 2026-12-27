@@ -147,6 +147,20 @@ Migration ``users.0004`` adds the PostgreSQL index that Wagtail's search needs a
 not create itself. Without it, every search reads the whole table of indexed pages. When
 a Wagtail release brings its own index on ``title || body``, drop ours in a new migration.
 
+Page Language
+-------------
+
+The site is English (``LANGUAGE_CODE = "en-us"``). ``PATH_LANGUAGES`` in ``config/settings/base.py`` names the
+paths that are in another language: everything below ``/blogs/das_claas_und_nora_blog/`` is German, with
+``<html lang="de">``, German buttons, dates and player texts and ``<language>de</language>`` in the feeds.
+``homepage.core.language.path_language`` sets the language for the time of the request and takes it back afterwards;
+the four web processes serve both languages. Nothing is stored in the database, the addresses and the IDs in the feeds
+do not depend on it. Way back: remove the entry and deploy.
+
+* When the slug of the blog changes, change the path here too.
+* Answers from other addresses stay English, for example the messages after sending a comment.
+* The Podlove player itself always uses the language of the browser.
+
 Resume images
 -------------
 
@@ -3370,6 +3384,14 @@ inherit the root level reach the journal from ``WARNING``; libraries that set
 their own level keep it (the ``db_worker`` command, for example, logs
 ``django_tasks`` at ``INFO``). ``homepage/tests/test_production_logging.py``
 applies the configuration in a fresh process and counts the lines.
+
+A failed request (4xx, 5xx) appears with its status and its URL pattern instead of its path, e.g.
+``Not Found: /blogs/newsletter/confirm/<str:token>/``: the links of the newsletter and of a password reset
+carry their secret in the path. An address that no pattern knows is ``(no matching URL)``. The message
+of an exception stays, but parts of the path with 16 or more characters are ``[Filtered]`` there. The
+reason of a failed CSRF check is missing, because it can quote the referrer. This is
+``homepage.core.log_format.RequestFormatter``; Sentry and the error mails do not use it. Which page
+failed is in Sentry and in the :ref:`error mail <error-mails>`. In your own log calls, leave keys and addresses out.
 
 .. _sentry-privacy:
 

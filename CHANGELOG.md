@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The React theme gets the large cover picture of a post from this site instead of CloudFront
+  (`/cast-react/cover/`), which saves a phone about half a second. Headings, picture links and
+  embedded frames in old posts have proper levels and names for screen readers.
+
 - Offer the Web Components theme (cast-webcomponents, from a Git commit; not on PyPI) in the theme menu as
   "Web Components". Django renders its pages, there is no build step. Its templates for this site
   are in `templates/cast/webcomponents/`. No migration and no change of the default theme.

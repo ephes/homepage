@@ -226,6 +226,20 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-28 menu entry "Newsletter", scheduled date of posts, django-cast ae59a3fc
+---------------------------------------------------------------------------------
+
+``57073a5`` updates django-cast from ``b23122dd`` to ``ae59a3fc``. The menu entry for the newsletter subscribers
+is called "Newsletter" and is no longer cut off. A new post that goes live on schedule shows the scheduled
+date. Migration ``cast.0105`` adds the empty column ``Post.automatic_visible_date`` and changes no data.
+
+Deployed ``57073a5`` on 2026-12-28 to staging and then production with ``just deploy-one
+homepage <host>``.
+Verified on both hosts: web and worker are active with ``NRestarts=0``, the timers are active, ``cast.0105`` is
+applied and ``just smoke`` passes; the feed and its newest entry answer 200. On staging, the menu entry is
+readable in a browser in German and English, at desktop and phone width.
+Rollback: deploy ``e179b68`` the same way; the column can stay, no database step.
+
 2026-12-27 no reported inline scripts, videos load on play
 ----------------------------------------------------------
 

@@ -17,6 +17,7 @@ GUESTCACHE = (
 def exported():
     names = [
         "cast-bootstrap5",
+        "cast-htmx",
         "cast-react",
         "cast-svelte",
         "cast-vue",
@@ -38,7 +39,7 @@ def test_only_allowlisted_git_sources_are_excluded(exported, capsys):
         "registry-transitive==1.0 ; sys_platform == 'win32'",
     ]
     output = capsys.readouterr().out
-    assert output.count("Not registry-audited:") == 8
+    assert output.count("Not registry-audited:") == len(audit_dependencies.GIT_SOURCES)
     assert f"Not registry-audited: wagtail-guestcache @ {'a' * 40}" in output
 
 

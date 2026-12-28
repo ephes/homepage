@@ -1,0 +1,20 @@
+{% extends "cast/htmx/base.html" %}
+{% load i18n %}
+
+{% block additionalheaders %}
+  {{ block.super }}
+  <link rel="me" href="https://fedi.wersdoerfer.de/@jochen">
+{% endblock additionalheaders %}
+
+{% block nav_links %}
+  <li><a href="{% url 'home' %}">{% translate "Home" %}</a></li>
+  <li><a href="/blogs/ephes_blog/"{% if blog.slug == "ephes_blog" %} aria-current="true"{% endif %}>Jochens Blog</a></li>
+  <li><a href="{% url 'jochen' %}">Jochen</a></li>
+  <li><a href="{% url 'katharina' %}">Katharina</a></li>
+  {% if request.user.is_authenticated %}<li><a href="{% url 'account_logout' %}">{% translate "Sign Out" %}</a></li>{% endif %}
+{% endblock nav_links %}
+
+{# Newsletter, imprint and privacy (docs/newsletter.rst, docs/legal.rst). #}
+{% block footer_links %}
+  {% if show_legal_links or weeknotes_signup_url %}<nav aria-label="Footer">{% include "pages/_footer_links.html" %}</nav>{% endif %}
+{% endblock footer_links %}

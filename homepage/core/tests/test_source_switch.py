@@ -12,6 +12,7 @@ import commands
 DEV_PACKAGES = (
     "cast-vue",
     "cast-react",
+    "cast-htmx",
     "cast-svelte",
     "cast-bootstrap5",
     "django-cast",

@@ -1,0 +1,23 @@
+{% extends "cast/htmx/post.html" %}
+{% load webmention_tags weeknotes_newsletter %}
+
+{% block meta %}
+  {{ block.super }}
+  {% webmention_endpoint_link %}
+{% endblock meta %}
+
+{% block social_meta %}
+  {{ block.super }}
+  {% if blog.slug == "ephes_blog" %}<meta name="twitter:creator" content="@ephes">{% endif %}
+{% endblock social_meta %}
+
+{% block after_post %}
+  {% webmention_count page.full_url as wm_count %}
+  {% if wm_count > 0 %}
+    <section class="field webmentions prose">
+      <h2 class="label">Webmentions</h2>
+      {% show_webmentions page.full_url %}
+    </section>
+  {% endif %}
+  {% weeknotes_signup %}
+{% endblock after_post %}

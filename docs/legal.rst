@@ -58,9 +58,8 @@ Where the texts are
 * ``_legal_links.html``: the two footer links, included by ``_footer_links.html``, which
   all themes use and which also has the newsletter link (:doc:`newsletter`).
 
-The Bootstrap and plain themes show the links in the site's own ``base.html`` overrides, and
-the Vue theme in the ``site_links`` block of its footer. In the React theme the script draws
-the footer of the blog pages, so the links are a second line below it (``_site_footer.html``). React's error pages
+The Bootstrap and plain themes show the links in the site's own ``base.html`` overrides,
+the Vue and React themes in the ``site_links`` block of their footer. React's error pages
 have no footer and link only to the start page.
 
 Keeping the privacy policy true

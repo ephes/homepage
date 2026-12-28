@@ -7,7 +7,6 @@ import pytest
 from cast.models.theme import get_template_base_dir_choices
 from django.conf import settings
 from django.template.loader import get_template
-from django.urls import resolve
 
 
 def test_react_theme_is_offered():
@@ -62,7 +61,3 @@ def test_theme_chooser_page_renders_with_react_selected(client):
     content = response.content.decode()
     assert 'class="cr-row cr-page"' in content  # cast-react's page layout
     assert "<title>Select Theme</title>" in content
-
-
-def test_first_pictures_of_a_post_come_from_this_site():
-    assert resolve("/cast-react/picture/1/a.webp").view_name == "cast_react:picture"

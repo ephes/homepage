@@ -68,8 +68,8 @@ urlpatterns = [
     # re_path(r"^docs/", include_docs_urls(title="My Blog API service")),
     # Cast Blog
     path("blogs/", include("cast.urls", namespace="cast")),
-    # First pictures of a post in the React theme from here instead of CloudFront
-    path("cast-react/", include("cast_react.urls")),
+    # First pictures of a post for phones, from here instead of CloudFront
+    path("page-pictures/", include("cast.picture_urls")),
     # Fediverse redirects etc.
     path("", include("homepage.fedi.urls", namespace="fedi")),
     # Resume

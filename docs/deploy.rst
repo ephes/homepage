@@ -226,6 +226,17 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-28 German wording of the Web Components theme
+-----------------------------------------------------
+
+``4e1f7f8`` updates cast-webcomponents from ``dc8cdcad`` to ``3d691d02``: its German texts have a context of their own and
+no longer mix with those of other packages. Above posts on a German blog the theme now says "Beitrag" instead of "Abschicken". No migration.
+
+Deployed ``4e1f7f8`` on 2026-12-28 to staging and then production with ``just deploy-one homepage <host>``.
+Verified on both hosts: the labels of all themes, and the default view is the same as before; on staging, the theme in
+WebKit and Firefox. Web and worker are active with ``NRestarts=0`` and ``just smoke`` passes.
+Rollback: deploy ``698b064`` the same way; no database step.
+
 2026-12-28 four themes: React and Vue redesigned, Svelte and Web Components new
 -------------------------------------------------------------------------------
 

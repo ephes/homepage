@@ -263,7 +263,9 @@ Verified on both hosts: web and worker are active with ``NRestarts=0``, the new 
 ``just smoke`` passes. On staging, with the two builds of django-cast before this one: the preview of a draft with
 30 new photos of 6.7 MB loaded in 0.4 s and was complete after about 4 minutes without a reload; a post
 published while the worker was busy showed the originals until its sizes were ready; a missing original was
-marked. The last change, for themes that show some images without ``<picture>``, was tested only locally.
+marked. The final build was then tried on staging with 18 photos in all five themes: every preview loaded within
+0.6 s and completed without a reload, a post published in the editor meanwhile showed the originals and then its
+sizes. Known limit: a photo opened large while its size is missing stays grey until it is opened again.
 Rollback: deploy ``601f55b`` the same way; no database step.
 
 2026-12-28 menu entry "Newsletter", scheduled date of posts, django-cast ae59a3fc

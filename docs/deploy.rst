@@ -226,6 +226,17 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-29 late fonts in the Web Components theme
+-------------------------------------------------
+
+``762980c`` updates cast-webcomponents from ``503d2773`` to ``606aabcc``: a font that arrives after the page is painted is used
+from the next page on, so that it no longer moves the page. No migration.
+
+Deployed ``762980c`` on 2026-12-29 to staging and then production with ``just deploy-one homepage <host>``.
+Verified on both hosts: on a slow phone in Chrome the list of episodes no longer shifts (0.12 before, now 0), ``just smoke``
+passes, no errors in the journal, and the default view is the same as before.
+Rollback: deploy ``943708a`` the same way; no database step.
+
 2026-12-28 corrections to the four themes in the evening
 --------------------------------------------------------
 

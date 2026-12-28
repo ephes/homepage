@@ -1,5 +1,5 @@
 {% extends "cast/webcomponents/post.html" %}
-{% load webmention_tags weeknotes_newsletter %}
+{% load cast_webcomponents webmention_tags weeknotes_newsletter %}
 
 {% block meta %}
   {{ block.super }}
@@ -16,7 +16,7 @@
   {% if wm_count > 0 %}
     <section class="field webmentions prose">
       <h2 class="label">Webmentions</h2>
-      {% show_webmentions page.full_url %}
+      {% filter cast_webcomponents_headings:2 %}{% show_webmentions page.full_url %}{% endfilter %}
     </section>
   {% endif %}
   {% weeknotes_signup %}

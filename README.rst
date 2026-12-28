@@ -151,7 +151,7 @@ requirements retain their interpreter/platform markers, so the audit covers the
 current environment (CI uses Linux/Python 3.15.2). Optional groups and separately
 resolved prek hook environments are outside this export.
 
-The first-party Git requirements (cast-bootstrap5, cast-htmx, cast-react, cast-vue,
+The first-party Git requirements (cast-bootstrap5, cast-webcomponents, cast-react, cast-vue,
 django-cast, django-indieweb, django-resume and wagtail-guestcache from
 ``packages/wagtail-guestcache`` in cast_hosting) are printed with their locked commits and
 excluded from registry matching; their registry transitives remain audited.

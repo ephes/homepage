@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent
 # Package name -> (repository under github.com/ephes, subdirectory in it)
 GIT_SOURCES = {
     "cast-bootstrap5": ("cast-bootstrap5", None),
-    "cast-htmx": ("cast-htmx", None),
+    "cast-webcomponents": ("cast-webcomponents", None),
     "cast-react": ("cast-react", None),
     "cast-svelte": ("cast-svelte", None),
     "cast-vue": ("cast-vue", None),

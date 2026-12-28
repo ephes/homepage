@@ -88,7 +88,7 @@ THIRD_PARTY_APPS = [
     "cast",  # blog/podcast package
     "cast_vue.apps.CastVueConfig",  # cast_vue theme
     "cast_react.apps.CastReactConfig",  # cast_react theme
-    "cast_htmx.apps.CastHtmxConfig",  # cast_htmx theme
+    "cast_webcomponents.apps.CastWebcomponentsConfig",  # cast_webcomponents theme
     "cast_svelte.apps.CastSvelteConfig",  # cast_svelte theme
     "django_vite",  # cast_vue and cast_react themes
     "django_resume.apps.ResumeConfig",  # django-resume
@@ -542,7 +542,7 @@ CAST_CUSTOM_THEMES = [
     ("vue", "Vue.js"),
     ("bootstrap5", "Bootstrap 5"),
     ("react", "React"),
-    ("htmx", "htmx"),
+    ("webcomponents", "Web Components"),
     ("svelte", "Svelte"),
 ]
 

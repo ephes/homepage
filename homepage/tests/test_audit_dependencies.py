@@ -17,7 +17,7 @@ GUESTCACHE = (
 def exported():
     names = [
         "cast-bootstrap5",
-        "cast-htmx",
+        "cast-webcomponents",
         "cast-react",
         "cast-svelte",
         "cast-vue",

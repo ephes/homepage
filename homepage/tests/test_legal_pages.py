@@ -136,7 +136,7 @@ def test_other_pages_ignore_the_browser_language(client, blog, legal_pages_on): 
     assert "accept-language" not in response.get("Vary", "").lower()
 
 
-@pytest.mark.parametrize("theme", ["bootstrap5", "bootstrap4", "plain", "react", "svelte", "vue", "htmx"])
+@pytest.mark.parametrize("theme", ["bootstrap5", "bootstrap4", "plain", "react", "svelte", "vue", "webcomponents"])
 @pytest.mark.parametrize("enabled", [True, False])
 def test_footer_links_on_the_blog_list(client, blog, settings, vite_dev_mode, theme, enabled):  # noqa: F811
     settings.HOMEPAGE_LEGAL_PAGES = enabled

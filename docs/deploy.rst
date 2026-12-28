@@ -226,6 +226,21 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-28 image sizes of drafts in the background, django-cast 9b453a27
+------------------------------------------------------------------------
+
+``97a876f`` updates django-cast from ``ae59a3fc`` to ``9b453a27``. Saving a draft queues the missing sizes of its
+images for ``homepage-db-worker``. The preview opens at once with placeholders and shows each photo when it is
+ready; a photo whose file cannot be read is marked. No migration.
+
+Deployed ``97a876f`` on 2026-12-28 to staging and then production with ``just deploy-one homepage <host>``.
+Verified on both hosts: web and worker are active with ``NRestarts=0``, the new script is in the static files and
+``just smoke`` passes. On staging, with the two builds of django-cast before this one: the preview of a draft with
+30 new photos of 6.7 MB loaded in 0.4 s and was complete after about 4 minutes without a reload; a post
+published while the worker was busy showed the originals until its sizes were ready; a missing original was
+marked. The last change, for themes that show some images without ``<picture>``, was tested only locally.
+Rollback: deploy ``601f55b`` the same way; no database step.
+
 2026-12-28 menu entry "Newsletter", scheduled date of posts, django-cast ae59a3fc
 ---------------------------------------------------------------------------------
 

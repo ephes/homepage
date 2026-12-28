@@ -2,8 +2,9 @@
 
 ## Unreleased
 
-- The React theme gets the large cover picture of a post from this site instead of CloudFront
-  (`/cast-react/cover/`), which saves a phone about half a second. Headings, picture links and
+- The React theme gets the cover of a post, the picture its text begins with and the posters of its
+  videos from this site instead of CloudFront (`/cast-react/`), which saves a phone about half a
+  second. Posters are small now; one was a photo of 3 MB. Headings, picture links and
   embedded frames in old posts have proper levels and names for screen readers.
 
 - Offer the Web Components theme (cast-webcomponents, from a Git commit; not on PyPI) in the theme menu as

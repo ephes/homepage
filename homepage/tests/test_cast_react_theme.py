@@ -64,5 +64,5 @@ def test_theme_chooser_page_renders_with_react_selected(client):
     assert "<title>Select Theme</title>" in content
 
 
-def test_large_cover_pictures_come_from_this_site():
-    assert resolve("/cast-react/cover/1/a.webp").view_name == "cast_react:cover"
+def test_first_pictures_of_a_post_come_from_this_site():
+    assert resolve("/cast-react/picture/1/a.webp").view_name == "cast_react:picture"

@@ -226,6 +226,20 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-28 corrections to the four themes in the evening
+--------------------------------------------------------
+
+``943708a`` pins cast-vue ``20552d19``, cast-react ``44753e9d`` and cast-webcomponents ``503d2773``: lighter pictures on
+phones, the real size of covers in the Vue theme, no page wider than the window in WebKit for lists with galleries in the
+Web Components theme, and sound that goes on in the React theme. No migration.
+
+Deployed on 2026-12-28 to staging and then production with ``just deploy-one homepage <host>`` in steps: ``0ea76a9``,
+``c91cc8f``, ``943708a``. Verified on both hosts: the themes in WebKit, Firefox and Chrome, ``just smoke`` passes, no
+errors in the journal, and the default view is the same as before.
+Lighthouse on production (median of three, phone and desktop): the four themes have 100 on every kind of page, apart
+from performance 99 on phones for the post with a hundred pictures (all but Svelte), and SEO where a page is ``noindex``.
+Rollback: deploy ``c2d76dc`` the same way; no database step.
+
 2026-12-28 German wording of the Web Components theme
 -----------------------------------------------------
 

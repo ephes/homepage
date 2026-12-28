@@ -226,6 +226,20 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-28 four themes: React and Vue redesigned, Svelte and Web Components new
+-------------------------------------------------------------------------------
+
+``698b064`` pins cast-vue ``4e18972e``, cast-react ``4a49d7c``, cast-svelte ``03fc5191`` and cast-webcomponents ``dc8cdcad``.
+Svelte and Web Components are new in the theme menu. The default theme stays the same. No migration.
+
+Deployed ``698b064`` on 2026-12-28 to staging and then production with ``just deploy-one homepage <host>``.
+Verified on staging and then on production in WebKit and Firefox (Playwright), phone and desktop: player, chapters,
+transcript that follows the sound, search, theme menu, dark mode, gallery, and sound that goes on between pages.
+Safari itself was not used. Screenshots of the default view before and after are the same. Web and worker are active with ``NRestarts=0``,
+no errors in the journal, and ``just smoke`` passes.
+Rollback: deploy ``97a876f`` the same way; no database step. Visitors who chose Svelte or Web Components then get
+the default theme.
+
 2026-12-28 image sizes of drafts in the background, django-cast 9b453a27
 ------------------------------------------------------------------------
 

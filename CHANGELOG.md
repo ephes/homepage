@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The preview of a draft with many new photos opens at once. The worker creates the image sizes
+  in the background as soon as the draft is saved, and the open preview shows each photo when it
+  is ready. A photo whose file cannot be read is marked. Relocks django-cast on develop from
+  `ae59a3fc` to `9b453a27`. No migration.
+
 - The dependency audit works again: `audit_dependencies.py` knows wagtail-guestcache, which comes
   from a subdirectory of cast_hosting, and lists it with its commit like the other Git sources.
   Any other source still stops the audit.

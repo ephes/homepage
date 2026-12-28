@@ -47,8 +47,8 @@ Django-based personal website/blog implementing IndieWeb standards with Wagtail 
 - Apps: `homepage.core` (includes webmention integration), `homepage.users`, `homepage.fedi`,
   `homepage.micropub`, `homepage.portfolio`
 - Third-party: django-cast (blog/podcast), django-indieweb, Wagtail, django-allauth, django-resume
-- Frontend themes: cast-bootstrap5, cast-vue, cast-react (cast-vue and cast-react pinned to Git tags
-  in `[tool.uv.sources]`)
+- Frontend themes: cast-bootstrap5, cast-vue, cast-react, cast-svelte (the last three
+  pinned to Git tags or commits in `[tool.uv.sources]`)
 - Static files in `homepage/static/`, templates in `homepage/templates/`
 
 ## Database

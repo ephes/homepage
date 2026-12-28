@@ -9,7 +9,15 @@ import typer
 
 import commands
 
-DEV_PACKAGES = ("cast-vue", "cast-react", "cast-bootstrap5", "django-cast", "django-indieweb", "django-resume")
+DEV_PACKAGES = (
+    "cast-vue",
+    "cast-react",
+    "cast-svelte",
+    "cast-bootstrap5",
+    "django-cast",
+    "django-indieweb",
+    "django-resume",
+)
 PYPROJECT = '[project]\nname = "example"\n\n[tool.uv.sources]\ncast-vue = { git = "https://example.invalid/x" }\n'
 SUCCESS_MARKERS = ("activated", "editable mode", "Switched back", "installed from their git")
 

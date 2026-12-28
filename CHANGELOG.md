@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- New theme "Svelte" (cast-svelte), selectable next to the others. The default theme stays the
+  same. No migration.
+
 - The preview of a draft with many new photos opens at once. The worker creates the image sizes
   in the background as soon as the draft is saved, and the open preview shows each photo when it
   is ready. A photo whose file cannot be read is marked. Relocks django-cast on develop from

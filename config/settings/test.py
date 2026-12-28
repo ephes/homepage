@@ -7,10 +7,12 @@ Test settings
 from pathlib import Path
 
 import cast_react
+import cast_svelte
 
 from .base import *  # noqa
 
 _CAST_REACT_MANIFEST = Path(cast_react.__file__).parent / "static" / "cast_react" / "manifest.json"
+_CAST_SVELTE_MANIFEST = Path(cast_svelte.__file__).parent / "static" / "cast_svelte" / "manifest.json"
 
 # DEBUG
 # ------------------------------------------------------------------------------
@@ -73,6 +75,7 @@ DJANGO_VITE = {
     # without a built manifest (dev mode only emits dev-server script tags).
     "cast-bootstrap5": {"dev_mode": True},
     "cast_react": {"dev_mode": False, "static_url_prefix": "cast_react/", "manifest_path": _CAST_REACT_MANIFEST},
+    "cast_svelte": {"dev_mode": False, "static_url_prefix": "cast_svelte/", "manifest_path": _CAST_SVELTE_MANIFEST},
 }
 
 # STORAGE

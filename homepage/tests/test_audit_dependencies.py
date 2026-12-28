@@ -15,7 +15,15 @@ GUESTCACHE = (
 
 @pytest.fixture
 def exported():
-    names = ["cast-bootstrap5", "cast-react", "cast-vue", "django-cast", "django-indieweb", "django-resume"]
+    names = [
+        "cast-bootstrap5",
+        "cast-react",
+        "cast-svelte",
+        "cast-vue",
+        "django-cast",
+        "django-indieweb",
+        "django-resume",
+    ]
     sources = [f"{name} @ git+https://github.com/ephes/{name}@{'a' * 40}" for name in names] + [GUESTCACHE]
     return "\n".join(
         ["black==26.10.1", "tornado==6.6", "registry-transitive==1.0 ; sys_platform == 'win32'", *sources]
@@ -30,7 +38,7 @@ def test_only_allowlisted_git_sources_are_excluded(exported, capsys):
         "registry-transitive==1.0 ; sys_platform == 'win32'",
     ]
     output = capsys.readouterr().out
-    assert output.count("Not registry-audited:") == 7
+    assert output.count("Not registry-audited:") == 8
     assert f"Not registry-audited: wagtail-guestcache @ {'a' * 40}" in output
 
 

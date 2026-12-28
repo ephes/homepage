@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parent
 GIT_SOURCES = {
     "cast-bootstrap5": ("cast-bootstrap5", None),
     "cast-react": ("cast-react", None),
+    "cast-svelte": ("cast-svelte", None),
     "cast-vue": ("cast-vue", None),
     "django-cast": ("django-cast", None),
     "django-indieweb": ("django-indieweb", None),

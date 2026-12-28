@@ -163,7 +163,7 @@ def test_form_is_on_the_weeknotes_blog_and_below_weeknotes_only(client, blogs, v
         assert newsletter_form_actions(response) == []
 
 
-@pytest.mark.parametrize("theme", [*FORM_THEMES, "vue", "react"])
+@pytest.mark.parametrize("theme", [*FORM_THEMES, "vue", "react", "svelte"])
 def test_footer_links_to_the_signup_page_only_while_enabled(client, blogs, vite_dev_mode, theme):
     site, first, second = blogs
     TemplateBaseDirectory.objects.filter(site=site).update(name=theme)
@@ -213,7 +213,7 @@ def test_portfolio_host_has_no_signup_link(client, blogs, settings):
     assert signup_links(client.get("/gibt-es-nicht/"), "footer") == [SUBSCRIBE_URL]
 
 
-@pytest.mark.parametrize("theme", [*FORM_THEMES, "vue", "react"])
+@pytest.mark.parametrize("theme", [*FORM_THEMES, "vue", "react", "svelte"])
 def test_signup_page_links_the_newest_public_weeknotes(client, blogs, vite_dev_mode, theme):
     site, first, second = blogs
     enable_newsletter(site)

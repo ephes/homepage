@@ -12,6 +12,7 @@ dependencies = [
     "certifi>=2026.10.19",
     "cast-vue",
     "cast-react",
+    "cast-svelte",
     "cast-bootstrap5",
     "django-resume",
     "django-tasks==0.12.0",
@@ -74,6 +75,8 @@ override-dependencies = ["docutils>=0.23.1"]
 cast-vue = { git = "https://github.com/ephes/cast-vue", tag = "v0.0.30" }
 cast-bootstrap5 = { git = "https://github.com/ephes/cast-bootstrap5" }
 cast-react = { git = "https://github.com/ephes/cast-react", tag = "v0.0.13" }
+# Svelte theme, pinned to a commit (not on PyPI).
+cast-svelte = { git = "https://github.com/ephes/cast-svelte", rev = "a1d86a6dfb54d5bafe4b4c6f856963e62b4f8073" }
 django-cast = { git = "https://github.com/ephes/django-cast", branch = "develop" }
 django-indieweb = { git = "https://github.com/ephes/django-indieweb", branch = "develop" }
 django-resume = { git = "https://github.com/ephes/django-resume", branch = "main" }

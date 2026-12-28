@@ -13,6 +13,10 @@
   filters and comments are in the HTML and can be read without JavaScript. The imprint, privacy
   and newsletter links are part of its footer. Pins cast-react to the redesign commit.
 
+- The Vue theme has a new design, and its pages arrive complete from the server: posts, search,
+  filters, comments and the archive are in the HTML and work without JavaScript. The imprint,
+  privacy and newsletter links are part of its footer. Pins cast-vue to the redesign commit.
+
 - The preview of a draft with many new photos opens at once. The worker creates the image sizes
   in the background as soon as the draft is saved, and the open preview shows each photo when it
   is ready. A photo whose file cannot be read is marked. Relocks django-cast on develop from

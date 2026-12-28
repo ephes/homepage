@@ -149,7 +149,7 @@ def test_footer_links_on_the_blog_list(client, blog, settings, vite_dev_mode, th
 
 
 @pytest.mark.parametrize(
-    "template", ["cast/vue/404.html", "cast/vue/spa.html", "cast/react/page.html", "cast/svelte/404.html"]
+    "template", ["cast/vue/404.html", "cast/vue/base.html", "cast/react/page.html", "cast/svelte/404.html"]
 )
 def test_footer_links_in_pages_without_a_blog(template, vite_dev_mode):
     with_links = BeautifulSoup(render_to_string(template, {"show_legal_links": True}), "html.parser")

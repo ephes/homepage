@@ -20,7 +20,7 @@ The first policy:
 * ``frame-ancestors 'self'`` (the Wagtail page preview frames the site from its
   own origin; ``X-Frame-Options: DENY`` still applies elsewhere);
 * scripts from the site, ``https://plausible.io`` and ``https://cdn.jsdelivr.net``,
-  and two inline scripts by their hash (see "Inline Scripts"). Every other inline
+  and four inline scripts by their hash (see "Inline Scripts"). Every other inline
   ``<script>`` block is reported;
 * styles from the site and jsDelivr, inline styles allowed;
 * images from the site, ``data:`` and any ``https:`` source (webmention avatars);
@@ -31,9 +31,11 @@ Inline Scripts
 --------------
 
 Lighthouse counts reports as an issue, so the public pages must not cause any. Scripts
-belong in static files. Two run inline because they set the color mode before the first
-paint: the one of cast-bootstrap5 (``cast_bootstrap5.csp.COLOR_MODE_SCRIPT_HASH``) and
-``portfolio/_head.js`` of the portfolio. Settings compute both hashes from the scripts, so
+belong in static files. Four run inline because they set the color mode before the first
+paint: the one of cast-bootstrap5 (``cast_bootstrap5.csp.COLOR_MODE_SCRIPT_HASH``),
+the ones of cast-svelte and cast-vue (``COLOR_SCHEME_SCRIPT_HASH`` in ``cast_svelte.csp``
+and ``cast_vue.csp``) and
+``portfolio/_head.js`` of the portfolio. Settings compute the hashes from the scripts, so
 nothing has to be updated by hand. Nonces are no option: visitors who are not logged in
 share the same stored HTML (:doc:`guest_pages`).
 

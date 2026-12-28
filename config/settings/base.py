@@ -15,6 +15,7 @@ from pathlib import Path
 import environ
 from cast_bootstrap5.csp import COLOR_MODE_SCRIPT_HASH
 from cast_svelte.csp import COLOR_SCHEME_SCRIPT_HASH
+from cast_vue.csp import COLOR_SCHEME_SCRIPT_HASH as VUE_COLOR_SCHEME_SCRIPT_HASH
 from django.utils.csp import CSP
 
 ROOT_DIR = environ.Path(__file__) - 3  # (homepage/config/settings/base.py - 3 = homepage/)
@@ -622,8 +623,8 @@ WAGTAIL_PASSWORD_RESET_ENABLED = False
 # A first, measured policy: browsers report violations to /csp-report/
 # (homepage.core.csp) and block nothing. Tighten it from the logged reports
 # before switching any directive to SECURE_CSP (docs/csp.rst).
-# Three inline scripts set the color mode before the first paint: in cast-bootstrap5,
-# in cast-svelte and in the portfolio. Their hashes are computed from the scripts.
+# Four inline scripts set the color mode before the first paint: in cast-bootstrap5,
+# cast-svelte, cast-vue and in the portfolio. Their hashes are computed from the scripts.
 PORTFOLIO_HEAD_SCRIPT = Path(str(APPS_DIR)) / "portfolio" / "templates" / "portfolio" / "_head.js"
 PORTFOLIO_HEAD_SCRIPT_HASH = f"'sha256-{b64encode(sha256(PORTFOLIO_HEAD_SCRIPT.read_bytes()).digest()).decode()}'"
 SECURE_CSP_REPORT_ONLY = {
@@ -632,6 +633,7 @@ SECURE_CSP_REPORT_ONLY = {
         CSP.SELF,
         COLOR_MODE_SCRIPT_HASH,
         COLOR_SCHEME_SCRIPT_HASH,
+        VUE_COLOR_SCHEME_SCRIPT_HASH,
         PORTFOLIO_HEAD_SCRIPT_HASH,
         "https://plausible.io",
         "https://cdn.jsdelivr.net",

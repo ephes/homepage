@@ -37,11 +37,11 @@ def test_blog_and_post_render_with_the_react_theme(client):
 
     index = client.get(blog.url)
     assert index.status_code == 200
-    assert 'id="cast-react-configuration"' in index.content.decode()
+    assert post.title in index.content.decode()  # rendered by Django, not in the browser
     assert "cast_react/main-" in index.content.decode()
     detail = client.get(post.url)
     assert detail.status_code == 200
-    assert 'data-route-name="PostDetail"' in detail.content.decode()
+    assert f">{post.title}</h1>" in detail.content.decode()
 
 
 @pytest.mark.django_db
@@ -59,6 +59,5 @@ def test_theme_chooser_page_renders_with_react_selected(client):
     response = client.get(chooser)
     assert response.status_code == 200
     content = response.content.decode()
-    assert "cr-page-content" in content  # cast-react's server-rendered page layout
-    assert "cast-react-configuration" not in content  # without the React app
-    assert "<title>Select Theme</title>" in response.content.decode()
+    assert 'class="cr-row cr-page"' in content  # cast-react's page layout
+    assert "<title>Select Theme</title>" in content

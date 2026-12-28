@@ -29,8 +29,7 @@ What the homepage adds
   never repeated.
 * **Links to the signup page** on the start page (Jochen's quick links) and in the
   footer of every theme (``homepage/templates/pages/_footer_links.html``). The Vue and
-  React themes draw their blog pages in the browser and do not show the form; there the
-  footer link is the way to the signup page.
+  React themes do not show the form; there the footer link is the way to the signup page.
 * **Nothing while it is off.** Forms and links use ``weeknotes_signup_url``
   (``homepage/core/newsletter.py``). It is empty while the newsletter is off, when the
   blog is unpublished or has view restrictions, and on portfolio hosts: wherever the

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The newsletter subscribers are under "Newsletter" in the menu of the editor; the longer entry was
+  cut off. A new post that goes live on schedule shows the scheduled date instead of the date of
+  its draft. Relocks django-cast from `b23122dd` to `ae59a3fc`. Migration `cast.0105` adds one
+  empty column and changes no dates.
+
 - The pages and feeds of the blog "Claas und Nora sagen Hallo" are declared as German and
   have German buttons, dates and player texts; before, they said they were English. Addresses
   and feed IDs stay the same, and so do all other pages (`docs/deploy.rst`, "Page Language").

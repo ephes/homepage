@@ -142,7 +142,7 @@ Do these steps in this order, separately for staging and production:
      unsubscribe button.
 
    The unsubscribe link of a test mail is a placeholder and removes nothing.
-   Remove the test subscription afterwards under *Newsletter subscribers* in
+   Remove the test subscription afterwards under *Newsletter* in
    the Wagtail admin (deleting it is the same as unsubscribing).
 
 Until all four steps are done, the newsletter stays disabled; do not send real

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The dependency audit works again: `audit_dependencies.py` knows wagtail-guestcache, which comes
+  from a subdirectory of cast_hosting, and lists it with its commit like the other Git sources.
+  Any other source still stops the audit.
+
 - The newsletter subscribers are under "Newsletter" in the menu of the editor; the longer entry was
   cut off. A new post that goes live on schedule shows the scheduled date instead of the date of
   its draft. Relocks django-cast from `b23122dd` to `ae59a3fc`. Migration `cast.0105` adds one

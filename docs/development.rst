@@ -136,7 +136,7 @@ To update only django-cast and any dependencies required by its new constraints:
     uv sync --locked
 
 Run ``python audit_dependencies.py`` for the same frozen runtime/development
-registry audit used in CI. It inventories the five excluded Git source commits
+registry audit used in CI. It inventories the seven excluded Git source commits
 and retains their registry transitives; unexpected sources and export/auditor
 errors fail the command. See README's "Locked dependency audit" for the exact
 scope, including platform markers and separately resolved hook environments.

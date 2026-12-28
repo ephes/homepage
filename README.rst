@@ -151,10 +151,12 @@ requirements retain their interpreter/platform markers, so the audit covers the
 current environment (CI uses Linux/Python 3.15.2). Optional groups and separately
 resolved prek hook environments are outside this export.
 
-The six first-party Git requirements (cast-bootstrap5, cast-react, cast-vue,
-django-cast, django-indieweb and django-resume) are printed with their locked commits and
+The seven first-party Git requirements (cast-bootstrap5, cast-react, cast-vue,
+django-cast, django-indieweb, django-resume and wagtail-guestcache from
+``packages/wagtail-guestcache`` in cast_hosting) are printed with their locked commits and
 excluded from registry matching; their registry transitives remain audited.
-Unexpected sources fail closed. This is not an advisory audit of the Git source
+Unexpected sources, repositories and subdirectories fail closed. A new Git source in
+``uv.lock`` needs an entry in ``GIT_SOURCES``; a test compares the two. This is not an advisory audit of the Git source
 code. ``PIP_AUDIT_CACHE_DIR`` can override the default ``.cache/pip-audit`` cache.
 
 The development lock refresh raises Black to at least 26.10.1 and Tornado to at

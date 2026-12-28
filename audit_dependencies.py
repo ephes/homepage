@@ -8,9 +8,16 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-GIT_SOURCES = frozenset(
-    {"cast-bootstrap5", "cast-react", "cast-vue", "django-cast", "django-indieweb", "django-resume"}
-)
+# Package name -> (repository under github.com/ephes, subdirectory in it)
+GIT_SOURCES = {
+    "cast-bootstrap5": ("cast-bootstrap5", None),
+    "cast-react": ("cast-react", None),
+    "cast-vue": ("cast-vue", None),
+    "django-cast": ("django-cast", None),
+    "django-indieweb": ("django-indieweb", None),
+    "django-resume": ("django-resume", None),
+    "wagtail-guestcache": ("cast_hosting", "packages/wagtail-guestcache"),
+}
 
 
 def registry_requirements(export):
@@ -19,15 +26,19 @@ def registry_requirements(export):
     for line in export.splitlines():
         if not line.strip():
             continue
-        source = re.fullmatch(r"([a-z0-9-]+) @ git\+https://github.com/ephes/([a-z0-9-]+)@([0-9a-f]{40})", line)
-        if source and source[1] in GIT_SOURCES and source[1] == source[2] and source[1] not in skipped:
+        source = re.fullmatch(
+            r"([a-z0-9-]+) @ git\+https://github\.com/ephes/([a-z0-9_-]+)@([0-9a-f]{40})"
+            r"(?:#subdirectory=([a-z0-9/_-]+))?",
+            line,
+        )
+        if source and GIT_SOURCES.get(source[1]) == (source[2], source[4]) and source[1] not in skipped:
             skipped[source[1]] = source[3]
         elif re.fullmatch(r"[a-z0-9][a-z0-9.-]*==[A-Za-z0-9_.+!-]+(?: ; .+)?", line):
             registry.append(line)
         else:
             raise ValueError("Unexpected requirement in frozen export; refusing an incomplete audit")
-    if set(skipped) != GIT_SOURCES or not registry:
-        raise ValueError("Frozen export must contain registry dependencies and all six expected Git sources")
+    if set(skipped) != set(GIT_SOURCES) or not registry:
+        raise ValueError("Frozen export must contain registry dependencies and all expected Git sources")
     for name, commit in sorted(skipped.items()):
         print(f"Not registry-audited: {name} @ {commit}", flush=True)
     return "\n".join(registry) + "\n"

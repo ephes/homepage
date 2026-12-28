@@ -1,3 +1,4 @@
+import tomllib
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -6,10 +7,16 @@ import pytest
 
 import audit_dependencies
 
+GUESTCACHE = (
+    f"wagtail-guestcache @ git+https://github.com/ephes/cast_hosting@{'a' * 40}"
+    "#subdirectory=packages/wagtail-guestcache"
+)
+
 
 @pytest.fixture
 def exported():
-    sources = [f"{name} @ git+https://github.com/ephes/{name}@{'a' * 40}" for name in audit_dependencies.GIT_SOURCES]
+    names = ["cast-bootstrap5", "cast-react", "cast-vue", "django-cast", "django-indieweb", "django-resume"]
+    sources = [f"{name} @ git+https://github.com/ephes/{name}@{'a' * 40}" for name in names] + [GUESTCACHE]
     return "\n".join(
         ["black==26.10.1", "tornado==6.6", "registry-transitive==1.0 ; sys_platform == 'win32'", *sources]
     )
@@ -22,7 +29,35 @@ def test_only_allowlisted_git_sources_are_excluded(exported, capsys):
         "tornado==6.6",
         "registry-transitive==1.0 ; sys_platform == 'win32'",
     ]
-    assert capsys.readouterr().out.count("Not registry-audited:") == len(audit_dependencies.GIT_SOURCES)
+    output = capsys.readouterr().out
+    assert output.count("Not registry-audited:") == 7
+    assert f"Not registry-audited: wagtail-guestcache @ {'a' * 40}" in output
+
+
+def test_git_sources_match_the_lock():
+    """A new Git source in the lock needs a decision here, or the audit stops working."""
+    packages = tomllib.loads((audit_dependencies.ROOT / "uv.lock").read_text())["package"]
+    assert {package["name"] for package in packages if "git" in package["source"]} == set(
+        audit_dependencies.GIT_SOURCES
+    )
+
+
+@pytest.mark.parametrize(
+    "changed",
+    [
+        "",
+        GUESTCACHE.partition("#")[0],
+        GUESTCACHE.replace("packages/wagtail-guestcache", "packages/other"),
+        GUESTCACHE.replace("cast_hosting", "wagtail-guestcache"),
+        GUESTCACHE.replace("ephes", "someone"),
+        GUESTCACHE.replace("a" * 40, "main"),
+        GUESTCACHE + "&egg=other",
+        GUESTCACHE + "\n" + GUESTCACHE,
+    ],
+)
+def test_subdirectory_source_must_match_exactly(exported, changed):
+    with pytest.raises(ValueError):
+        audit_dependencies.registry_requirements(exported.replace(GUESTCACHE, changed))
 
 
 @pytest.mark.parametrize(
@@ -32,6 +67,7 @@ def test_only_allowlisted_git_sources_are_excluded(exported, capsys):
         "black>=1",
         "-r other.txt",
         "thing @ file:///tmp/x",
+        "unknown @ git+https://github.com/ephes/cast_hosting@" + "a" * 40 + "#subdirectory=packages/unknown",
     ],
 )
 def test_unexpected_sources_and_unpinned_requirements_fail_closed(exported, unexpected):

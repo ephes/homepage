@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The players of the React, Vue and Web Components themes tell a broken connection from the end of a recording: they say
+  so, keep the position and go on from there. Safari reports both as the end. The React player goes on with the next
+  audio format when a file is missing.
+  Lists of posts have a page title in the Bootstrap 4 and plain themes, and the confirmation before an audio is deleted
+  also names the posts whose unpublished changes use it. Relocks django-cast to `6546bb1e`, cast-react to `68872abf`,
+  cast-vue to `6b7a0947` and cast-webcomponents to `9b8879d5`. No migration.
 - The heading of the consent page of IndieAuth fits on a phone in the Bootstrap 5 theme. It made the page 180 pixels
   wider than the screen.
 - Highlighted code is easier to read in the Bootstrap 5 theme: every color has a contrast of at least 4.5:1, in light and

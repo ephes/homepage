@@ -24,7 +24,10 @@ What the homepage adds
 * **Signups for that blog only.** ``core.views.newsletter_subscribe`` stands before
   django-cast's signup page. The address of any other blog leads to the signup page of the
   weeknotes and stores nothing, also when a form is sent there; while the weeknotes blog is
-  unpublished or the newsletter is off, it answers 404.
+  unpublished or the newsletter is off, it answers 404. ``core.views.newsletter_confirm`` does the
+  same with the confirmation link of an earlier signup for another blog: it confirms nothing and
+  leads to the signup page of the weeknotes. The old signup is not moved to the weeknotes; it
+  expires like any other, and its unsubscribe link keeps working.
 * **Signup form** below the post list of that blog and at the end of its weeknotes,
   not below other posts and not on other blogs. The tag ``weeknotes_signup``
   (``homepage/core/templatetags/weeknotes_newsletter.py``) decides that; the
@@ -180,13 +183,14 @@ Disabling
 
 Untick *Newsletter enabled*. The form disappears and sending stops; links in
 mails that were already sent keep working, so subscribers can still confirm or
-unsubscribe.
+unsubscribe (except the confirmation of a signup for another blog, see "Signups for that
+blog only" above).
 
 Tests
 -----
 
 ``homepage/tests/test_newsletter.py`` checks the disabled state; the form on the
-weeknotes blog, below its weeknotes and on its feed page only; no signup for another blog;
+weeknotes blog, below its weeknotes and on its feed page only; no signup and no confirmation for another blog;
 the footer link in every theme; the link on the start page; no links for a restricted or unpublished blog or on a portfolio
 host; the latest issue on the signup page; the heading language and HTMX paging; signup,
 confirmation, stored wording and unsubscription with the ``cast_transcripts`` worker run

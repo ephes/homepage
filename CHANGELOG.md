@@ -4,7 +4,8 @@
 
 - The weeknotes newsletter takes signups for the weeknotes blog only. The feed page of every other blog showed the same
   form, but whoever signed up there never got the weeknotes. These pages now link to the signup page of the weeknotes,
-  and the signup address of another blog leads there. No migration.
+  and the signup address of another blog leads there. So does the confirmation link of an earlier signup for another
+  blog, which confirmed a subscription that never got the weeknotes. No migration.
 - A Micropub post is no longer published twice when the answer of the form got lost and the same text is sent again: the
   form shows the first post. The note above the restored text says that it may be published already. No migration.
 - Choosing a theme works from the preview of another one, too: the address to come back to no longer contains

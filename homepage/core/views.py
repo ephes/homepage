@@ -1,6 +1,8 @@
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
+from cast.newsletter.subscriptions import find_confirmable
+from cast.views.newsletter import newsletter_confirm as cast_newsletter_confirm
 from cast.views.newsletter import newsletter_subscribe as cast_newsletter_subscribe
 from cast.views.theme import select_theme as cast_select_theme
 from django.conf import settings
@@ -56,6 +58,12 @@ def select_theme(request: HttpRequest) -> HttpResponse:
     return response
 
 
+def _to_weeknotes_signup(request: HttpRequest) -> HttpResponse:
+    if not (signup_url := weeknotes_signup_url(request)):
+        raise Http404("The weeknotes newsletter is not available.")
+    return redirect(signup_url)
+
+
 def newsletter_subscribe(request: HttpRequest, slug: str) -> HttpResponse:
     """django-cast's signup page for the weeknotes; the address of any other blog leads there.
 
@@ -64,9 +72,19 @@ def newsletter_subscribe(request: HttpRequest, slug: str) -> HttpResponse:
     """
     if slug == WEEKNOTES_BLOG_SLUG:
         return cast_newsletter_subscribe(request, slug)
-    if not (signup_url := weeknotes_signup_url(request)):
-        raise Http404("The weeknotes newsletter is not available.")
-    return redirect(signup_url)
+    return _to_weeknotes_signup(request)
+
+
+def newsletter_confirm(request: HttpRequest, token: str) -> HttpResponse:
+    """django-cast's confirmation page; the link of a signup for another blog leads to the weeknotes signup.
+
+    Such signups date from before :func:`newsletter_subscribe` refused them. They stay as they
+    are: the consent was not given for the blog that is mailed (docs/newsletter.rst).
+    """
+    subscriber = find_confirmable(token)
+    if subscriber is not None and subscriber.blog.slug != WEEKNOTES_BLOG_SLUG:
+        return _to_weeknotes_signup(request)
+    return cast_newsletter_confirm(request, token)
 
 
 @require_http_methods(["GET", "HEAD"])

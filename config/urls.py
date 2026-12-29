@@ -70,6 +70,7 @@ urlpatterns = [
     # Before django-cast's own views at the same addresses, which reverse() names
     path("blogs/select-theme/", core_views.select_theme),
     path("blogs/newsletter/subscribe/<str:slug>/", core_views.newsletter_subscribe),
+    path("blogs/newsletter/confirm/<str:token>/", core_views.newsletter_confirm),
     path("blogs/", include("cast.urls", namespace="cast")),
     # First pictures of a post for phones, from here instead of CloudFront
     path("page-pictures/", include("cast.picture_urls")),

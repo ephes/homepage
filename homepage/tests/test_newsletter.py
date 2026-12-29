@@ -296,6 +296,29 @@ def test_signup_page_of_another_blog_leads_to_the_weeknotes(client, blogs):
     assert not NewsletterSubscriber.objects.exists()
 
 
+@pytest.mark.parametrize("status", ["pending", "confirmed"])
+def test_confirmation_link_of_another_blog_leads_to_the_weeknotes(client, blogs, status):
+    site, first, second = blogs
+    enable_newsletter(site)
+    subscriber = NewsletterSubscriber.objects.create(blog=second, email=READER, status=status)
+    confirm_url = reverse("cast:newsletter-confirm", kwargs={"token": subscriber.token})
+
+    for response in (client.get(confirm_url), client.post(confirm_url), client.post(confirm_url, {"reason": "x"})):
+        assert response.status_code == 302
+        assert response["Location"] == SUBSCRIBE_URL
+        assert response["Referrer-Policy"] == "strict-origin"
+
+    first.unpublish()
+    for response in (client.get(confirm_url), client.post(confirm_url)):
+        assert response.status_code == 404
+
+    subscriber.refresh_from_db()
+    assert (subscriber.blog_id, subscriber.status, subscriber.signup_reason) == (second.pk, status, "")
+
+    client.post(reverse("cast:newsletter-unsubscribe", kwargs={"token": subscriber.token}))
+    assert not NewsletterSubscriber.objects.exists()
+
+
 def test_signup_heading_follows_the_newsletter_language(client, blogs):
     site, first, _second = blogs
     enable_newsletter(site, language="de")

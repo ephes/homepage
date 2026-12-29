@@ -149,10 +149,30 @@ def gps_in_gif_xmp():
 @pytest.mark.parametrize(
     ("build", "name", "content_type"),
     [
-        (unreadable, "photo.jpg", "image/jpeg"),
         (several_pictures, "photo.jpg", "image/jpeg"),
         (gps_in_xmp, "photo.jpg", "image/jpeg"),
         (gps_in_xmp_after_the_png_data, "photo.png", "image/png"),
+    ],
+)
+def test_photo_loses_a_place_in_xmp_or_in_a_second_picture(
+    client, blogs, users, stored, route, build, name, content_type  # noqa: F811
+):
+    response = upload(client, users["admin"], route, build(), name, content_type)
+
+    assert response.status_code == 201
+    ((data, stored_type),) = stored
+    assert stored_type == content_type
+    assert b"GPSLatitude" not in data and b"12,34.5N" not in data
+    with Image.open(BytesIO(data)) as image:
+        assert gps_of(image) == {}
+        assert getattr(image, "n_frames", 1) == 1
+
+
+@pytest.mark.parametrize("route", ["media", "micropub"])
+@pytest.mark.parametrize(
+    ("build", "name", "content_type"),
+    [
+        (unreadable, "photo.jpg", "image/jpeg"),
         (gps_in_gif_xmp, "photo.gif", "image/gif"),
     ],
 )

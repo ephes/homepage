@@ -20,7 +20,7 @@ from wagtail.utils.file import hash_filelike
 
 from .handler import MicropubContentError, MicropubInternalError
 from .photos import uploaded_photo_name
-from .test_media_upload import GIF, LATITUDE, encode, gps_in_xmp, gps_of, upload
+from .test_media_upload import GIF, LATITUDE, encode, gps_of, upload
 from .test_micropub_permissions import HOST, blogs, create, users  # noqa: F401
 from .test_micropub_publication import micropub_json
 
@@ -81,8 +81,8 @@ def public_page(client, url):
 
 
 def shows(page, image):
-    """The original stands in until the worker has created the renditions, where browsers can show it."""
-    originals = [] if image.file.name.endswith((".heic", ".heif")) else [image.file.url]
+    """The original stands in until the worker has created the renditions, or a grey area for a HEIC."""
+    originals = ["data:image/svg+xml,"] if image.file.name.endswith((".heic", ".heif")) else [image.file.url]
     return any(url in page for url in [*originals, *(rendition.url for rendition in image.renditions.all())])
 
 
@@ -233,8 +233,7 @@ def test_rejected_post_leaves_no_image(blogs, users):  # noqa: F811
     missing = f"http://{HOST}/media/indieweb/media/{uuid4().hex}.jpg"
     damaged = store(encode("JPEG", gps=False)[:-300])
     before = original_images()
-    position = store(gps_in_xmp())
-    for photos in ([url, missing], [url, damaged], [url, position], [url, {"value": url, "alt": "x" * 256}]):
+    for photos in ([url, missing], [url, damaged], [url, {"value": url, "alt": "x" * 256}]):
         with pytest.raises(MicropubContentError):
             create(users["admin"], **{"mp-channel": ["alpha"], "photo": photos})
 

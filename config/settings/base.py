@@ -456,6 +456,10 @@ CAST_API_PAGE_SIZE = 100
 # enough.
 CAST_BLOG_FEED_ITEM_LIMIT = 50
 
+# "Post photos" of django-cast, a page of the CMS that makes a post of many photos,
+# and its button in galleries. Off until it has been tried on a phone.
+CAST_POST_PHOTOS = False
+
 CAST_FOLLOW_LINKS = {
     "rss": "/blogs/ephes_blog/feed/rss.xml",
     "mastodon": "https://wersdoerfer.de/@jochen",

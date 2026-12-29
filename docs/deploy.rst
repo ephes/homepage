@@ -226,6 +226,25 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-29 gallery images at the post, author card, fixes of django-cast and three themes
+-----------------------------------------------------------------------------------------
+
+``df5ccbc`` relocks django-cast from ``6efc7edb`` to ``50a9fcaf``, cast-svelte to ``3dd8c54a``, cast-webcomponents to
+``7f66d6ae`` and cast-vue to ``5c811161``, and has the author card, account pages and readability of ``a0c575f``.
+Migration ``cast.0106`` adds ``Post.gallery_images`` and fills it from the old gallery table, ``cast.0107`` adds one empty
+column.
+
+Deployed ``df5ccbc`` on 2026-12-29 at 09:04 to production with ``just deploy-one homepage production``, after staging and a
+fresh database backup (Echoport run 9643).
+Verified on both hosts: 335 posts with 4504 pairs of post and image, the same pairs in the old table, the new one and the
+texts; the same numbers of images and posts as before. 70 pages in all themes have the same pictures, the feeds the same
+GUIDs and links (only the hidden author card differs). 71 static files answer 200, ``just smoke`` passes, no errors in the
+journal. Galleries and the large view were looked at in the browser on staging, on production in the Vue theme. No request
+failed while the site was deployed (98 pages and 196 static files on staging, 12 pages on production).
+Rollback: with the new code run ``manage.py migrate cast 0105``, then deploy ``b9b45df``. Most pages answer 500 between the
+two steps. ``collectstatic`` must run with ``--clear`` for that deploy: it keeps files that are newer than those of the
+package, so the Vue theme would otherwise look for the scripts of the newer version and answer 500 (seen on staging).
+
 2026-12-29 dependencies
 -----------------------
 

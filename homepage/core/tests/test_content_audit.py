@@ -3,7 +3,7 @@ import json
 from datetime import datetime, timezone
 
 import pytest
-from cast.models import Blog, Gallery, Post
+from cast.models import Blog, Post
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import connection
@@ -51,9 +51,7 @@ def test_read_only_editorial_findings(blog):
     described = make_image("Dinner", "Plates on a table")
     post = blog.add_child(instance=Post(title="Dinner", search_description=" ", cover_image=described))
     post.images.add(direct, described)
-    gallery = Gallery.objects.create()
-    gallery.images.add(direct, gallery_image)
-    post.galleries.add(gallery)
+    post.gallery_images.add(direct, gallery_image)
     blog.cover_image = described
     blog.save(update_fields=["cover_image"])
     inherited = blog.add_child(instance=Post(title="Inherited", search_description="Teaser"))
@@ -112,20 +110,18 @@ def test_filters_apply_before_per_blog_limit(blog):
 
 def test_by_image_lists_each_edit_once(blog):
     image = make_image("Camera")
-    gallery = Gallery.objects.create()
-    gallery.images.add(image)
     blog.cover_image = image
     blog.save(update_fields=["cover_image"])
     first = blog.add_child(instance=Post(title="First"))
     second = blog.add_child(instance=Post(title="Second"))
     for post in (first, second):
-        post.galleries.add(gallery)
+        post.gallery_images.add(image)
     second.images.add(image)
     other_blog = blog.get_parent().add_child(instance=Blog(title="Other"))
     separate = other_blog.add_child(instance=Post(title="Own cover", cover_image=image))
     separate.images.add(image)
     hidden = blog.add_child(instance=Post(title="Draft", live=False, cover_image=image))
-    hidden.galleries.add(gallery)
+    hidden.gallery_images.add(image)
 
     tasks = json.loads(audit("--by-image", "--json"))["image_tasks"]
     assert len(tasks) == 3

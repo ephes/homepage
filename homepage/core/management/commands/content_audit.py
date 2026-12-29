@@ -9,9 +9,8 @@ from django.urls import reverse
 def audit_post(post, blog):
     missing = []
     images = {image.pk: (image, {"direct"}) for image in post.images.all()}
-    for gallery in post.galleries.all():
-        for image in gallery.images.all():
-            images.setdefault(image.pk, (image, set()))[1].add("gallery")
+    for image in post.gallery_images.all():
+        images.setdefault(image.pk, (image, set()))[1].add("gallery")
     for image_id, (image, roles) in sorted(images.items()):
         if not image.description.strip():
             missing.append({"id": image_id, "roles": sorted(roles), "empty_alt": not image.default_alt_text.strip()})
@@ -35,7 +34,7 @@ def audit_blog(blog, since, limit):
     posts = Post.objects.child_of(blog).live().public().order_by("-visible_date", "-pk")
     if since:
         posts = posts.filter(visible_date__date__gte=since)
-    posts = posts.prefetch_related("images", "galleries__images")[:limit]
+    posts = posts.prefetch_related("images", "gallery_images")[:limit]
     findings = []
     counts = dict(posts=0, images=0, missing_images=0, missing_search_descriptions=0)
     for post in posts.iterator(chunk_size=100):

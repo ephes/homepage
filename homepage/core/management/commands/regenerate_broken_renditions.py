@@ -8,7 +8,7 @@ from pathlib import Path
 from shlex import quote
 from uuid import uuid4
 
-from cast.models import Blog, Gallery, Post
+from cast.models import Blog, Post
 from django.core.management.base import BaseCommand, CommandError
 from django.db import DatabaseError, connections, router, transaction
 from django.db.models import Prefetch
@@ -268,8 +268,7 @@ def _regenerate_missing_renditions(image, alias, result: RepairResult) -> None:
 
 def _post_images(post, alias):
     yield from post.images.db_manager(alias).all()
-    for gallery in post.galleries.db_manager(alias).all():
-        yield from gallery.images.db_manager(alias).all()
+    yield from post.gallery_images.db_manager(alias).all()
 
 
 def _iter_post_repairs(post, seen_images):
@@ -299,8 +298,7 @@ def _blog_posts(blog, alias, image_model, limit):
         .order_by("-visible_date", "-pk")
         .prefetch_related(
             Prefetch("images", queryset=image_model.objects.using(alias)),
-            Prefetch("galleries", queryset=Gallery.objects.using(alias)),
-            Prefetch("galleries__images", queryset=image_model.objects.using(alias)),
+            Prefetch("gallery_images", queryset=image_model.objects.using(alias)),
         )
     )
     if limit is not None:

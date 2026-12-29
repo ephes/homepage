@@ -9,6 +9,9 @@
 - Blue buttons have white text (contrast 5.6 instead of 3.1). The form for Micropub posts is readable in dark mode, shows
   its messages once and says that the date is in UTC. A long author name of a Webmention no longer makes the page wider
   than a phone in the Web Components theme. The mail address on the profile page has the icon of a letter.
+- `content_audit` and `regenerate_broken_renditions` read the images of galleries from
+  `Post.gallery_images`, which replaces django-cast's gallery table. Needs a django-cast with
+  migration `cast.0106`. To go back, run `manage.py migrate cast 0105` with the new code first.
 - Update dependencies. No migration.
 - Micropub refuses replies, likes, reposts and bookmarks with 400. They appeared as ordinary posts without the link
   they refer to, a like as an empty "Untitled Post". A title made from HTML content no longer contains tags.

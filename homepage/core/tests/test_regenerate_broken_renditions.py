@@ -6,7 +6,7 @@ import weakref
 from collections import Counter
 
 import pytest
-from cast.models import Blog, Gallery, Post
+from cast.models import Blog, Post
 from django.core.files.base import ContentFile
 from django.core.management import call_command
 from django.core.management.base import CommandError
@@ -50,9 +50,7 @@ def make_post(blog, slug, *, images=(), gallery_images=()):
     post = blog.add_child(instance=Post(title=slug, slug=slug))
     post.images.add(*images)
     if gallery_images:
-        gallery = Gallery.objects.create()
-        gallery.images.add(*gallery_images)
-        post.galleries.add(gallery)
+        post.gallery_images.add(*gallery_images)
     return post
 
 
@@ -1203,12 +1201,10 @@ def test_command_batches_relationship_queries_and_checks_shared_images_once(
     image = make_image("shared")
     renditions = [make_rendition(image, f"width-{width}") for width in range(1, 21)]
     distinct = make_rendition(make_image("distinct"))
-    gallery = Gallery.objects.create()
-    gallery.images.add(image, distinct.image)
     for blog in (first, second):
         for index in range(6):
             post = make_post(blog, f"{blog.slug}-post-{index}", images=[image])
-            post.galleries.add(gallery)
+            post.gallery_images.add(image, distinct.image)
 
     storage = distinct.file.storage
     exists = storage.exists

@@ -266,6 +266,23 @@ def test_links_beyond_the_limits_are_logged(blog, outbound, settings, caplog, pe
     assert "a.test" not in "".join(logged)
 
 
+def test_author_link_is_absolute_and_belongs_to_the_site_of_the_post(blog, outbound, client, settings):
+    settings.ALLOWED_HOSTS = [*settings.ALLOWED_HOSTS, HOST]
+    blog.template_base_dir = "bootstrap5"
+    blog.save()
+    post = draft_post(blog)
+    post.save_revision().publish()
+    post.refresh_from_db()
+
+    _deliver_webmentions(post.pk, post.live_revision_id, "default")
+    feed = client.get("/blogs/blog/feed/rss.xml", HTTP_HOST=HOST).content.decode()
+
+    # Another host would be told about every post.
+    ((_, html_content),) = outbound.sent
+    assert f'href="http://{HOST}/jochen/"' in html_content
+    assert f'href="http://{HOST}/jochen/"' in feed.replace("&quot;", '"')
+
+
 def test_the_site_allows_more_links_than_the_default(settings):
     assert settings.INDIEWEB_WEBMENTION_MAX_TARGETS_PER_HOST == 20
     assert settings.INDIEWEB_WEBMENTION_MAX_TARGETS_PER_SOURCE == 100

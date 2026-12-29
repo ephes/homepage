@@ -24,6 +24,7 @@ class BlogAuthorTemplateTest(TestCase):
         mock_page.blog = mock_blog
         mock_page.owner = None  # No owner, so fallback is used
         mock_page.page_url = "/test-post/"
+        mock_page.get_url_parts = lambda: (1, "https://blog.example", "/test-post/")
         mock_page.title = "Test Post"
         mock_page.visible_date = datetime(2025, 7, 25, 10, 0, 0)
         mock_page.body = []
@@ -38,7 +39,7 @@ class BlogAuthorTemplateTest(TestCase):
         self.assertIn("Jochen Wersdörfer", html)
         self.assertRegex(html, r'class="[^"]*\bh-entry\b[^"]*"')
         # Feeds show the post under another address, so the link has to be absolute
-        self.assertIn('href="https://wersdoerfer.de/jochen/"', html)
+        self.assertIn('href="https://blog.example/jochen/"', html)
         # The h-card should be hidden
         self.assertIn('style="display: none;"', html)
         # Check for author info in the output
@@ -54,6 +55,7 @@ class BlogAuthorTemplateTest(TestCase):
         mock_page.blog = mock_blog
         mock_page.owner = None  # No owner, so fallback is used
         mock_page.page_url = "/test-post/"
+        mock_page.get_url_parts = lambda: (1, "https://blog.example", "/test-post/")
         mock_page.title = "Test Post"
         mock_page.visible_date = datetime(2025, 7, 25, 10, 0, 0)
         mock_page.body = []
@@ -108,6 +110,7 @@ class BlogAuthorTemplateTest(TestCase):
         mock_page.blog = mock_blog
         mock_page.owner = test_user
         mock_page.page_url = "/test-post/"
+        mock_page.get_url_parts = lambda: (1, "https://blog.example", "/test-post/")
         mock_page.title = "Test Post"
         mock_page.visible_date = datetime(2025, 7, 25, 10, 0, 0)
         mock_page.body = []

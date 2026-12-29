@@ -40,3 +40,9 @@ def test_root_page_with_content_is_served(client, home):
 
     assert response.status_code == 200
     assert b"My portfolio" in response.content
+
+
+def test_empty_root_page_of_a_portfolio_host_does_not_redirect_to_itself(client, home, settings):
+    settings.PORTFOLIO_HOSTS = ["testserver"]
+
+    assert client.get("/").status_code == 200

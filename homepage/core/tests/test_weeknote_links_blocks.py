@@ -232,7 +232,7 @@ def _post_body_with_weeknote_links(items):
 def _render_post_body_template(template_name, *, render_detail=True, render_for_feed=False):
     page = SimpleNamespace(
         body=_post_body_with_weeknote_links([link_item(title="Rendered through theme")]),
-        owner=SimpleNamespace(username="jochen", profile=None),
+        owner=None,
         page_url="/blogs/ephes_blog/weeknotes-2026-04-27/",
         title="Weeknotes 2026-04-27",
         visible_date=date(2026, 4, 27),

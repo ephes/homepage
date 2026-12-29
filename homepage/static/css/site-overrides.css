@@ -119,6 +119,29 @@
   border-bottom-color: var(--cast-border);
 }
 
+/* Knöpfe: das Theme schreibt dunkel auf sein Orange. Auf dem Blau dieser Seite sind das nur
+   3,1:1, Weiß schafft 5,6:1. Das helle Blau im dunklen Theme braucht weiter dunkle Schrift. */
+.btn-primary {
+  --bs-btn-color: #fff;
+}
+
+.btn-outline-primary {
+  --bs-btn-hover-color: #fff;
+  --bs-btn-active-color: #fff;
+}
+
+[data-bs-theme="dark"] .btn-primary {
+  --bs-btn-color: #1c1917;
+}
+
+/* Kontoseiten am Handy: lange Überschriften umbrechen wie auf den Seiten des Themes. */
+@media (max-width: 575.98px) {
+  main .row > div > h1 {
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+}
+
 /* Inline-Code: das Theme färbt ihn mit --cast-accent, hell #0066cc auf --cast-bg-alt sind
    nur 4,2:1 (zu wenig für kleine Schrift). Das dunklere Link-Blau schafft 6,4:1; im dunklen
    Theme sind beide Variablen gleich. Code-Blöcke (pre code) erben weiter ihre eigene Farbe. */

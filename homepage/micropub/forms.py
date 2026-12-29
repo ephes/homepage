@@ -60,7 +60,7 @@ class MicropubPostForm(forms.Form):
     published = forms.DateTimeField(
         required=False,
         label="Published Date",
-        help_text="Leave empty for current time",
+        help_text="Time in UTC. Leave empty for the current time",
         widget=forms.DateTimeInput(attrs={"type": "datetime-local"}),
     )
 

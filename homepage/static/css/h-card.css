@@ -111,7 +111,7 @@
 }
 
 .container > ul li a[href*="mastodon"]:before,
-.container > ul li a[rel="me"][href*="@"]:before {
+.container > ul li a[rel="me"][href*="/@"]:before {
   content: "🐘 ";
   margin-right: 0.25rem;
 }

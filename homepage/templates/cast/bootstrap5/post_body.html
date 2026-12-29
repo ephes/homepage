@@ -1,7 +1,7 @@
 {% load wagtailcore_tags %}
 {% load i18n %}
 {% load indieweb_tags %}
-{% load post_body_blocks %}
+{% load author_tags post_body_blocks %}
 
 {% if page %}
   {# Übersicht: Bilder ab dem zweiten Beitrag erst beim Scrollen laden (siehe cast/image/image.html). #}
@@ -27,21 +27,21 @@
       <div class="post-card-meta">
         <a href="{{ page.page_url }}"{% if not render_detail %} data-cast-prefetch{% endif %}><time class="dt-published" datetime='{{ page.visible_date|date:"c" }}'>{{ page.visible_date|date }}</time></a>
       </div>
-      {% if page.owner and page.owner.profile %}
+      {% author_profile page.owner as author %}
+      {% if author %}
+        {% firstof author.name page.owner.username as author_name %}
         <div class="p-author h-card" style="display: none;">
-          <img
-            class="u-photo"
-            src="{{ page.owner.profile.photo_url }}"
-            alt="{{ page.owner.profile.name|default:page.owner.get_full_name|default:page.owner.username }}"
-            loading="lazy"
-            decoding="async"
-          >
-          <a class="u-url" href="{{ page.owner.profile.url }}">
-            <span class="p-name">{{ page.owner.profile.name|default:page.owner.get_full_name|default:page.owner.username }}</span>
-          </a>
+          {% if author.photo_url %}
+            <img class="u-photo" src="{{ author.photo_url }}" alt="{{ author_name }}" loading="lazy" decoding="async">
+          {% endif %}
+          {% if author.url %}
+            <a class="u-url" href="{{ author.url }}"><span class="p-name">{{ author_name }}</span></a>
+          {% else %}
+            <span class="p-name">{{ author_name }}</span>
+          {% endif %}
         </div>
       {% else %}
-        {# Fallback for pages without owner #}
+        {# Pages without an owner, or whose owner has no IndieWeb profile #}
         <span class="p-author h-card" style="display: none;">
           <img
             class="u-photo"

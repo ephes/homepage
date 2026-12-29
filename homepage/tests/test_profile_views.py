@@ -1,8 +1,10 @@
 import pytest
+from cast.models import TemplateBaseDirectory
 from django.contrib.auth import get_user_model
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from wagtail.models import Locale, Page, Site
 
 pytestmark = pytest.mark.django_db
 
@@ -38,3 +40,12 @@ def test_jochen_profile_renders_for_the_user(client):
     assert response.context["user"] == user
     # The date of the text below it, not the date of the visit
     assert b"Last updated: July 26, 2025" in response.content
+
+
+def test_katharina_page_has_a_heading(client):
+    Locale.objects.get_or_create(language_code="en")
+    root = Page.get_first_root_node() or Page.add_root(instance=Page(title="Root", slug="root"))
+    site = Site.objects.first() or Site.objects.create(hostname="testserver", root_page=root, is_default_site=True)
+    TemplateBaseDirectory.objects.update_or_create(site=site, defaults={"name": "bootstrap5"})
+
+    assert b">Katharina Wersd\xc3\xb6rfer</h1>" in client.get(reverse("katharina")).content

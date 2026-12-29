@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- The hidden author card of a post shows the IndieWeb profile of its owner. It always fell back to the author of the
+  blog and a fixed picture.
+- The profile page after the login, the form for the own name and the list of users look like the rest of the site and
+  have its navigation. The login no longer sends visitors to the closed sign-up.
+- Blue buttons have white text (contrast 5.6 instead of 3.1). The form for Micropub posts is readable in dark mode, shows
+  its messages once and says that the date is in UTC. A long author name of a Webmention no longer makes the page wider
+  than a phone in the Web Components theme. The mail address on the profile page has the icon of a letter.
 - Update dependencies. No migration.
 - Micropub refuses replies, likes, reposts and bookmarks with 400. They appeared as ordinary posts without the link
   they refer to, a like as an empty "Untitled Post". A title made from HTML content no longer contains tags.

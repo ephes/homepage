@@ -137,7 +137,7 @@ class TestUserDirectoryAccess:
         assert response.status_code == 200
         assert list(response.context_data["object_list"]) == [other, staff]
 
-    def test_staff_list_renders_one_page_at_a_time(self, client, staff):
+    def test_staff_list_renders_one_page_at_a_time(self, client, staff, site_theme):
         usernames = [f"member-{number:03}" for number in range(104)]
         User.objects.bulk_create([User(username=username) for username in reversed(usernames)])
         usernames.append(staff.username)

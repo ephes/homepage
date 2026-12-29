@@ -290,6 +290,9 @@ def test_form_creates_post_and_renders_escaped_link_message(client, blogs, users
     assert post.get_parent().pk == blogs["alpha"].pk
     content = response.content.decode()
     assert 'Post created successfully! <a href="http://testserver/blogs/alpha/' in content
+    assert content.count("Post created successfully!") == 1
+    # The site runs in UTC, and the browser's field for the date has no time zone.
+    assert "Time in UTC" in content
 
 
 def test_form_keeps_success_receipt_when_logging_fails(client, blogs, users):

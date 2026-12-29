@@ -80,7 +80,7 @@
 /* Special styling for project highlights */
 .project-highlight {
   font-weight: 500;
-  color: var(--cast-accent);
+  color: var(--cast-link-on-white);
   text-decoration: none;
 }
 

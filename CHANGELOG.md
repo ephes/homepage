@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Update dependencies. No migration.
 - Micropub refuses replies, likes, reposts and bookmarks with 400. They appeared as ordinary posts without the link
   they refer to, a like as an empty "Untitled Post". A title made from HTML content no longer contains tags.
 - The form for Micropub posts shows the input again if the login had expired when it was sent.

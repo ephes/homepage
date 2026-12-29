@@ -162,6 +162,23 @@ def test_add_only_editor_can_open_the_native_project_form_from_the_sidebar(clien
     assert [(child.label, child.url) for child in component.menu_items] == [("Neues Projekt", add_url)]
 
 
+def test_sidebar_page_tree_lists_children_for_editors_only(admin_client, client):
+    # The Wagtail sidebar loads its page tree from this API.
+    index = make_portfolio_tree()
+    project = add_project(index, "Sidebar project")
+    url = reverse("wagtailadmin_api:explorer", args=[index.pk])
+
+    response = admin_client.get(url)
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["page"]["id"] == index.pk
+    assert [child["id"] for child in data["children"]["items"]] == [project.pk]
+    anonymous = client.get(url)
+    assert anonymous.status_code == 302
+    assert anonymous["Location"].startswith(reverse("wagtailadmin_login"))
+
+
 def test_project_admin_menu_items_are_cached_for_one_request(django_assert_num_queries):
     index = make_portfolio_tree()
     add_project(index, "Projekt")

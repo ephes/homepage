@@ -4,6 +4,11 @@
 
 - Staging has the page "Post photos" of the CMS, which makes a post of many photos from a phone. Production keeps it
   switched off (`CAST_POST_PHOTOS`, `docs/deploy.rst`).
+- "Post photos" publishes exactly what the page showed at the tap, once, and only for the account that began. Text and
+  uploaded photos survive when the phone loads the page again, and photos from different time zones are in the right
+  order. "Add several photos" of a gallery keeps the order when one photo has to be sent again. Pictures whose size is
+  listed without a file are made again in the background. Relocks django-cast to `c015611e`. Migration `cast.0112` adds
+  an empty column.
 - Fixes of django-cast and the five themes. A comment that is being written survives a look at another page, and the
   page goes on from a comment that was just sent. The title in the player bar leads back to the player on the page of
   the episode without loading it again. Embedded videos keep their shape. The player fits phones that are 360 to 392

@@ -190,8 +190,8 @@ Post Photos on Staging
 ``staging``, which ops-control sets for that host; without the variable it is off. What to know for a try:
 
 * The nightly copy of the production database (02:20) replaces drafts and entries in the image library that were made on
-  staging, and it brings the tables of production. While production lacks migration ``cast.0111``, uploads on staging
-  fail from then on, until ``just deploy-one homepage staging`` has run the migrations again.
+  staging, and it brings the tables of production. While production lacks migrations ``cast.0111`` and
+  ``cast.0112``, uploads on staging fail from then on, until ``just deploy-one homepage staging`` has run the migrations again.
 * Photos go to the media bucket that production uses, too, under a name of their own. Deleting an image in the CMS
   removes its smaller versions; the uploaded file stays in the bucket (``DELETE_WAGTAIL_IMAGES``).
   Delete only photos that were uploaded on staging: the others come from production, which still shows

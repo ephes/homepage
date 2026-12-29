@@ -226,6 +226,16 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-29 dependencies
+-----------------------
+
+``0dc7587`` updates dependencies in ``uv.lock``. django-cast stays at ``6efc7edb``. No migration.
+
+Deployed ``0dc7587`` on 2026-12-29 at 07:49 to production with ``just deploy-one homepage production``, after staging.
+Verified on both hosts: overview, a post, the feed and all themes answer as before, the page tree of the Wagtail sidebar and
+the object store work, web and worker active with ``NRestarts=0``, no errors in the journal, ``just smoke`` passes.
+Rollback: deploy ``ac3e450`` the same way; no database step.
+
 2026-12-29 Micropub, Webmentions, /blogs/ and files cached for good
 -------------------------------------------------------------------
 

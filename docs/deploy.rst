@@ -226,6 +226,29 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-29 fixes of django-cast and the five themes, small covers (staging)
+---------------------------------------------------------------------------
+
+``41f80b4`` takes django-cast ``c8c78b98``, django-indieweb ``b50f2334``, cast-bootstrap5 ``ec183350``, cast-react ``d2495bf9``,
+cast-svelte ``78306dd5``, cast-vue ``dfb4539b`` and cast-webcomponents ``a1d48e50``, and has the newsletter for the weeknotes
+only. Migrations ``cast.0108`` (help texts), ``cast.0109`` (one empty column), ``cast.0110`` and ``cast.0111`` (one empty table
+each). The conversion of videos, the upload of audio to Voxhelm and the page "Post photos" stay off.
+
+Deployed ``41f80b4`` on 2026-12-29 at 21:17 to staging with ``just deploy-one homepage staging``, after a dump of the
+database. Not deployed to production yet.
+Lists and players show covers as WebP files of at most 512 pixels, and the first view of a page creates those that are
+missing. Staging lacked 54 of 72, production has a database of its own and creates its own. The storage never replaces a
+file: a name that is taken gets a suffix. The checks created 11 files with 437 KB; two of them are copies without a row,
+because several requests asked for the same cover at once.
+Verified on staging: the feeds have the same GUIDs as before; overview, post, page 2, search, a gallery and an episode in all
+themes at 390 and 1280 px in Chromium and WebKit, without script errors or sideways scrolling. An episode plays in every
+theme; in the four themes with a bar it goes on after a link within the site, and the title in the bar leads to the
+episode. Lighthouse on phones gives 100 for performance, accessibility and best practices. The static files are those of the
+packages, no errors in the journal, ``just smoke`` passes. No request failed while the site was deployed.
+Rollback: deploy ``91e8d74`` with ``collectstatic --clear``. The migrations can stay while the page "Post photos" is off: the
+column and the tables are empty.
+
+
 2026-12-29 player bar of django-cast (staging)
 ----------------------------------------------
 

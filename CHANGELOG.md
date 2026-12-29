@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- The resume editor keeps what was typed when the login has expired, says so when saving fails and asks before
+  unsaved input is left. Versions of a resume can be frozen and downloaded as Word and PDF files. Relocks
+  django-resume from `66df5dd` to `2b4b2e2` with its extra `pdf`, which brings ReportLab, the only new package.
+  Migration `django_resume.0004` adds one empty table.
+- Micropub form posts keep every property in the notation with brackets, and a post that has only `content[html]` is
+  refused with 400 instead of being saved empty. A Webmention from a page to itself is refused. Relocks
+  django-indieweb from `7d5e999` to `849e57c`. No migration.
 - Phones get the cover of a post, the picture its text begins with and the posters of videos small and from
   this site instead of CloudFront (`/page-pictures/`), in the React, Vue, Svelte and Web Components themes. One
   poster was a photo of 3 MB. Videos have their size in the page, so that the text no longer moves. Relocks

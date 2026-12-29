@@ -15,7 +15,7 @@ dependencies = [
     "cast-webcomponents",
     "cast-svelte",
     "cast-bootstrap5",
-    "django-resume",
+    "django-resume[pdf]",  # reportlab writes the PDF files of frozen resume versions
     "django-tasks==0.12.0",
     "django-tasks-db==0.12.0",
     "django-allauth",

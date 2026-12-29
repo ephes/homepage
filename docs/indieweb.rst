@@ -312,6 +312,12 @@ resend. A linked page that cannot be reached counts as a failed webmention in th
 worker's output and has a row in the outbound history; a page without a
 webmention endpoint is left out.
 
+One post notifies at most 20 links per host and 100 in total
+(``INDIEWEB_WEBMENTION_MAX_TARGETS_PER_HOST`` and ``..._PER_SOURCE`` in
+``config/settings/base.py``; django-indieweb's defaults are 5 and 50). The links of
+pictures on CloudFront count as well. If links are left out, the worker logs their number at
+``WARNING``.
+
 Receiving webmentions
 ---------------------
 
@@ -375,31 +381,6 @@ Rate limit
    With ``DJANGO_NUM_PROXIES=0`` every request is counted under Traefik's
    address.
 
-Webmention targets
-------------------
-
-``homepage.webmention_config.CastURLResolver`` accepts targets on the current
-site's domain (``localhost:8000`` when the Django site domain is ``localhost``):
-
-* ``/jochen/`` – the personal page (the view returns 404 while no ``jochen``
-  user exists).
-* ``/blogs/{blog}/`` – the blog, if it is a live, public child of the Wagtail
-  site root.
-* ``/blogs/{blog}/{post}/`` – the live, public post with that slug *below that
-  blog*. For podcast episodes, Cast's registered ``.../twitter-player/`` and
-  ``.../transcript/`` routes also resolve to the post. The transcript route
-  requires a Podlove transcript artifact. Unknown subpaths are rejected.
-
-Drafts, pages with view restrictions (or below restricted pages), and posts
-with the same slug in another blog are not valid targets.
-The resolver looks up the blog, post, and view restrictions in the database
-of the selected Wagtail site.
-
-django-indieweb does not call this resolver: it never reads
-``INDIEWEB_URL_RESOLVER``, and no homepage code loads the class yet. Received
-Webmentions are therefore not checked against these rules; so far only the
-tests use them.
-
 Displaying webmentions
 ----------------------
 
@@ -418,6 +399,9 @@ upstream templates, they must keep this policy for remote content:
   visitors' post URLs are not sent to the remote site.
 * Every remote avatar ``<img>`` carries ``referrerpolicy="no-referrer"`` and
   ``loading="lazy"``, so the avatar host does not learn which post is viewed.
+* Every remote avatar ``<img>`` carries ``data-avatar``: ``static/js/webmention-avatars.js``
+  puts the placeholder in its place if the picture cannot be loaded, for example because the
+  address no longer exists.
 
 ``homepage/tests/test_webmentions.py`` renders each override and fails if a
 remote link or avatar lacks these attributes.

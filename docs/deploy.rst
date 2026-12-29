@@ -90,7 +90,7 @@ After a deploy, check the public pages with::
 
     just smoke staging      # or: just smoke production
 
-It requests the front page, ``/blogs/``, ``/jochen/``, ``/katharina/``,
+It requests the front page, ``/blogs/ephes_blog/``, ``/jochen/``, ``/katharina/``,
 ``/cms/login/``, ``robots.txt`` and the portfolio front page under the site
 names above and fails unless each answers 200.
 

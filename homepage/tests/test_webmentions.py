@@ -10,14 +10,13 @@ import pytest
 from cast.models import Blog, Post
 from django.contrib.sites.models import Site
 from django.template.loader import render_to_string
-from django.test import Client, TestCase, override_settings
+from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
 from indieweb.models import Webmention
 from wagtail.models import Locale, Page
 
 from homepage.core.templatetags.webmention_filters import sort_webmentions_for_grouping
-from homepage.webmention_config import CastURLResolver
 
 
 @pytest.mark.django_db
@@ -110,12 +109,6 @@ class WebmentionIntegrationTest(TestCase):
         # because the source URL cannot be fetched
         self.assertEqual(response.status_code, 400)
 
-        # Even though verification failed, a webmention record might be created
-        # depending on the implementation. Let's check if URL resolver works
-        resolver = CastURLResolver()
-        resolved = resolver.resolve(self.post_full_url)
-        self.assertIsNotNone(resolved)
-
     def test_webmention_endpoint_rejects_invalid_domain(self):
         """Test that webmentions to other domains are rejected"""
         response = self.client.post(
@@ -137,24 +130,6 @@ class WebmentionIntegrationTest(TestCase):
         # Missing source
         response = self.client.post(reverse("indieweb:webmention"), data={"target": self.post_full_url})
         self.assertEqual(response.status_code, 400)
-
-    def test_url_resolver_resolves_cast_posts(self):
-        """Test that our URL resolver can resolve cast blog posts"""
-        resolver = CastURLResolver()
-
-        # Test with correct URL
-        resolved = resolver.resolve(self.post_full_url)
-        self.assertIsNotNone(resolved)
-        self.assertEqual(resolved.id, self.post.id)
-        self.assertEqual(resolved.slug, self.post.slug)
-
-        # Test with non-existent post
-        resolved = resolver.resolve("http://testserver/test-blog/non-existent/")
-        self.assertIsNone(resolved)
-
-        # Test with wrong domain
-        resolved = resolver.resolve("http://wrongdomain.com/test-blog/test-post/")
-        self.assertIsNone(resolved)
 
     def test_webmention_display_template_tags(self):
         """Test that webmention template tags work correctly"""
@@ -222,14 +197,6 @@ class WebmentionIntegrationTest(TestCase):
         self.assertNotIn("<h3>Webmentions</h3>", rendered)
         self.assertNotIn('<section class="webmentions">', rendered)
 
-    @override_settings(INDIEWEB_URL_RESOLVER="homepage.webmention_config.CastURLResolver")
-    def test_webmention_settings_configured(self):
-        """Test that Django settings are properly configured for webmentions"""
-        from django.conf import settings
-
-        self.assertEqual(settings.INDIEWEB_URL_RESOLVER, "homepage.webmention_config.CastURLResolver")
-        self.assertTrue(hasattr(settings, "INDIEWEB_SPAM_CHECKER"))
-
 
 class _RemoteLinkCollector(HTMLParser):
     """Collect the attributes of every ``<a>`` and ``<img>`` in rendered HTML."""
@@ -273,6 +240,8 @@ def _assert_remote_link_policy(rendered: str, expected_links: int) -> None:
     assert image["src"] == "https://avatars.example/photo.jpg"
     assert image.get("referrerpolicy") == "no-referrer"
     assert image.get("loading") == "lazy"
+    # static/js/webmention-avatars.js replaces an avatar that cannot be loaded.
+    assert "data-avatar" in image
 
 
 @pytest.mark.parametrize(
@@ -310,6 +279,7 @@ def test_webmentions_container_applies_remote_link_policy_to_all_types():
     for image in collector.images:
         assert image.get("referrerpolicy") == "no-referrer"
         assert image.get("loading") == "lazy"
+    assert '<script src="/static/js/webmention-avatars.js" defer></script>' in rendered
 
 
 def test_webmentions_container_groups_legacy_types_after_preferred_types():

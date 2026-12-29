@@ -66,6 +66,7 @@ urlpatterns = [
     ),
     path("api-auth/", include("rest_framework.urls", namespace="rest_framework")),
     # re_path(r"^docs/", include_docs_urls(title="My Blog API service")),
+    path("blogs/", core_views.blogs_root),
     # Cast Blog
     path("blogs/", include("cast.urls", namespace="cast")),
     # First pictures of a post for phones, from here instead of CloudFront

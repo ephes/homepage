@@ -70,7 +70,7 @@ class DeployRecipeTests(unittest.TestCase):
 class SmokeRecipeTests(unittest.TestCase):
     """``just smoke`` probes the site names, never the SSH host names."""
 
-    PATHS = ["/", "/blogs/", "/jochen/", "/katharina/", "/cms/login/", "/robots.txt"]
+    PATHS = ["/", "/blogs/ephes_blog/", "/jochen/", "/katharina/", "/cms/login/", "/robots.txt"]
 
     def run_smoke(self, host, failing_url=None):
         real_just = shutil.which("just")
@@ -119,7 +119,7 @@ class SmokeRecipeTests(unittest.TestCase):
                 self.assertNotIn("staging.wersdoerfer.de", result.stdout)
 
     def test_failing_page(self):
-        url = "https://homepage.staging.django-cast.com/blogs/"
+        url = "https://homepage.staging.django-cast.com/blogs/ephes_blog/"
         result, urls = self.run_smoke("staging", failing_url=url)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(f"503 {url}", result.stdout)

@@ -410,3 +410,28 @@ def test_explicit_content_format_survives_publication(client, blogs, users, kind
         assert "&lt;p&gt;literal &amp;amp; text&lt;/p&gt;" in html
     else:
         assert "<p>literal &amp; text</p>" in html
+
+
+@pytest.mark.parametrize("name", ["in-reply-to", "like-of", "repost-of", "bookmark-of"])
+@pytest.mark.parametrize("encoding", ["json", "form"])
+def test_reactions_are_refused_instead_of_losing_their_link(client, blogs, users, name, encoding):  # noqa: F811
+    link = "https://example.org/a-post/"
+    if encoding == "json":
+        response = micropub_json(
+            client, users["publisher"], {"mp-channel": ["alpha"], "content": ["Nice"], name: [link]}
+        )
+    else:
+        data = {"h": "entry", "mp-channel": "alpha", "content": "Nice", name: link}
+        response = micropub_post(client, users["publisher"], data)
+
+    assert response.status_code == 400
+    assert not Post.objects.exists()
+
+
+def test_title_of_a_note_in_html_has_no_markup(client, blogs, users):  # noqa: F811
+    html = '<p>See <a href="https://example.org/a-very-long-address/">this page</a></p><p>and more</p>'
+    response = micropub_json(client, users["publisher"], {"mp-channel": ["alpha"], "content": [{"html": html}]})
+
+    assert response.status_code == 201
+    post = Post.objects.get()
+    assert (post.title, post.slug) == ("See this page and more", "see-this-page-and-more")

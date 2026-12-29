@@ -117,7 +117,8 @@ its projects. Left out are
 * blogs with ``noindex`` and everything below them (the family blog);
 * drafts and pages behind a password, login or group restriction;
 * pages of the plain Wagtail ``Page`` type, which have no template of their
-  own. The main site's root ``/blogs/`` is such a placeholder;
+  own. The main site's root ``/blogs/`` is such a placeholder and redirects to the
+  front page (``homepage.core.views.blogs_root``);
 * django-cast home pages set up as an alias (``alias_for_page``), which only
   redirect to their target;
 * pages whose URL a Django route serves instead of Wagtail. The check resolves

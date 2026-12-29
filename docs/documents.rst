@@ -109,3 +109,9 @@ headers of ``SecurityMiddleware`` (``X-Content-Type-Options: nosniff``,
 but leave before the CSP middleware and carry no CSP header (see
 :doc:`csp`). ``homepage/tests/test_production_middleware.py`` checks the order
 and the headers.
+
+Browsers keep a static file for good if its name has a checksum, and any other for a
+minute (``WHITENOISE_IMMUTABLE_FILE_TEST`` in ``config/settings/production.py``). That covers the
+checksums of Django and those of the theme builds, whose scripts load each other
+without Django's checksum. A theme with a new build folder has to be added there and in
+``homepage/tests/test_production_static_cache.py``.

@@ -195,3 +195,17 @@ More text after."""
         # Should have paragraph and photo
         self.assertTrue(any("<img" in str(block[1]) for block in blocks))
         self.assertTrue(any("example.com/photo.jpg" in str(block[1]) for block in blocks))
+
+    def test_plain_text_of_html(self):
+        """Markup goes, and words of neighbouring blocks stay apart."""
+        html = "<h1>Hello</h1><p>a <b>bo</b>ld &amp; <i>new</i><br>day</p><script>alert(1)</script><ul><li>x</li></ul>"
+
+        for properties in ({"content": [{"html": html}]}, {"content": [html]}):
+            self.assertEqual(self.converter.plain_text(html, properties), "Hello a bold & new day x")
+
+    def test_plain_text_keeps_literal_text(self):
+        """What is stored literally is no markup."""
+        self.assertEqual(
+            self.converter.plain_text("a < b <em>c</em>", {"content": ["a < b <em>c</em>"]}), "a < b <em>c</em>"
+        )
+        self.assertEqual(self.converter.plain_text("<p>x</p>", {"content": [{"text": "<p>x</p>"}]}), "<p>x</p>")

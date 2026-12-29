@@ -1,8 +1,5 @@
 """
-Helpers for mapping public URLs back to Wagtail pages.
-
-Micropub uses the generic route lookup. Webmention shares the site selection
-and URL path parsing, and looks up Cast blogs and posts directly.
+Map public URLs back to Wagtail pages, for Micropub.
 """
 
 from urllib.parse import ParseResult, unquote, urlparse
@@ -34,11 +31,6 @@ def get_wagtail_site(parsed_url: ParseResult) -> WagtailSite | None:
     except WagtailSite.DoesNotExist:
         # No hostname match and no default site, as in Wagtail's request routing.
         return None
-
-
-def url_path_parts(parsed_url: ParseResult) -> list[str]:
-    """Return the percent-decoded, non-empty path segments of ``parsed_url``."""
-    return [part for part in unquote(parsed_url.path).strip("/").split("/") if part]
 
 
 def find_page_for_url(url: str) -> Page | None:

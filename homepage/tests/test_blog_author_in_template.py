@@ -37,6 +37,8 @@ class BlogAuthorTemplateTest(TestCase):
         # Check that the author is in the hidden h-card (fallback case without owner)
         self.assertIn("Jochen Wersdörfer", html)
         self.assertRegex(html, r'class="[^"]*\bh-entry\b[^"]*"')
+        # Feeds show the post under another address, so the link has to be absolute
+        self.assertIn('href="https://wersdoerfer.de/jochen/"', html)
         # The h-card should be hidden
         self.assertIn('style="display: none;"', html)
         # Check for author info in the output

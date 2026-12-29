@@ -3,11 +3,12 @@ from pathlib import Path
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.http import FileResponse, HttpRequest, HttpResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_http_methods
-from wagtail.models import Site
+from wagtail.models import Page, Site
+from wagtail.views import serve
 
 User = get_user_model()
 
@@ -68,6 +69,15 @@ def home(request: HttpRequest) -> HttpResponse:
         "cast_base_template": "cast/bootstrap5/base.html",
     }
     return render(request, "pages/home.html", context)
+
+
+@require_http_methods(["GET", "HEAD"])
+def blogs_root(request: HttpRequest) -> HttpResponse:
+    """Lead from Wagtail's own empty root page to the front page; serve any other root page."""
+    site = Site.find_for_request(request)
+    if site is not None and site.root_page.specific_class is Page:
+        return redirect("home")
+    return serve(request, "")
 
 
 def jochen_profile(request: HttpRequest) -> HttpResponse:

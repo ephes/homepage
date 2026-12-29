@@ -16,6 +16,7 @@ from cast.content.richtext import fit_editor_structure
 from django.utils.html import escape
 
 URL_SCHEMES = {"http", "https", "mailto"}
+TEXT_BREAKS = ("p", "br", "div", "h1", "h2", "h3", "h4", "h5", "h6", "li", "blockquote", "pre", "hr", "td", "th")
 
 
 class ContentConverter:
@@ -96,13 +97,7 @@ class ContentConverter:
         if content:
             # Browsers submit form text with CRLF line endings.
             content = content.replace("\r\n", "\n").replace("\r", "\n")
-            # Keep the explicit Micropub discriminator from the original properties.
-            submitted = properties.get("content", [content])
-            value = submitted[0] if submitted else content
-            content_format = None
-            if isinstance(value, dict):
-                content_format = "html" if "html" in value else "text"
-            blocks.extend(self._process_content(content, content_format))
+            blocks.extend(self._process_content(content, self._content_format(properties)))
 
         # Handle location if present
         location = properties.get("location", [])
@@ -123,12 +118,34 @@ class ContentConverter:
             for block_type, value in blocks
         ]
 
+    def plain_text(self, content: str, properties: dict[str, list[Any]]) -> str:
+        """Return ``content`` as text: without markup if it is HTML, otherwise unchanged."""
+        if not self._is_html_content(content, self._content_format(properties)):
+            return content
+        soup = BeautifulSoup(content, "html.parser")
+        # Words of neighbouring blocks must not run together.
+        for element in soup.find_all(TEXT_BREAKS):
+            element.insert_before(" ")
+            element.insert_after(" ")
+        return " ".join(soup.get_text().split())
+
+    @staticmethod
+    def _content_format(properties: dict[str, list[Any]]) -> str | None:
+        """Return the format a client named in the original properties, if any."""
+        submitted = properties.get("content")
+        if submitted and isinstance(submitted[0], dict):
+            return "html" if "html" in submitted[0] else "text"
+        return None
+
+    def _is_html_content(self, content: str, content_format: str | None) -> bool:
+        return content_format == "html" or (content_format is None and self._is_html(content))
+
     def _process_content(self, content: str, content_format: str | None = None) -> list[tuple[str, Any]]:
         """Process content and convert to appropriate blocks."""
         blocks = []
 
         # Detect if content is HTML
-        if content_format == "html" or (content_format is None and self._is_html(content)):
+        if self._is_html_content(content, content_format):
             blocks.extend(self._convert_html_to_blocks(content))
         else:
             # Handle plain text with potential markdown-style code blocks

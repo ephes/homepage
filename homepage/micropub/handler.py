@@ -65,6 +65,9 @@ LOGGABLE_PROPERTY_NAMES = frozenset(
     }
 )
 
+# What a post answers, likes, shares or bookmarks. A django-cast post has no place for it.
+UNSUPPORTED_PROPERTIES = ("in-reply-to", "like-of", "repost-of", "bookmark-of")
+
 
 class MicropubTargetError(ValueError):
     """The requested target blog does not exist or cannot be determined.
@@ -170,6 +173,8 @@ class CastPostMicropubHandler(MicropubContentHandler):
         # details, cause or context.
         failure: Exception
         try:
+            if any(value for name in UNSUPPORTED_PROPERTIES for value in properties.get(name, [])):
+                raise MicropubContentError("Replies, likes, reposts and bookmarks are not supported")
             categories = self._get_categories(properties)
             # Extract basic properties
             title = self._get_title(properties)
@@ -340,9 +345,9 @@ class CastPostMicropubHandler(MicropubContentHandler):
             return str(name[0])
 
         # If no name, generate from content
-        content = self._get_content(properties)
+        content = self.converter.plain_text(self._get_content(properties), properties)
         if content:
-            # Take first 50 characters of content as title
+            # Take first 50 characters of the text as title
             title = content[:50]
             if len(content) > 50:
                 title += "..."

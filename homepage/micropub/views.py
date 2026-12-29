@@ -26,6 +26,8 @@ from .handler import (
 )
 
 logger = logging.getLogger(__name__)
+# Tells the script of the form that the text kept in the browser is no longer needed.
+POST_CREATED = "post-created"
 
 
 def _sanitize_preview_html(html: str) -> str:
@@ -73,6 +75,7 @@ def micropub_form_view(request):
                         'Post created successfully! <a href="{}" class="alert-link">View post</a>',
                         post_url,
                     ),
+                    extra_tags=POST_CREATED,
                 )
                 # A success logging failure must not interrupt the receipt or roll back the request.
                 with suppress(Exception):
@@ -89,6 +92,7 @@ def micropub_form_view(request):
         "site_url": getattr(settings, "INDIEWEB_ME_URL", request.build_absolute_uri("/")),
         "blogs": blogs,
         "blog_count": len(blogs),
+        "POST_CREATED": POST_CREATED,
     }
 
     return render(request, "micropub/form.html", context)

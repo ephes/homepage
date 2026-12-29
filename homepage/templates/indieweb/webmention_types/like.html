@@ -7,6 +7,7 @@
    referrerpolicy="no-referrer">
   {% if webmention.author_photo %}
     <img src="{{ webmention.author_photo }}"
+         data-avatar
          referrerpolicy="no-referrer"
          loading="lazy"
          alt="{{ webmention.author_name|default:'User avatar' }}"

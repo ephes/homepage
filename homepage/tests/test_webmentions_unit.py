@@ -4,62 +4,15 @@ Unit tests for webmentions functionality
 
 from datetime import timedelta
 from types import SimpleNamespace
-from unittest.mock import Mock
 
 from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
 
 from homepage.core.templatetags import webmention_filters
-from homepage.webmention_config import CastURLResolver
-
-
-class WebmentionURLResolverTest(SimpleTestCase):
-    """Unit tests for CastURLResolver.get_absolute_url.
-
-    URL resolution is covered by the database-backed tests in test_webmention_resolver.py.
-    """
-
-    def setUp(self):
-        self.resolver = CastURLResolver()
-
-    def test_get_absolute_url_with_full_url_method(self):
-        """Test getting absolute URL when object has get_full_url method"""
-        mock_object = Mock()
-        mock_object.get_full_url.return_value = "http://example.com/post/"
-
-        result = self.resolver.get_absolute_url(mock_object)
-
-        self.assertEqual(result, "http://example.com/post/")
-        mock_object.get_full_url.assert_called_once()
-
-    def test_get_absolute_url_with_absolute_url_method(self):
-        """Test getting absolute URL when object only has get_absolute_url method"""
-        mock_object = Mock(spec=["get_absolute_url"])
-        mock_object.get_absolute_url.return_value = "/post/"
-
-        result = self.resolver.get_absolute_url(mock_object)
-
-        self.assertEqual(result, "/post/")
-        mock_object.get_absolute_url.assert_called_once()
-
-    def test_get_absolute_url_no_methods(self):
-        """Test getting absolute URL when object has no URL methods"""
-        mock_object = Mock(spec=[])
-
-        result = self.resolver.get_absolute_url(mock_object)
-
-        self.assertEqual(result, "")
 
 
 class WebmentionSettingsTest(TestCase):
     """Test that webmention settings are properly configured"""
-
-    def test_url_resolver_setting(self):
-        """Test that URL resolver is configured"""
-        from django.conf import settings
-
-        self.assertTrue(hasattr(settings, "INDIEWEB_URL_RESOLVER"))
-        self.assertEqual(settings.INDIEWEB_URL_RESOLVER, "homepage.webmention_config.CastURLResolver")
 
     def test_spam_checker_setting(self):
         """Test that spam checker is configured"""

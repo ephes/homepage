@@ -81,6 +81,15 @@ INSTALLED_APPS += [
 # STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
 
 STORAGES["staticfiles"]["BACKEND"] = "whitenoise.storage.CompressedManifestStaticFilesStorage"
+# Browsers keep files with a checksum in their name for good, all others for a minute. This
+# replaces WhiteNoise's own test, which knows only the checksum of Django (12 hex digits). The
+# scripts of the themes load each other under the name of the build, which has a checksum of
+# 8 characters; one of them must be a digit or a capital, so that no ordinary word matches.
+WHITENOISE_IMMUTABLE_FILE_TEST = (
+    r"\.[0-9a-f]{12}(\.[^./]+)?$"
+    r"|^/static/(cast/vite|cast_bootstrap5/vite|cast_vue|cast_react|cast_svelte)/"
+    r"[^/]+-(?=[\w-]*[A-Z0-9])[\w-]{8}\.(css|js|woff2)$"
+)
 
 
 # EMAIL

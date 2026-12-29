@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Micropub refuses replies, likes, reposts and bookmarks with 400. They appeared as ordinary posts without the link
+  they refer to, a like as an empty "Untitled Post". A title made from HTML content no longer contains tags.
+- The form for Micropub posts shows the input again if the login had expired when it was sent.
+- Webmentions whose avatar no longer exists show the placeholder instead of a broken picture. The author link of posts
+  without an owner has its full address, so that it also works in feeds.
+- A post tells up to 20 linked pages per host (before: 5) and 100 in total (before: 50), and the log names the number of
+  links left out.
+- `/blogs/` leads to the front page; it showed "Welcome to your new Wagtail site!". `just smoke` checks the blog instead.
+- Browsers keep the scripts and fonts of the themes for good; those with only the checksum of the build were asked for
+  again after a minute. The portrait on the front page is 16 KB instead of 142 KB.
+- The profile page names the date of the "Now" text, not today's date.
+- Remove the unused Webmention resolver (`homepage/webmention_config.py`, `INDIEWEB_URL_RESOLVER`).
 - Remove the storage alias `backup` (`backups/media`). Only django-cast's commands `media_backup`
   and `media_restore` copied files there, and django-cast removed them; the media files are backed
   up every night with rclone. Needs a django-cast without these commands, because older versions of

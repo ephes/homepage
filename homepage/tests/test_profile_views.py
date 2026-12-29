@@ -36,3 +36,5 @@ def test_jochen_profile_renders_for_the_user(client):
     response = client.get(reverse("jochen"))
     assert response.status_code == 200
     assert response.context["user"] == user
+    # The date of the text below it, not the date of the visit
+    assert b"Last updated: July 26, 2025" in response.content

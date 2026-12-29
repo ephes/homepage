@@ -13,6 +13,7 @@ from wagtail.models import Locale, Page, PageViewRestriction, Site
 from wagtail.models.sites import SITE_ROOT_PATHS_CACHE_KEY, SITE_ROOT_PATHS_CACHE_VERSION
 
 from homepage.core.webmention_integration import (
+    _deliver_webmentions,
     _queue_webmentions,
     _send_webmentions_for,
     _uncached_site_root_paths,
@@ -62,6 +63,7 @@ def mock_webmention_sender():
         mock_instance.send_webmentions.return_value = [
             {"target": "https://external.com", "success": True, "response": "Success"}
         ]
+        mock_instance.extract_urls.return_value = mock_instance.select_target_urls.return_value = []
         mock_class.return_value = mock_instance
         yield mock_class
 
@@ -235,6 +237,38 @@ def draft_post(blog, slug="linking-post"):
 
 def restrict(page):
     return PageViewRestriction.objects.create(page=page, restriction_type=PageViewRestriction.LOGIN)
+
+
+@pytest.mark.parametrize(("per_host", "left_out"), [(2, "1 of 4"), (20, None)])
+def test_links_beyond_the_limits_are_logged(blog, outbound, settings, caplog, per_host, left_out):
+    settings.INDIEWEB_WEBMENTION_MAX_TARGETS_PER_HOST = per_host
+    links = [
+        "https://a.test/1",
+        "https://a.test/2",
+        "https://a.test/3",
+        "https://b.test/",
+        f"http://{HOST}/own/",
+        "#here",
+    ]
+    text = "".join(f'<p><a href="{link}">x</a></p>' for link in links)
+    post = draft_post(blog)
+    post.body = json.dumps([{"type": "overview", "value": [{"type": "paragraph", "value": text}]}])
+    post.save_revision().publish()
+    post.refresh_from_db()
+
+    _deliver_webmentions(post.pk, post.live_revision_id, "default")
+
+    logged = [record.getMessage() for record in caplog.records if "left out" in record.getMessage()]
+    assert len(outbound.sent) == 1
+    assert [f"page {post.pk}: {left_out} external links" in message for message in logged] == (
+        [True] if left_out else []
+    )
+    assert "a.test" not in "".join(logged)
+
+
+def test_the_site_allows_more_links_than_the_default(settings):
+    assert settings.INDIEWEB_WEBMENTION_MAX_TARGETS_PER_HOST == 20
+    assert settings.INDIEWEB_WEBMENTION_MAX_TARGETS_PER_SOURCE == 100
 
 
 def deliveries(callbacks):

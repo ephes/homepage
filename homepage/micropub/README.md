@@ -72,6 +72,10 @@ Only creating posts and `q=source` lookups are supported. The Micropub
 clients do not report a success that did not happen). Edit or unpublish posts
 in the Wagtail admin instead.
 
+Replies, likes, reposts and bookmarks (`in-reply-to`, `like-of`, `repost-of`,
+`bookmark-of`) are refused with `400 invalid_request`: a post has no place for the
+link, so it would appear without what it refers to.
+
 ## Drafts and Private Posts
 
 - `post-status: draft` saves an unpublished Wagtail draft (one revision, no
@@ -100,6 +104,10 @@ Use any Micropub client (like Quill, Indigenous, etc.) with:
 Switching to Note hides the article title and excludes it from submission.
 Switching back to Article before publishing restores the title you typed.
 
+The browser tab keeps the input (`sessionStorage`) until a post was created from it.
+If the login has expired when you publish, the login page opens; after the login the
+form shows the input again.
+
 After creating a post, the form redirects back and shows a confirmation with a
 link to the post. The confirmation still appears if writing the success log fails.
 
@@ -119,6 +127,7 @@ The `CastPostMicropubHandler` class:
 - Creates posts in the blog selected via `mp-channel`, or `MICROPUB_DEFAULT_BLOG_SLUG`
 - Enforces Wagtail add + publish page permissions on the target blog
 - Converts micropub properties to Post model fields
+- Takes the first 50 characters of the content as the title if there is none, of HTML only the text
 - Applies categories/tags before saving the post's single revision; a category
   that is not text rejects the request
 - Publishes that revision immediately, unless it is a draft, through Wagtail's revision API

@@ -253,6 +253,8 @@ def _send_webmentions_for(post) -> None:
     sender = WebmentionSender()
     results = sender.send_webmentions(source_url=full_url, html_content=html_content)
 
+    _log_left_out_links(sender, post.pk, full_url, html_content)
+
     # Log results
     success_count = sum(1 for r in results if r["success"])
     fail_count = len(results) - success_count
@@ -271,6 +273,29 @@ def _send_webmentions_for(post) -> None:
             else:
                 reason = "error" if "error" in result else "rejected"
                 print(f"  ✗ Failed to send to {target} ({reason})")
+
+
+def _log_left_out_links(sender, page_id, source_url, html_content) -> None:
+    """Log how many external links of a post django-indieweb did not consider."""
+    own_host = urlsplit(source_url).hostname
+    external = {url for url in sender.extract_urls(html_content) if _hostname(url) not in (None, own_host)}
+    left_out = external.difference(sender.select_target_urls(source_url, html_content))
+    if left_out:
+        logger.warning(
+            "Webmentions for page %s: %d of %d external links left out (limit per host or post, or unsafe address)",
+            page_id,
+            len(left_out),
+            len(external),
+        )
+
+
+def _hostname(url) -> str | None:
+    """Return the host of a web address, or ``None`` for every other link."""
+    try:
+        parts = urlsplit(url)
+        return parts.hostname if parts.scheme in ("http", "https") else None
+    except ValueError:
+        return None
 
 
 def _loggable_url(url) -> str:

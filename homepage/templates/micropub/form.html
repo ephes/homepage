@@ -27,13 +27,17 @@
 
             {% if messages %}
               {% for message in messages %}
-                <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm" role="alert">
+                <div class="alert alert-{{ message.level_tag }} alert-dismissible fade show shadow-sm" role="alert"{% if message.extra_tags == POST_CREATED %} data-post-created{% endif %}>
                   <i class="bi bi-check-circle-fill me-2"></i>
                   {{ message }}
                   <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
               {% endfor %}
             {% endif %}
+
+            <div id="draft-restored" class="alert alert-info" role="status" hidden>
+              Your text had not been saved, for example because the login had expired. Here it is again.
+            </div>
 
             {% crispy form %}
           </div>
@@ -211,6 +215,26 @@
       const postTypeRadios = document.querySelectorAll('input[name="post_type"]');
       const titleField = document.getElementById('title-field');
       const nameInput = document.getElementById('id_name');
+      const textarea = document.getElementById('id_content');
+
+    // Keep the input in this tab until a post was created from it: the login page
+    // takes the place of the form when the login has expired.
+      const form = textarea.form;
+      const draftKey = 'micropub-draft';
+      form.addEventListener('submit', () => {
+        const fields = [...new FormData(form)].filter(([name]) => name !== 'csrfmiddlewaretoken');
+        sessionStorage.setItem(draftKey, JSON.stringify(fields));
+      });
+      const draft = sessionStorage.getItem(draftKey);
+      if (document.querySelector('[data-post-created]')) {
+        sessionStorage.removeItem(draftKey);
+      } else if (draft && !textarea.value) {
+        for (const [name, value] of JSON.parse(draft)) {
+          const field = form.elements.namedItem(name);
+          if (field) field.value = value;
+        }
+        document.getElementById('draft-restored').hidden = false;
+      }
 
       function toggleTitleField() {
         const selectedType = document.querySelector('input[name="post_type"]:checked').value;
@@ -231,7 +255,6 @@
       toggleTitleField();
 
     // Auto-resize textarea
-      const textarea = document.getElementById('id_content');
       function autoResize() {
         textarea.style.height = 'auto';
         textarea.style.height = textarea.scrollHeight + 'px';

@@ -1,4 +1,4 @@
-{% load i18n webmention_filters %}
+{% load i18n static webmention_filters %}
 
 <div class="webmentions-container">
   {% if webmentions %}
@@ -44,6 +44,7 @@
         </div>
       {% endif %}
     {% endfor %}
+    <script src="{% static 'js/webmention-avatars.js' %}" defer></script>
   {% else %}
     <p class="text-muted">{% trans "No webmentions yet." %}</p>
   {% endif %}

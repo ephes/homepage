@@ -159,7 +159,7 @@ smoke $host:
         echo "$code $1"
         [ "$code" = 200 ] || failed=1
     }
-    for path in / /blogs/ /jochen/ /katharina/ /cms/login/ /robots.txt; do
+    for path in / /blogs/ephes_blog/ /jochen/ /katharina/ /cms/login/ /robots.txt; do
         check "${bases[0]}$path"
     done
     check "${bases[1]}/"

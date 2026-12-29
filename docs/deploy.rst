@@ -226,6 +226,22 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-29 players, consent page of IndieAuth and long words
+------------------------------------------------------------
+
+``0e2da38`` takes django-cast ``66c36137``, django-indieweb ``66a579d4``, cast-bootstrap5 ``4b813727``, cast-vue ``b47e225b``, cast-react
+``521d4ca5``, cast-svelte ``159f83b8`` and cast-webcomponents ``09bc058e``, and gives pages without a Wagtail page a title, so that the consent
+page of IndieAuth opens again. No migration.
+
+Deployed ``0e2da38`` on 2026-12-29 to staging (10:02) and then production (10:07) with ``just deploy-one homepage <host>``,
+production after a fresh database backup (Echoport run 9648).
+Verified on both hosts: the feeds have the same GUIDs as before; overview, post, page 2, search, a gallery and an episode in
+all themes at 390 and 1280 px in Chromium and WebKit, without script errors or sideways scrolling; the static files are those
+of the packages; no errors in the journal; ``just smoke`` passes. No request failed while the site was deployed. On staging
+"Approve" and "Deny" of the consent page lead back to an invented app in both browsers. Its heading is wider than a phone.
+Rollback: deploy ``df5ccbc`` with ``collectstatic --clear`` (see the entry below); no database step.
+
+
 2026-12-29 gallery images at the post, author card, fixes of django-cast and three themes
 -----------------------------------------------------------------------------------------
 

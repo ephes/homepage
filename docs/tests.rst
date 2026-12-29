@@ -190,8 +190,9 @@ reduced motion, native link gestures, keyboard focus/inert cleanup, hover, and
 single/multiple-touch chapter routing. WebGL is disabled in that navigation fixture.
 
 ``tests/browser/test_site_pages.py`` shows the login, the account and profile pages,
-the form for Micropub posts and a post with a Webmention in a phone's window. It measures
-the contrast in both color modes and looks for content beyond the screen.
+the form for Micropub posts, the consent page of IndieAuth and a post with a Webmention in
+a phone's window. It measures the contrast in both color modes and looks for content beyond
+the screen.
 
 ``tests/browser/test_hero_runtime.py`` separately executes the complete shipped
 hero script and stylesheet on synthetic HTML. It controls the WebGL API, frame

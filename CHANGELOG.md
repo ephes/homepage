@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The heading of the consent page of IndieAuth fits on a phone in the Bootstrap 5 theme. It made the page 180 pixels
+  wider than the screen.
+- Highlighted code is easier to read in the Bootstrap 5 theme: every color has a contrast of at least 4.5:1, in light and
+  dark mode. Relocks cast-bootstrap5 to `b5713dd0`. No migration.
 - The consent page of IndieAuth and the list of tokens open again in the Bootstrap 5 and Web Components themes. They
   answered with an error 500, because the title of these themes needs a Wagtail page.
 - Fixes of django-cast and the themes: the players go on with the next audio format when a file is missing or

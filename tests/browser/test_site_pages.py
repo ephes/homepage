@@ -11,7 +11,7 @@ from cast.devdata import create_post, create_user
 from cast.models import Blog, TemplateBaseDirectory
 from django.contrib.staticfiles import finders
 from django.urls import reverse
-from indieweb.models import Webmention
+from indieweb.models import Profile, Webmention
 from playwright.sync_api import sync_playwright
 from wagtail.models import Locale, Page, Site
 
@@ -123,6 +123,26 @@ def test_long_heading_of_an_account_page_fits_a_phone(client, owner, show):
     page = show(client.get(reverse("account_email")).content)
 
     assert page.evaluate("document.documentElement.scrollWidth") <= 390
+
+
+@pytest.mark.parametrize("theme", ["bootstrap4", "bootstrap5", "react", "svelte", "webcomponents"])
+@pytest.mark.parametrize("width", [390, 320])
+def test_consent_page_of_indieauth_fits_a_phone(client, owner, show, theme, width):
+    Profile.objects.create(user=owner, url="https://wersdoerfer.de/jochen/")
+    TemplateBaseDirectory.objects.update(name=theme)
+    client.force_login(owner)
+    params = {
+        "client_id": "https://a-long-name-of-an-application.example.invalid/",
+        "redirect_uri": "https://a-long-name-of-an-application.example.invalid/callback",
+        "state": "synthetic-state",
+        "me": "https://wersdoerfer.de/jochen/",
+        "scope": "create",
+    }
+    page = show(client.get(reverse("indieweb:auth"), params).content)
+    page.set_viewport_size({"width": width, "height": 844})
+
+    assert page.get_by_role("button", name="Approve").is_visible()
+    assert page.evaluate("document.documentElement.scrollWidth") <= width
 
 
 def test_webmention_of_an_author_with_a_long_name_fits_a_phone(client, owner, show):

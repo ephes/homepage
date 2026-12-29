@@ -140,6 +140,12 @@
     overflow-wrap: anywhere;
     hyphens: auto;
   }
+
+  /* Zustimmungsseite von IndieAuth: so groß wie auf den Rechtsseiten passt „Authorization“ ungetrennt. */
+  .indieweb-consent > h1 {
+    font-size: 2.25rem;
+    overflow-wrap: anywhere;
+  }
 }
 
 /* Inline-Code: das Theme färbt ihn mit --cast-accent, hell #0066cc auf --cast-bg-alt sind

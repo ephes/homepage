@@ -226,6 +226,33 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-29 Micropub, Webmentions, /blogs/ and files cached for good
+-------------------------------------------------------------------
+
+``88d4156`` refuses Micropub replies, likes, reposts and bookmarks, keeps the input of the Micropub form when the login has
+expired, replaces dead avatars, raises the limits for sent Webmentions, leads ``/blogs/`` to the front page and lets
+browsers keep all built files of the themes for good (``CHANGELOG.md``). It also updates django-cast from ``4344b18b`` to
+``6efc7edb``, which only removes the commands ``media_backup`` and ``media_restore``. No migration.
+
+Deployed ``88d4156`` on 2026-12-29 at 07:18 to production with ``just deploy-one homepage production``, after staging.
+Verified on both hosts: ``/blogs/`` leads to ``/``, a theme file with only the checksum of the build has ``immutable``, the dead
+avatar below "Cheap Oracles" is a placeholder in Chrome and WebKit, the author links in the feed are absolute, the profile
+page and the portrait are new, web and worker active with ``NRestarts=0``, no errors in the journal, ``just smoke`` passes.
+The Micropub changes are covered by tests only.
+Rollback: deploy ``5da7d90`` the same way; no database step.
+
+2026-12-29 frozen resumes, input kept in the resume editor
+----------------------------------------------------------
+
+``5da7d90`` updates django-resume from ``66df5dd`` to ``2b4b2e2`` (with ``[pdf]``, which adds ReportLab) and django-indieweb
+from ``7d5e999`` to ``849e57c``. Migration ``django_resume.0004`` adds one empty table.
+
+Deployed ``5da7d90`` on 2026-12-29 at 07:09 to production with ``just deploy-one homepage production``, after staging. The
+database backup of that night was there before.
+Verified on both hosts: the commits of both packages, the migration, a Word and a PDF file of all three resumes in a
+transaction that was rolled back, web and worker active with ``NRestarts=0``, no errors in the journal, ``just smoke`` passes.
+Rollback: deploy ``81ebeb7`` the same way; the table can stay.
+
 2026-12-29 heights of pictures, viewer and fields of the four themes
 --------------------------------------------------------------------
 

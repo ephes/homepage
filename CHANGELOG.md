@@ -12,6 +12,12 @@
 - `content_audit` and `regenerate_broken_renditions` read the images of galleries from
   `Post.gallery_images`, which replaces django-cast's gallery table. Needs a django-cast with
   migration `cast.0106`. To go back, run `manage.py migrate cast 0105` with the new code first.
+- Fixes of django-cast: paging in the audio and video choosers, a question before unsaved choices in the transcript
+  editor are lost, blank lines between chapter marks, feeds that link only transcripts that exist and give links in
+  descriptions a complete address, and filters by tags with umlauts. Episode covers that cannot be made no longer
+  break the overview of the Svelte and Web Components themes. Relocks django-cast from `6efc7edb` to `50a9fcaf`,
+  cast-svelte to `3dd8c54a`, cast-webcomponents to `7f66d6ae` and cast-vue to `5c811161`. Migration `cast.0107` adds
+  one empty column.
 - Update dependencies. No migration.
 - Micropub refuses replies, likes, reposts and bookmarks with 400. They appeared as ordinary posts without the link
   they refer to, a like as an empty "Untitled Post". A title made from HTML content no longer contains tags.

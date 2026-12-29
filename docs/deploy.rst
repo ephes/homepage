@@ -226,6 +226,22 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-29 players after a broken connection, consent page on phones, readable code
+----------------------------------------------------------------------------------
+
+``2174768`` takes django-cast ``6546bb1e``, cast-bootstrap5 ``b5713dd0``, cast-react ``68872abf``, cast-vue ``6b7a0947`` and
+cast-webcomponents ``9b8879d5``, and has the consent page of IndieAuth for phones (``41baca6``). No migration.
+
+Deployed ``2174768`` on 2026-12-29 to staging (10:49) and then production (10:54) with ``just deploy-one homepage <host>``,
+production after a fresh database backup (Echoport run 9663).
+Verified on both hosts: the feeds have the same GUIDs as before; overview, post, page 2, search, a gallery and an episode in
+all themes at 390 and 1280 px in Chromium and WebKit, without script errors or sideways scrolling; every list of posts has a
+page title; the static files are those of the packages; no errors in the journal; ``just smoke`` passes. No request failed
+while the site was deployed. On staging the consent page fits at 390 and 320 px, and "Approve" and "Deny" lead back to an
+invented app in both browsers. Lighthouse gives the post with code 100 for accessibility (96 before).
+Rollback: deploy ``0e2da38`` with ``collectstatic --clear``; no database step.
+
+
 2026-12-29 players, consent page of IndieAuth and long words
 ------------------------------------------------------------
 

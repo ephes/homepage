@@ -13,8 +13,10 @@ def leave_the_empty_root_page(page: Page, request: HttpRequest, args, kwargs) ->
 
     On a portfolio host the page tree starts at the front page, so nothing is left to redirect to.
     """
-    home = reverse("home")
-    if type(page) is not Page or request.path == home:
+    if type(page) is not Page:
         return None
     site = Site.find_for_request(request)
-    return redirect(home) if site is not None and page.pk == site.root_page_id else None
+    if site is None or page.pk != site.root_page_id:
+        return None
+    home = reverse("home")
+    return redirect(home) if request.path != home else None

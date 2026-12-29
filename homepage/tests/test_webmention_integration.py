@@ -40,6 +40,8 @@ class TestWebmentionIntegration(TestCase):
                 with patch.object(webmention_integration, "WebmentionSender") as MockSender:
                     # Mock webmention sender
                     mock_sender = Mock()
+                    mock_sender.extract_urls.return_value = []
+                    mock_sender.select_target_urls.return_value = []
                     mock_sender.send_webmentions.return_value = [{"target": "https://external.com", "success": True}]
                     MockSender.return_value = mock_sender
 
@@ -89,6 +91,8 @@ class TestWebmentionIntegration(TestCase):
                 with patch.object(webmention_integration, "WebmentionSender") as MockSender:
                     # Mock webmention sender with mixed results
                     mock_sender = Mock()
+                    mock_sender.extract_urls.return_value = []
+                    mock_sender.select_target_urls.return_value = []
                     mock_sender.send_webmentions.return_value = [
                         {"target": "https://success.com", "success": True},
                         {"target": "https://fail.com", "success": False, "error": "Connection refused"},

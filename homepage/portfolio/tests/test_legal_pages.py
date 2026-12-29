@@ -266,10 +266,13 @@ def test_footer_links_legal_pages_only_when_the_portfolio_is_the_site_root(clien
 
     assert imprint_link in client.get(index.url).content
 
-    Site.objects.filter(hostname="testserver").update(root_page=index.get_parent().get_parent())
-    nested = client.get(index.get_url())
+    site = Site.objects.get(hostname="testserver")
+    site.root_page = index.get_parent().get_parent()
+    site.save()  # unlike update(), this clears Wagtail's cached root paths
+    nested = client.get(type(index).objects.get(pk=index.pk).get_url())
 
     assert nested.status_code == 200
+    assert b"Katharina Wersd" in nested.content
     assert imprint_link not in nested.content
 
 

@@ -437,12 +437,6 @@ STORAGES = {
     "default": {"BACKEND": "homepage.core.storage.CustomS3Boto3Storage"},
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
     "production": {"BACKEND": "homepage.core.storage.CustomS3Boto3Storage"},
-    "backup": {
-        "BACKEND": "django.core.files.storage.FileSystemStorage",
-        "OPTIONS": {
-            "location": ROOT_DIR.path("backups").path("media"),
-        },
-    },
 }
 MEDIA_URL = "https://s3.amazonaws.com/%s/" % AWS_STORAGE_BUCKET_NAME
 

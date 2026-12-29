@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Takes the fixes of django-cast's own player: long transcripts scroll smoothly in Safari and no longer jump back to the
+  current line while you scroll, and the buttons for the previous and next match are disabled without matches. The pages
+  of this site do not use that player. Relocks django-cast to `e4180f3c`. No migration.
 - The players of the React, Vue and Web Components themes tell a broken connection from the end of a recording: they say
   so, keep the position and go on from there. Safari reports both as the end. The React player goes on with the next
   audio format when a file is missing.

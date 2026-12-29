@@ -229,10 +229,10 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 2026-12-29 players after a broken connection, consent page on phones, readable code
 ----------------------------------------------------------------------------------
 
-``2174768`` takes django-cast ``6546bb1e``, cast-bootstrap5 ``b5713dd0``, cast-react ``68872abf``, cast-vue ``6b7a0947`` and
+``ac2f401`` takes django-cast ``6546bb1e``, cast-bootstrap5 ``b5713dd0``, cast-react ``68872abf``, cast-vue ``6b7a0947`` and
 cast-webcomponents ``9b8879d5``, and has the consent page of IndieAuth for phones (``41baca6``). No migration.
 
-Deployed ``2174768`` on 2026-12-29 to staging (10:49) and then production (10:54) with ``just deploy-one homepage <host>``,
+Deployed ``ac2f401`` on 2026-12-29 to staging (10:49) and then production (10:54) with ``just deploy-one homepage <host>``,
 production after a fresh database backup (Echoport run 9663).
 Verified on both hosts: the feeds have the same GUIDs as before; overview, post, page 2, search, a gallery and an episode in
 all themes at 390 and 1280 px in Chromium and WebKit, without script errors or sideways scrolling; every list of posts has a

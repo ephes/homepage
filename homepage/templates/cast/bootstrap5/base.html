@@ -4,7 +4,8 @@
 {% load webmention_tags %}
 {% load seo_tags %}
 
-{% block title %}{{ page.seo_title|default:page.title }}{% endblock title %}
+{# Pages without a Wagtail page, such as those of django-indieweb, get the host name. "default:page.title" fails there. #}
+{% block title %}{% firstof page.seo_title page.title request.get_host %}{% endblock title %}
 
 {# Feed-Autodiscovery für Blogliste und Beiträge, nur bei öffentlichen Blogs (docs/seo.rst). #}
 {% block meta %}

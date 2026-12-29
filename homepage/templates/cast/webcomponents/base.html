@@ -1,6 +1,9 @@
 {% extends "cast/webcomponents/base.html" %}
 {% load i18n %}
 
+{# Pages without a Wagtail page, such as those of django-indieweb, get the host name. "default:page.title" fails there. #}
+{% block title %}{% firstof page.seo_title page.title request.get_host %}{% endblock title %}
+
 {% block additionalheaders %}
   {{ block.super }}
   <link rel="me" href="https://fedi.wersdoerfer.de/@jochen">

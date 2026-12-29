@@ -226,6 +226,24 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-29 heights of pictures, viewer and fields of the four themes
+--------------------------------------------------------------------
+
+``81ebeb7`` pins cast-vue ``90e6238b``, cast-react ``b5e692ee``, cast-svelte ``d2b337a3``, cast-webcomponents ``39f02a06``,
+cast-bootstrap5 ``83fa8d36`` and django-cast ``4344b18b``. Pictures have their real height in the HTML, so that the text no
+longer moves when they load; the picture viewer fits the window; the filters work in Safari; light pictures on phones come
+from the site itself. No migration.
+
+Deployed ``81ebeb7`` on 2026-12-29 at 06:48 to production with ``just deploy-one homepage production``, after staging. With it the
+home of the site got mode ``0750`` (``docs/FILE_ACCESS.md`` in ops-control).
+Verified on production: pages, pictures, audio with ranges, static files and feeds; the four themes in WebKit, and in Firefox
+on staging; ``just smoke`` passes, no errors in the journal, and the default view is the same as before, except that long
+headings wrap on phones.
+Lighthouse on phones, 85 posts of both sites on production: performance 100 on all of them with React and Svelte, on 84 with
+Web Components and on 83 with Vue. The others have 98 or 99 because of one large picture at the top. Accessibility is 100
+everywhere. Two posts with embedded foreign content have 92 and 96 for best practices.
+Rollback: deploy ``762980c`` the same way; no database step.
+
 2026-12-29 late fonts in the Web Components theme
 -------------------------------------------------
 

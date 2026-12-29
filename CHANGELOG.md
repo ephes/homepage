@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Remove the storage alias `backup` (`backups/media`). Only django-cast's commands `media_backup`
+  and `media_restore` copied files there, and django-cast removed them; the media files are backed
+  up every night with rclone. Needs a django-cast without these commands, because older versions of
+  `media_stale` and `media_replace` ask for the alias. No migration.
 - The resume editor keeps what was typed when the login has expired, says so when saving fails and asks before
   unsaved input is left. Versions of a resume can be frozen and downloaded as Word and PDF files. Relocks
   django-resume from `66df5dd` to `2b4b2e2` with its extra `pdf`, which brings ReportLab, the only new package.

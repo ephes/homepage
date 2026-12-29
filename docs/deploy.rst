@@ -242,6 +242,27 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-29 repaired page "Post photos" (staging)
+------------------------------------------------
+
+``c7cbb98`` relocks django-cast from ``c8c78b98`` to ``c015611e``: "Post photos" publishes exactly what was confirmed, once, and
+only for the account that began; text and photos survive a reload; photos from different time zones are in the right order.
+Migration ``cast.0112`` adds an empty column. The page stays on for staging only, the conversion of videos and the upload of
+audio to Voxhelm stay off.
+
+Deployed ``c7cbb98`` on 2026-12-29 at 22:44 to staging with ``just deploy-one homepage staging``, after a dump of the
+database. Not deployed to production yet. Pages of the CMS that were open have to be loaded again.
+Verified on staging: ``/cms/photos/`` leads to the login, its scripts are those that were tested; the feeds have the same GUIDs as
+before; pages in the five themes at 390 and 1280 px in Chromium and WebKit without script errors or sideways scrolling, an
+episode plays; no new files in the media bucket, no errors in the journal, ``just smoke`` passes. No request failed while the
+site was deployed.
+Verified with the same settings on a local copy at 393 px in Chromium and WebKit: five photos (JPEG and HEIC) become a draft,
+also after a reload, and a published post, once, although the first answer was lost. Right after publishing, photos in HEIC are
+grey until the worker has made their sizes, which took seconds.
+Rollback: run ``manage.py migrate cast 0111`` with this version, then deploy ``3a1e523``. Without the migration the earlier version
+works, too, but cannot delete old revisions of posts that were made with the page.
+
+
 2026-12-29 "Post photos" of the CMS (staging)
 ---------------------------------------------
 

@@ -39,7 +39,9 @@
             {% endif %}
 
             <div id="draft-restored" class="alert alert-info" role="status" hidden>
-              Your text had not been saved, for example because the login had expired. Here it is again.
+              There was no confirmation for this text, for example because the login had expired or the connection
+              broke. It may be published already. Publishing it unchanged makes no second post. If you want to change
+              it, look for it in the blog first.
             </div>
 
             {% crispy form %}
@@ -231,7 +233,8 @@
       const textarea = document.getElementById('id_content');
 
     // Keep the input in this tab until a post was created from it: the login page
-    // takes the place of the form when the login has expired.
+    // takes the place of the form when the login has expired. Its hidden "submission" is
+    // kept with it, so that the server knows a text that it has already published.
       const form = textarea.form;
       const draftKey = 'micropub-draft';
       form.addEventListener('submit', () => {

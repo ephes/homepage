@@ -21,6 +21,8 @@ Target blog
    inactive users, superusers, drafts and duplicate slugs; SQL stays bounded.
    Switching the local form to Note hides the title and omits it from submission.
    Switching back to Article restores the typed title.
+   The same input sent twice from one form makes one post
+   (``homepage/micropub/README.md``, "Via Local Form").
 
 Permissions
    The posting user needs Wagtail page permission to add *and* publish pages

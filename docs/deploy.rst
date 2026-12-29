@@ -397,7 +397,19 @@ published while the worker was busy showed the originals until its sizes were re
 marked. The final build was then tried on staging with 18 photos in all five themes: every preview loaded within
 0.6 s and completed without a reload, a post published in the editor meanwhile showed the originals and then its
 sizes. Known limit: a photo opened large while its size is missing stays grey until it is opened again.
-Rollback: deploy ``601f55b`` the same way; no database step.
+Rollback: deploy ``601f55b`` the same way; no database step. Every way back from ``97a876f`` or later to a version
+before ``97a876f`` also has to look at the queue, besides the steps in the newer entries above: the older worker does
+not know the task ``cast.rendition_tasks.create_draft_renditions`` and marks each one still in the queue as failed. So
+leave drafts and their previews alone for a moment, let the running worker finish, and deploy when this prints 0::
+
+    cd /home/homepage/site && sudo -u homepage .venv/bin/python manage.py shell \
+        --settings=config.settings.production -c "from django_tasks_db.models import DBTaskResult; \
+        print(DBTaskResult.objects.filter(task_path='cast.rendition_tasks.create_draft_renditions', \
+        status__in=['READY', 'RUNNING']).count())"
+
+Staging has the same settings. Leave the other tasks in the queue alone; transcripts, mails and webmentions are among
+them. If it cannot wait, deploy at once: the drafts are safe, the failed tasks stay in the list of results, and the older
+version makes the missing sizes itself when somebody opens the preview.
 
 2026-12-28 menu entry "Newsletter", scheduled date of posts, django-cast ae59a3fc
 ---------------------------------------------------------------------------------

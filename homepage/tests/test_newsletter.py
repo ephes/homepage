@@ -24,6 +24,7 @@ from django.core.management import call_command
 from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
+from django_vite.core.asset_loader import DjangoViteAssetLoader
 from wagtail.models import Locale, Page, PageViewRestriction, Site
 
 from homepage.core.newsletter import drop_newsletter_transactions, scrub_newsletter_tokens
@@ -141,6 +142,13 @@ def vite_dev_mode(monkeypatch, settings):
     monkeypatch.setattr("django_vite.core.asset_loader.DjangoViteAssetLoader._instance", None)
 
 
+@pytest.fixture
+def without_bundles(monkeypatch):
+    """The feed pages need the bundles of all themes, which the test settings do not know."""
+    for name in ("generate_vite_asset", "generate_vite_asset_url", "generate_vite_ws_client"):
+        monkeypatch.setattr(DjangoViteAssetLoader, name, lambda *args, **kwargs: "")
+
+
 @pytest.mark.parametrize("theme", FORM_THEMES)
 def test_form_is_on_the_weeknotes_blog_and_below_weeknotes_only(client, blogs, vite_dev_mode, theme):
     site, first, second = blogs
@@ -237,14 +245,55 @@ def test_signup_page_links_the_newest_public_weeknotes(client, blogs, vite_dev_m
     assert links == [newest.url]
 
 
-def test_signup_page_of_another_blog_leads_to_the_weeknotes(client, blogs):
-    site, _first, second = blogs
+@pytest.mark.parametrize("theme", ["bootstrap5", "webcomponents", "vue", "react", "svelte"])
+def test_feed_page_takes_signups_for_the_weeknotes_only(client, blogs, without_bundles, theme):
+    """The themes put django-cast's form on the feed page of every blog; its text promises the weeknotes."""
+    site, first, second = blogs
     enable_newsletter(site)
+    TemplateBaseDirectory.objects.filter(site=site).update(name=theme)
 
-    response = client.get(reverse("cast:newsletter-subscribe", kwargs={"slug": second.slug}))
+    def feed_page(blog):
+        response = client.get(reverse("cast:feed_detail", kwargs={"slug": blog.slug}))
+        assert f"cast/{theme}/feed_detail.html" in [template.name for template in response.templates]
+        return response
 
-    assert newsletter_form_actions(response) == []
-    assert signup_links(response, ".cast-newsletter") == [SUBSCRIBE_URL]
+    assert newsletter_form_actions(feed_page(first)) == [SUBSCRIBE_URL]
+    elsewhere = feed_page(second)
+    assert newsletter_form_actions(elsewhere) == []
+    assert signup_links(elsewhere, ".cast-newsletter-elsewhere") == [SUBSCRIBE_URL]
+
+    first.unpublish()
+    elsewhere = feed_page(second)
+    assert newsletter_form_actions(elsewhere) == []
+    assert signup_links(elsewhere, ".cast-newsletter-elsewhere") == []
+
+
+def test_react_theme_links_to_the_weeknotes_from_every_blog(client, blogs, without_bundles):
+    site, first, second = blogs
+    TemplateBaseDirectory.objects.filter(site=site).update(name="react")
+    pages = [first, second, add_post(first, "an-article"), add_post(second, "elsewhere")]
+
+    assert [signup_links(client.get(page.url), "main") for page in pages] == [[]] * 4
+    enable_newsletter(site)
+    for page in pages:
+        response = client.get(page.url)
+        assert signup_links(response, ".cr-say") == [SUBSCRIBE_URL]
+        assert set(signup_links(response, "body")) == {SUBSCRIBE_URL}
+
+
+def test_signup_page_of_another_blog_leads_to_the_weeknotes(client, blogs):
+    site, first, second = blogs
+    enable_newsletter(site)
+    subscribe_url = reverse("cast:newsletter-subscribe", kwargs={"slug": second.slug})
+
+    for response in (client.get(subscribe_url), client.post(subscribe_url, {"email": READER, "topic": ""})):
+        assert response.status_code == 302
+        assert response["Location"] == SUBSCRIBE_URL
+
+    first.unpublish()
+    for response in (client.get(subscribe_url), client.post(subscribe_url, {"email": READER, "topic": ""})):
+        assert response.status_code == 404
+    assert not NewsletterSubscriber.objects.exists()
 
 
 def test_signup_heading_follows_the_newsletter_language(client, blogs):

@@ -1,13 +1,18 @@
 from pathlib import Path
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
+from cast.views.newsletter import newsletter_subscribe as cast_newsletter_subscribe
+from cast.views.theme import select_theme as cast_select_theme
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.http import FileResponse, HttpRequest, HttpResponse
-from django.shortcuts import get_object_or_404, render
+from django.http import FileResponse, Http404, HttpRequest, HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_http_methods
 from wagtail.models import Site
+
+from .newsletter import WEEKNOTES_BLOG_SLUG, weeknotes_signup_url
 
 User = get_user_model()
 
@@ -33,6 +38,35 @@ def sitemap_url(request: HttpRequest) -> str | None:
     if site is None:
         return None
     return f"{site.root_url}{reverse('sitemap')}"
+
+
+def without_theme_preview(url: str) -> str:
+    """The address without ``?theme=``, which would win over the theme that a visitor just chose."""
+    parts = urlsplit(url)
+    query = parse_qsl(parts.query, keep_blank_values=True)
+    kept = [(name, value) for name, value in query if name not in ("theme", "template_base_dir")]
+    return url if kept == query else parts._replace(query=urlencode(kept)).geturl()
+
+
+def select_theme(request: HttpRequest) -> HttpResponse:
+    """django-cast's view for the choice of a theme, with a way back that shows this theme."""
+    response = cast_select_theme(request)
+    if "Location" in response:
+        response["Location"] = without_theme_preview(response["Location"])
+    return response
+
+
+def newsletter_subscribe(request: HttpRequest, slug: str) -> HttpResponse:
+    """django-cast's signup page for the weeknotes; the address of any other blog leads there.
+
+    The newsletter promises the weeknotes, and subscribers of another blog would
+    never get them (docs/newsletter.rst).
+    """
+    if slug == WEEKNOTES_BLOG_SLUG:
+        return cast_newsletter_subscribe(request, slug)
+    if not (signup_url := weeknotes_signup_url(request)):
+        raise Http404("The weeknotes newsletter is not available.")
+    return redirect(signup_url)
 
 
 @require_http_methods(["GET", "HEAD"])

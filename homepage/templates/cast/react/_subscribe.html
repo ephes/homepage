@@ -1,0 +1,28 @@
+{% load cast_react_tags i18n %}
+{# How to listen and follow, written out as sentences: cast-react's file with another newsletter sentence, #}
+{# because only the weeknotes are mailed and not the posts of every blog (docs/newsletter.rst). #}
+{% translate "or" context "cast-react" as or_word %}
+{% firstof cr_subscribe.feedPageUrl cr_subscribe.blogRssUrl as feed_url %}
+{% if cr_subscribe.isPodcast %}
+  {% if cr_subscribe.platformLinks or feed_url or weeknotes_signup_url %}
+    <p class="cr-say">
+      {% if cr_subscribe.platformLinks %}
+        {% cast_react_links cr_subscribe.platformLinks or_word as apps %}
+        {% blocktranslate trimmed context "cast-react" %}Listen in {{ apps }}.{% endblocktranslate %}
+        {% if feed_url %}{% blocktranslate trimmed context "cast-react" %}Everywhere else, use the <a href="{{ feed_url }}">feed</a>.{% endblocktranslate %}{% endif %}
+      {% elif feed_url %}
+        {% blocktranslate trimmed context "cast-react" %}Listen in any podcast app with the <a href="{{ feed_url }}">feed</a>.{% endblocktranslate %}
+      {% endif %}
+      {% if weeknotes_signup_url %}My weeknotes also come <a href="{{ weeknotes_signup_url }}">by email</a>.{% endif %}
+    </p>
+  {% endif %}
+{% elif feed_url %}
+  <p class="cr-say cr-say-small">
+    {% blocktranslate trimmed context "cast-react" %}Read along with the <a href="{{ feed_url }}">feed</a>.{% endblocktranslate %}
+    {% if weeknotes_signup_url %}My weeknotes also come <a href="{{ weeknotes_signup_url }}">by email</a>.{% endif %}
+  </p>
+{% endif %}
+{% if not episode and cr_subscribe.followLinks %}
+  {% cast_react_links cr_subscribe.followLinks or_word as follow %}
+  <p class="cr-say cr-say-small">{% blocktranslate trimmed context "cast-react" %}Follow and write: {{ follow }}.{% endblocktranslate %}</p>
+{% endif %}

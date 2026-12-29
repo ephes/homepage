@@ -108,6 +108,12 @@ The browser tab keeps the input (`sessionStorage`) until a post was created from
 If the login has expired when you publish, the login page opens; after the login the
 form shows the input again.
 
+Every form has an ID (`submission`), which the browser keeps with the input. If the answer
+to a published post gets lost and the same author sends the same input with it again, the
+handler returns the first post instead of publishing a second one: `translation_key` of the
+page is derived from the ID, the author and the input, and Wagtail keeps it unique. Changed
+input makes a post of its own; the form says so. External Micropub clients send no such ID.
+
 After creating a post, the form redirects back and shows a confirmation with a
 link to the post. The confirmation still appears if writing the success log fails.
 

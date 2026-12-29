@@ -2,12 +2,14 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from threading import Barrier
 from unittest.mock import patch
+from uuid import uuid4
 
 import pytest
+from bs4 import BeautifulSoup
 from cast.models import Post
 from django.contrib.auth import get_user_model
 from django.db import close_old_connections
-from django.test import override_settings
+from django.test import Client, override_settings
 from django.urls import reverse
 from indieweb.models import Token
 from wagtail.models import Revision
@@ -140,3 +142,71 @@ def test_naive_utc_underflow_is_rejected_before_creation(publish):
     assert response.status_code == 400
     assert not Post.objects.exists()
     assert Revision.objects.count() == revision_count
+
+
+@pytest.fixture
+def send_form(users):  # noqa: F811
+    """Send the form like a browser that never saw an earlier answer, so without its message."""
+
+    def send(user="publisher", **fields):
+        browser = Client()
+        browser.force_login(users[user])
+        data = {"blog": "alpha", "post_type": "article", "name": "Synthetic retry", "content": "Same text", **fields}
+        response = browser.post(reverse("micropub-form"), data)
+        assert response.status_code == 302
+        return BeautifulSoup(browser.get(reverse("micropub-form")).content, "html.parser")
+
+    return send
+
+
+def test_form_sent_again_shows_the_first_post(send_form, client, users):  # noqa: F811
+    client.force_login(users["publisher"])
+    page = BeautifulSoup(client.get(reverse("micropub-form")).content, "html.parser")
+    submission = page.select_one('form [name="submission"][type="hidden"]')["value"]
+
+    first = send_form(submission=submission)
+    again = send_form(submission=submission)
+
+    post = Post.objects.get()
+    assert Revision.objects.for_instance(post).count() == 1
+    links = [page.select_one("[data-post-created] a")["href"] for page in (first, again)]
+    assert links == [f"http://testserver{post.get_url()}"] * 2
+    # The next form is about another post.
+    assert again.select_one('[name="submission"]')["value"] != submission
+
+
+def test_other_forms_and_changed_text_make_posts_of_their_own(send_form):
+    submission = str(uuid4())
+
+    send_form(submission=submission)
+    send_form(submission=submission, content="Changed text")
+    send_form(submission=submission, user="admin")
+    send_form(submission=str(uuid4()))
+    send_form()
+
+    assert Post.objects.count() == 5
+
+
+@pytest.mark.django_db(transaction=True)
+def test_form_sent_twice_at_once_makes_one_post(users):  # noqa: F811
+    barrier = Barrier(2)
+    original = CastPostMicropubHandler._get_target_blog
+    properties = {"mp-channel": ["alpha"], "name": ["Same title"], "content": ["Synthetic body"]}
+    submission = uuid4()
+
+    def resolve_then_wait(self, properties, user):
+        blog = original(self, properties, user)
+        barrier.wait(timeout=15)
+        return blog
+
+    def create():
+        close_old_connections()
+        try:
+            return CastPostMicropubHandler().create_entry(properties, users["publisher"], submission=submission).url
+        finally:
+            close_old_connections()
+
+    with patch.object(CastPostMicropubHandler, "_get_target_blog", resolve_then_wait):
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            urls = [future.result(timeout=30) for future in [pool.submit(create) for _ in range(2)]]
+    assert urls == [Post.objects.get().get_url()] * 2

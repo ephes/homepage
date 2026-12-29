@@ -52,7 +52,7 @@ def micropub_form_view(request):
             # Create the post using the micropub handler (which enforces page permissions)
             handler = CastPostMicropubHandler()
             try:
-                entry = handler.create_entry(properties, request.user)
+                entry = handler.create_entry(properties, request.user, submission=form.cleaned_data["submission"])
             except MicropubPermissionError:
                 logger.warning("Micropub form: user %s may not publish into the selected blog", request.user.pk)
                 messages.error(request, "You do not have permission to publish posts in the selected blog.")

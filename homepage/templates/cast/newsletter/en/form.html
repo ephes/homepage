@@ -1,20 +1,28 @@
-<form class="cast-newsletter-form" method="post" action="{{ subscribe_url }}">
-  {% csrf_token %}
-  <p>
-    <label for="cast-newsletter-email">Email address</label>
-    <input class="form-control" type="email" name="email" id="cast-newsletter-email" autocomplete="email" maxlength="254" required value="{{ form.email.value|default:'' }}">
+{% if subscribe_url == weeknotes_signup_url %}
+  <form class="cast-newsletter-form" method="post" action="{{ subscribe_url }}">
+    {% csrf_token %}
+    <p>
+      <label for="cast-newsletter-email">Email address</label>
+      <input class="form-control" type="email" name="email" id="cast-newsletter-email" autocomplete="email" maxlength="254" required value="{{ form.email.value|default:'' }}">
+    </p>
+    {% for error in form.email.errors %}
+      <p class="cast-newsletter-error" role="alert">{{ error }}</p>
+    {% endfor %}
+    <div hidden>
+      <label for="cast-newsletter-topic">Please leave this field empty</label>
+      <input type="text" name="topic" id="cast-newsletter-topic" tabindex="-1" autocomplete="off">
+    </div>
+    <p><button class="btn btn-primary" type="submit">Subscribe</button></p>
+    <p class="cast-newsletter-note">
+      You get my weeknotes, about once a week, and nothing else. The first email only asks you to confirm.
+      Every issue has an unsubscribe link, and I don’t track opens or clicks.
+      {% if privacy_url %}<a href="{{ privacy_url }}">Privacy policy</a>{% endif %}
+    </p>
+  </form>
+{% else %}
+  {# The themes include this file on the feed page of every blog, but only the weeknotes are mailed. #}
+  <p class="cast-newsletter-elsewhere">
+    The posts of this blog don’t come by email.
+    {% if weeknotes_signup_url %}My weeknotes do: <a href="{{ weeknotes_signup_url }}">sign up for the weeknotes</a>.{% endif %}
   </p>
-  {% for error in form.email.errors %}
-    <p class="cast-newsletter-error" role="alert">{{ error }}</p>
-  {% endfor %}
-  <div hidden>
-    <label for="cast-newsletter-topic">Please leave this field empty</label>
-    <input type="text" name="topic" id="cast-newsletter-topic" tabindex="-1" autocomplete="off">
-  </div>
-  <p><button class="btn btn-primary" type="submit">Subscribe</button></p>
-  <p class="cast-newsletter-note">
-    You get my weeknotes, about once a week, and nothing else. The first email only asks you to confirm.
-    Every issue has an unsubscribe link, and I don’t track opens or clicks.
-    {% if privacy_url %}<a href="{{ privacy_url }}">Privacy policy</a>{% endif %}
-  </p>
-</form>
+{% endif %}

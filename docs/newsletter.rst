@@ -21,15 +21,24 @@ What the homepage adds
   counts as weeknotes when its slug starts with ``weeknotes-``. This only decides
   where forms and links appear; nothing stops an editor from mailing another post, so
   send weeknotes only: the signup form promises "nothing else".
+* **Signups for that blog only.** ``core.views.newsletter_subscribe`` stands before
+  django-cast's signup page. The address of any other blog leads to the signup page of the
+  weeknotes and stores nothing, also when a form is sent there; while the weeknotes blog is
+  unpublished or the newsletter is off, it answers 404.
 * **Signup form** below the post list of that blog and at the end of its weeknotes,
   not below other posts and not on other blogs. The tag ``weeknotes_signup``
   (``homepage/core/templatetags/weeknotes_newsletter.py``) decides that; the
   Bootstrap 5, Bootstrap 4 and plain themes use it in their ``blog_list_of_posts.html``
   and ``post.html`` overrides. HTMX paging only swaps the post list, so the form is
-  never repeated.
+  never repeated. The other themes put django-cast's form on the feed page of every blog, as
+  the Bootstrap 5 theme does. ``form.html`` (see `Own wording`_) therefore contains the form
+  for the weeknotes blog only; elsewhere it says that the posts of this blog are not mailed and
+  links to the signup page of the weeknotes.
 * **Links to the signup page** on the start page (Jochen's quick links) and in the
-  footer of every theme (``homepage/templates/pages/_footer_links.html``). The Vue and
-  React themes do not show the form; there the footer link is the way to the signup page.
+  footer of every theme (``homepage/templates/pages/_footer_links.html``). The Vue,
+  React, Svelte and Web Components themes show the form on the feed page only. The React theme
+  also has a sentence with a link below its lists and posts, which
+  ``homepage/templates/cast/react/_subscribe.html`` words for the weeknotes.
 * **Nothing while it is off.** Forms and links use ``weeknotes_signup_url``
   (``homepage/core/newsletter.py``). It is empty while the newsletter is off, when the
   blog is unpublished or has view restrictions, and on portfolio hosts: wherever the
@@ -163,9 +172,8 @@ directory.
 django-cast stores the text of ``form.html`` and ``confirm.html`` with every signup as
 proof of consent. Both have to say what subscribers get and how often.
 
-The newsletter setting covers the whole Wagtail site. Other public blogs of the site
-therefore also have a signup page while it is on. No page links to it, and instead of
-the form it shows a link to the signup page of the weeknotes.
+The newsletter setting covers the whole Wagtail site, so django-cast would take signups for
+its other blogs, too; "Signups for that blog only" above prevents that.
 
 Disabling
 ---------
@@ -178,8 +186,8 @@ Tests
 -----
 
 ``homepage/tests/test_newsletter.py`` checks the disabled state; the form on the
-weeknotes blog and below its weeknotes only, and the footer link, in every theme; the
-link on the start page; no links for a restricted or unpublished blog or on a portfolio
+weeknotes blog, below its weeknotes and on its feed page only; no signup for another blog;
+the footer link in every theme; the link on the start page; no links for a restricted or unpublished blog or on a portfolio
 host; the latest issue on the signup page; the heading language and HTMX paging; signup,
 confirmation, stored wording and unsubscription with the ``cast_transcripts`` worker run
 in batch mode and Django's test outbox; no mail with a blank sender or

@@ -22,10 +22,36 @@ from django.conf import settings
 
 django.setup()
 from django.apps import apps
+from django.contrib.auth.models import AnonymousUser
+from django.middleware.csrf import CsrfViewMiddleware
+from django.test import RequestFactory
+from django.utils.module_loading import import_string
 from guestcache.apps import check_settings
 from guestcache.conf import Names, config
 
+layers = map(import_string, settings.MIDDLEWARE)
+[csrf] = [layer for layer in layers if isinstance(layer, type) and issubclass(layer, CsrfViewMiddleware)]
+csrf._reject = lambda self, request, reason: "refused"  # The page about it would need a database.
+
+
+# A form without a token, as pages from the cache contain it.
+def send_form(user, **headers):
+    request = RequestFactory(enforce_csrf_checks=True).post("/blogs/select-theme/", secure=True, headers=headers)
+    request.user = user
+    return csrf(lambda request: None).process_view(request, lambda request: None, (), {}) or "accepted"
+
+
+here = {"origin": "https://testserver", "sec-fetch-site": "same-origin"}
+
 print(json.dumps({
+    "forms": {
+        "guest": send_form(AnonymousUser(), **here),
+        "guest from another site": send_form(
+            AnonymousUser(), **{"origin": "https://foreign.example", "sec-fetch-site": "cross-site"}
+        ),
+        "guest of a silent browser": send_form(AnonymousUser(), referer="https://testserver/"),
+        "logged in": send_form(apps.get_model(settings.AUTH_USER_MODEL)(username="editor"), **here),
+    },
     "apps": settings.INSTALLED_APPS,
     "middleware": settings.MIDDLEWARE,
     "processors": settings.TEMPLATES[0]["OPTIONS"]["context_processors"],
@@ -68,24 +94,36 @@ def test_cache_for_guests_is_complete(tmp_path):
     assert "django.middleware.csrf.CsrfViewMiddleware" not in middleware
     # django-cast's own feed cache would hand on outdated feeds.
     assert found["feeds"].endswith(".DummyCache")
-    # A comment form has to outlive its page in the cache by far.
-    assert found["comments_timeout"] >= found["ttl"] + 12 * 60 * 60
 
 
 def test_switch_brings_back_the_site_without_the_cache(tmp_path):
     found = load(tmp_path, DJANGO_GUESTCACHE="False")
 
-    assert not [name for part in ("apps", "middleware", "processors") for name in found[part] if "guestcache" in name]
-    assert "django.middleware.csrf.CsrfViewMiddleware" in found["middleware"]
-    assert found["middleware"] == [
-        name
-        for base in settings.MIDDLEWARE
-        for name in (
-            [base, "whitenoise.middleware.WhiteNoiseMiddleware"] if base.endswith(".SecurityMiddleware") else [base]
-        )
-    ]
+    assert not [name for part in ("apps", "processors") for name in found[part] if "guestcache" in name]
+    changed = {
+        "django.middleware.security.SecurityMiddleware": [
+            "django.middleware.security.SecurityMiddleware",
+            "whitenoise.middleware.WhiteNoiseMiddleware",
+        ],
+        "django.middleware.csrf.CsrfViewMiddleware": ["guestcache.csrf.GuestCsrf"],
+    }
+    assert found["middleware"] == [name for base in settings.MIDDLEWARE for name in changed.get(base, [base])]
     assert found["feeds"].endswith(".FileBasedCache")
-    assert found["comments_timeout"] == 7200
+
+
+@pytest.mark.parametrize("switch", ["True", "False"])
+def test_pages_from_the_cache_can_send_their_forms_before_and_after_the_switch(tmp_path, switch):
+    """A visitor may have opened the page, which has no token, before the cache was switched off."""
+    found = load(tmp_path, DJANGO_GUESTCACHE=switch)
+
+    assert found["forms"] == {
+        "guest": "accepted",
+        "guest from another site": "refused",
+        "guest of a silent browser": "refused",
+        "logged in": "refused",
+    }
+    # A comment form has to outlive its page in the cache by far.
+    assert found["comments_timeout"] >= found["ttl"] + 12 * 60 * 60
 
 
 def test_tables_that_pages_show_are_watched(tmp_path):

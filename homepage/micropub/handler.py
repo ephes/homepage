@@ -5,10 +5,12 @@ This module provides a Micropub handler that creates django-cast Post objects
 from micropub requests, enabling IndieWeb publishing to your blog.
 """
 
+import json
 import logging
 from collections import Counter
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
+from uuid import UUID, uuid4, uuid5
 
 from cast.models import Blog, Post
 from django.conf import settings
@@ -145,13 +147,17 @@ class CastPostMicropubHandler(MicropubContentHandler):
         super().__init__()
         self.converter = ContentConverter()
 
-    def create_entry(self, properties: dict[str, list[Any]], user: User) -> MicropubEntry:
+    def create_entry(
+        self, properties: dict[str, list[Any]], user: User, *, submission: UUID | None = None
+    ) -> MicropubEntry:
         """
         Create a new blog post from micropub properties.
 
         Args:
             properties: Normalized micropub properties (values are always lists)
             user: The authenticated user making the request
+            submission: The ID of a filled-in form. The same user sending the same
+                properties with it again gets the first post instead of a second one.
 
         Returns:
             MicropubEntry with the created post's URL
@@ -186,7 +192,8 @@ class CastPostMicropubHandler(MicropubContentHandler):
             published = self._get_published_date(properties)
 
             with transaction.atomic(), delete_files_on_error() as images:
-                return self._create_post(properties, user, title, content, published, categories, images)
+                key = self._submission_key(submission, properties, user)
+                return self._create_post(properties, user, title, content, published, categories, images, key)
         except SAFE_ERRORS as error:
             logger.warning("Micropub create failed: %s", type(error).__name__)
             raise
@@ -197,6 +204,17 @@ class CastPostMicropubHandler(MicropubContentHandler):
             logger.warning("Micropub create failed: %s", type(error).__name__)
             failure = MicropubInternalError(f"Micropub create failed ({type(error).__name__})")
         raise failure
+
+    @staticmethod
+    def _submission_key(submission: UUID | None, properties: dict[str, list[Any]], user: User) -> UUID:
+        """The ``translation_key`` of the post, which Wagtail keeps unique per language.
+
+        Derived from the input too: changed text is a post of its own, and no
+        client can name the key of an existing page.
+        """
+        if submission is None:
+            return uuid4()
+        return uuid5(submission, json.dumps([user.pk, properties], sort_keys=True))
 
     @staticmethod
     def _loggable_property_names(properties: dict[str, list[Any]]) -> str:
@@ -241,6 +259,7 @@ class CastPostMicropubHandler(MicropubContentHandler):
         published: datetime,
         categories: list[str],
         images: list[Any],
+        key: UUID,
     ) -> MicropubEntry:
         """Create the post and publish it unless it is a draft.
 
@@ -269,6 +288,9 @@ class CastPostMicropubHandler(MicropubContentHandler):
         current_user = User.objects.filter(pk=user.pk).first()
         if current_user is None or not user_can_publish_into(blog, current_user):
             raise MicropubPermissionError("The user may not publish posts in the selected blog")
+        if (existing := Post.objects.filter(translation_key=key).first()) is not None:
+            logger.info("Micropub create: post id=%s exists from the same submission", existing.pk)
+            return MicropubEntry(url=existing.get_url(), properties=properties)
         base_slug = slugify(title) or "post"
         max_length = Post._meta.get_field("slug").max_length
         for attempt in range(1, MAX_SLUG_ATTEMPTS + 1):
@@ -283,6 +305,7 @@ class CastPostMicropubHandler(MicropubContentHandler):
         post = Post(
             title=title,
             slug=slug,
+            translation_key=key,
             visible_date=published,
             owner=user,
             live=False,  # Start as draft

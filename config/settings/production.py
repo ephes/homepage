@@ -333,15 +333,21 @@ DJANGO_VITE = {
 
 # Pages for guests from memory (docs/guest_pages.rst)
 # ------------------------------------------------------------------------------
-# DJANGO_GUESTCACHE=False and a restart is the way back: without this block the
-# site works as before. The database triggers of the cache then stay unused.
+# DJANGO_GUESTCACHE=False and a restart is the way back: every page is then
+# rendered for its visitor. The database triggers of the cache stay unused.
+#
+# The rules for forms hold with and without the cache, because visitors still have
+# pages from it open when it is switched off: these carry no CSRF token, and a
+# comment form holds the time when it was rendered. It has to live longer than a
+# page is kept (four hours) plus the time somebody reads it. Django's default is two hours.
+MIDDLEWARE[MIDDLEWARE.index("django.middleware.csrf.CsrfViewMiddleware")] = "guestcache.csrf.GuestCsrf"
+COMMENTS_TIMEOUT = 24 * 60 * 60
 if env.bool("DJANGO_GUESTCACHE", default=True):
     INSTALLED_APPS += ["guestcache"]
     # Before everything that looks at the visitor, but after the host decides about the URLs.
     MIDDLEWARE.remove("homepage.portfolio.hosts.PortfolioHostMiddleware")
     csp = MIDDLEWARE.index("django.middleware.csp.ContentSecurityPolicyMiddleware")
     MIDDLEWARE[csp:csp] = ["homepage.portfolio.hosts.PortfolioHostMiddleware", "guestcache.middleware.GuestCache"]
-    MIDDLEWARE[MIDDLEWARE.index("django.middleware.csrf.CsrfViewMiddleware")] = "guestcache.csrf.GuestCsrf"
     TEMPLATES[0]["OPTIONS"]["context_processors"].append("guestcache.csrf.no_token")
     GUESTCACHE = {
         **DJANGO_CAST,
@@ -356,9 +362,6 @@ if env.bool("DJANGO_GUESTCACHE", default=True):
             "indieweb_websub*",
         },
     }
-    # A comment form holds the time when it was rendered: longer than a page is
-    # kept (four hours) plus the time somebody reads it. Django's default is two hours.
-    COMMENTS_TIMEOUT = 24 * 60 * 60
     # django-cast's own feed cache of five minutes would hand on outdated feeds.
     CACHES["feeds"] = {"BACKEND": "django.core.cache.backends.dummy.DummyCache"}
     CACHE_MIDDLEWARE_ALIAS = "feeds"

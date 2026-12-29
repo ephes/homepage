@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- The weeknotes newsletter takes signups for the weeknotes blog only. The feed page of every other blog showed the same
+  form, but whoever signed up there never got the weeknotes. These pages now link to the signup page of the weeknotes,
+  and the signup address of another blog leads there. No migration.
+- A Micropub post is no longer published twice when the answer of the form got lost and the same text is sent again: the
+  form shows the first post. The note above the restored text says that it may be published already. No migration.
+- Choosing a theme works from the preview of another one, too: the address to come back to no longer contains
+  `?theme=`, which won over the choice. Page and filters stay. No migration.
+- Switching off the pages from memory (`DJANGO_GUESTCACHE=False`) no longer breaks the forms of pages that visitors have
+  open. Guests can still choose a theme, and a comment form can be sent for a day (`docs/guest_pages.rst`). No migration.
+- `docs/deploy.rst` says how to go back to a version whose worker does not know the image sizes of drafts.
 - Takes the fixes of django-cast's own player: long transcripts scroll smoothly in Safari and no longer jump back to the
   current line while you scroll, and the buttons for the previous and next match are disabled without matches. The pages
   of this site do not use that player. Relocks django-cast to `e4180f3c`. No migration.

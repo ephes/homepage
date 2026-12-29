@@ -2,6 +2,8 @@
 Forms for local micropub posting.
 """
 
+from uuid import uuid4
+
 from crispy_bootstrap5.bootstrap5 import FloatingField
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import HTML, Div, Field, Layout, Submit
@@ -17,6 +19,9 @@ class MicropubPostForm(forms.Form):
         ("note", "Note (no title)"),
         ("article", "Article (with title)"),
     ]
+
+    # Sent again with the same input, for example because the answer got lost, it makes no second post.
+    submission = forms.UUIDField(required=False, initial=uuid4, widget=forms.HiddenInput)
 
     blog = forms.ChoiceField(
         label="Blog",
@@ -84,6 +89,7 @@ class MicropubPostForm(forms.Form):
         self.helper.form_method = "post"
         self.helper.form_class = "micropub-form"
         self.helper.layout = Layout(
+            "submission",
             Div(HTML("<h3>Create a Post</h3>"), Field("blog"), Field("post_type"), css_class="mb-3"),
             Div(FloatingField("name"), css_id="title-field", css_class="mb-3"),
             FloatingField("content"),

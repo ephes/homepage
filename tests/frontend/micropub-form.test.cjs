@@ -8,12 +8,13 @@ const template = readFileSync(resolve(__dirname, '../../homepage/templates/micro
 const script = template.match(/<script>[\s\S]*?<\/script>/)[0];
 
 // The form as Django renders it, with the script of the template. ``storage`` is what the tab still holds.
-async function openForm(t, {type = 'article', content = '', storage = {}, created = false} = {}) {
+async function openForm(t, {type = 'article', content = '', submission = 'first', storage = {}, created = false} = {}) {
   const {window} = new JSDOM(`
     ${created ? '<div class="alert" data-post-created></div>' : ''}
     <div id="draft-restored" hidden></div>
     <form>
       <input type="hidden" name="csrfmiddlewaretoken" value="secret">
+      <input type="hidden" name="submission" value="${submission}">
       <input type="radio" name="post_type" value="article" ${type === 'article' ? 'checked' : ''}>
       <input type="radio" name="post_type" value="note" ${type === 'note' ? 'checked' : ''}>
       <div id="title-field"><input id="id_name" name="name"></div>
@@ -64,10 +65,12 @@ test('the input is still there after the login page took the place of the form',
   assert(!JSON.stringify(storage).includes('secret'));
 
   // After the login the form opens empty, as a note.
-  const {document} = await openForm(t, {type: 'note', storage});
+  const {document} = await openForm(t, {type: 'note', submission: 'second', storage});
 
   assert.equal(document.getElementById('id_content').value, 'A long text');
   assert.equal(document.getElementById('id_name').value, 'A title');
+  // The server tells by it that it may already have published this text.
+  assert.equal(document.querySelector('[name="submission"]').value, 'first');
   assert(document.querySelector('[value="article"]').checked);
   assert(!document.getElementById('title-field').classList.contains('d-none'));
   assert(!document.getElementById('draft-restored').hidden);
@@ -75,8 +78,9 @@ test('the input is still there after the login page took the place of the form',
 
 test('a created post ends the draft', async t => {
   const first = await openForm(t, {content: 'Published'});
-  const {document, sessionStorage} = await openForm(t, {storage: submit(first), created: true});
+  const {document, sessionStorage} = await openForm(t, {submission: 'second', storage: submit(first), created: true});
 
+  assert.equal(document.querySelector('[name="submission"]').value, 'second');
   assert.equal(sessionStorage.length, 0);
   assert.equal(document.getElementById('id_content').value, '');
   assert(document.getElementById('draft-restored').hidden);

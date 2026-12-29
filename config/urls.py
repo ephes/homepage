@@ -67,6 +67,9 @@ urlpatterns = [
     path("api-auth/", include("rest_framework.urls", namespace="rest_framework")),
     # re_path(r"^docs/", include_docs_urls(title="My Blog API service")),
     # Cast Blog
+    # Before django-cast's own views at the same addresses, which reverse() names
+    path("blogs/select-theme/", core_views.select_theme),
+    path("blogs/newsletter/subscribe/<str:slug>/", core_views.newsletter_subscribe),
     path("blogs/", include("cast.urls", namespace="cast")),
     # First pictures of a post for phones, from here instead of CloudFront
     path("page-pictures/", include("cast.picture_urls")),

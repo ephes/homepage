@@ -13,10 +13,5 @@
   {% if rate_limited %}
     <p class="cast-newsletter-error" role="alert">There were too many signups from your network. Please try again later.</p>
   {% endif %}
-  {% if weeknotes_signup_url and weeknotes_signup_url != subscribe_url %}
-    {# The signup page of another blog on the site: its subscribers would never get the weeknotes. #}
-    <p><a href="{{ weeknotes_signup_url }}">Sign up for the weeknotes</a></p>
-  {% else %}
-    {% include newsletter_form_template %}
-  {% endif %}
+  {% include newsletter_form_template %}
 {% endblock newsletter_content %}

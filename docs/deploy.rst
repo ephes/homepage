@@ -226,8 +226,19 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-29 player bar of django-cast (staging)
+----------------------------------------------
+
+``91e8d74`` relocks django-cast from ``6546bb1e`` to ``e4180f3c``: fixes of its own player, which the pages of this site do
+not use. No migration.
+
+Deployed ``91e8d74`` on 2026-12-29 at 12:42 to staging, together with python-podcast ``9b96d80``. It was not deployed to
+production on its own.
+Rollback: deploy ``ac2f401`` with ``collectstatic --clear``; no database step.
+
+
 2026-12-29 players after a broken connection, consent page on phones, readable code
-----------------------------------------------------------------------------------
+-----------------------------------------------------------------------------------
 
 ``ac2f401`` takes django-cast ``6546bb1e``, cast-bootstrap5 ``b5713dd0``, cast-react ``68872abf``, cast-vue ``6b7a0947`` and
 cast-webcomponents ``9b8879d5``, and has the consent page of IndieAuth for phones (``41baca6``). No migration.

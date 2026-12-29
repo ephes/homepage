@@ -242,6 +242,22 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-29 "Post photos" of the CMS (staging)
+---------------------------------------------
+
+``3a1e523`` turns on the page "Post photos" on staging (``CAST_POST_PHOTOS``, "Post Photos on Staging" above). The packages
+stay as they are; no migration. Production is not affected: the switch is off there.
+
+Deployed ``3a1e523`` on 2026-12-29 at 21:52 to staging with ``just deploy-one homepage staging``, after a dump of the
+database.
+Verified on staging: ``/cms/photos/`` leads to the login, its scripts and styles answer 200, pages and feeds are as before,
+no errors in the journal, ``just smoke`` passes. No request failed while the site was deployed. The proxy passes on requests
+of 66 MB, and the host needs 11 seconds for an HEIC with 48 megapixels; the limit of a photo is 60 MB.
+Verified with the same settings on a local copy, because the check had no login for staging: five photos (JPEG and HEIC)
+become a draft at 393 px in Chromium and WebKit, and the draft and the photos can be deleted on the phone.
+Rollback: deploy ``41f80b4``; no database step.
+
+
 2026-12-29 fixes of django-cast and the five themes, small covers (staging)
 ---------------------------------------------------------------------------
 

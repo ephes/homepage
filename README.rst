@@ -151,7 +151,7 @@ requirements retain their interpreter/platform markers, so the audit covers the
 current environment (CI uses Linux/Python 3.15.2). Optional groups and separately
 resolved prek hook environments are outside this export.
 
-The first-party Git requirements (cast-bootstrap5, cast-webcomponents, cast-react, cast-vue,
+The first-party Git requirements (cast-bootstrap5, cast-webcomponents, cast-react, cast-svelte, cast-vue,
 django-cast, django-indieweb, django-resume and wagtail-guestcache from
 ``packages/wagtail-guestcache`` in cast_hosting) are printed with their locked commits and
 excluded from registry matching; their registry transitives remain audited.
@@ -161,7 +161,7 @@ code. ``PIP_AUDIT_CACHE_DIR`` can override the default ``.cache/pip-audit`` cach
 
 The development lock refresh raises Black to at least 26.10.1 and Tornado to at
 least 6.6 for the reported formatter/notebook advisories. Application dependencies
-and all five source commits remain pinned. The independent Black prek hook uses
+and all source commits remain pinned. The independent Black prek hook uses
 the same fixed formatter release; no application deployment is needed.
 
 Selector and notebook security updates

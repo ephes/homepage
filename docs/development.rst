@@ -136,7 +136,7 @@ To update only django-cast and any dependencies required by its new constraints:
     uv sync --locked
 
 Run ``python audit_dependencies.py`` for the same frozen runtime/development
-registry audit used in CI. It inventories the seven excluded Git source commits
+registry audit used in CI. It inventories the nine excluded Git source commits
 and retains their registry transitives; unexpected sources and export/auditor
 errors fail the command. See README's "Locked dependency audit" for the exact
 scope, including platform markers and separately resolved hook environments.
@@ -645,9 +645,11 @@ Work on Local Package Checkouts
 -------------------------------
 
 ``django-cast``, ``cast-bootstrap5``, ``cast-vue``, ``cast-react``,
-``django-indieweb`` and ``django-resume`` are installed from Git by default
-(cast-vue pinned to the redesign commit ``f71c75d``, cast-react to a redesign commit
-too). Two commands rewrite their
+``cast-webcomponents``, ``cast-svelte``, ``django-indieweb`` and
+``django-resume`` are installed from Git by default. The themes ``cast-vue``,
+``cast-react``, ``cast-webcomponents`` and ``cast-svelte`` are pinned to commits;
+the pins stand only in ``pyproject.toml``, and the way back to the Git sources
+reads them from its committed version. Two commands rewrite their
 entries in ``[tool.uv.sources]`` of ``pyproject.toml`` and then run ``uv sync``::
 
     uv run commands.py switch-to-dev-environment   # editable ../<package> checkouts

@@ -93,6 +93,15 @@ def test_list_follow_up_pages_are_their_own_canonical(client, blog, owner, query
     assert canonicals(client.get("/blogs/synthetic_blog/", query)) == [expected]
 
 
+def test_follow_up_pages_are_their_own_canonical_in_the_web_components_theme(client, blog, owner):
+    blog.template_base_dir = "webcomponents"
+    blog.save()
+    for num in range(6):
+        add_post(blog, owner, f"beitrag-{num}")
+
+    assert canonicals(client.get("/blogs/synthetic_blog/", {"page": "2"})) == [f"{LIST}?page=2"]
+
+
 def test_post_canonical_is_unchanged(client, blog, owner):
     add_post(blog, owner, "beitrag")
 

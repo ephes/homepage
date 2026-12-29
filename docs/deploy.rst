@@ -182,6 +182,22 @@ earlier, and files with an older name than ``uploads/`` and 32 hexadecimal
 digits, are not deleted. CloudFront can serve a deleted file until its cache
 entry expires.
 
+Post Photos on Staging
+----------------------
+
+"Post photos" of the CMS (``/cms/photos/``) makes a post of many photos from a phone. It is tried on staging first
+(``CAST_POST_PHOTOS`` in ``config.settings.production``). The switch is on only if ``DJANGO_SENTRY_ENVIRONMENT`` is
+``staging``, which ops-control sets for that host; without the variable it is off. What to know for a try:
+
+* The nightly copy of the production database (02:20) replaces drafts and entries in the image library that were made on
+  staging, and it brings the tables of production. While production lacks migration ``cast.0111``, uploads on staging
+  fail from then on, until ``just deploy-one homepage staging`` has run the migrations again.
+* Photos go to the media bucket that production uses, too, under a name of their own. Deleting an image in the CMS
+  removes its smaller versions; the uploaded file stays in the bucket (``DELETE_WAGTAIL_IMAGES``).
+  Delete only photos that were uploaded on staging: the others come from production, which still shows
+  the smaller versions that would go.
+* Save drafts there. What is published on staging is public.
+
 Database Backup
 ---------------
 

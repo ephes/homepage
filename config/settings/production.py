@@ -210,6 +210,10 @@ INDIEWEB_RATE_LIMIT_TRUSTED_PROXY_HOPS = env.int("DJANGO_NUM_PROXIES", default=1
 # only a site that is explicitly named production may delete (docs/deploy.rst).
 DJANGO_RESUME_DELETE_REPLACED_IMAGES = env("DJANGO_SENTRY_ENVIRONMENT", default="") == "production"
 
+# "Post photos" in the CMS is tried on staging first. Only a site that is explicitly
+# named staging has it (docs/deploy.rst, "Post Photos on Staging").
+CAST_POST_PHOTOS = env("DJANGO_SENTRY_ENVIRONMENT", default="") == "staging"
+
 # Imprint and privacy policy of the main site, on staging and production (docs/legal.rst).
 HOMEPAGE_LEGAL_PAGES = True
 

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- "Post photos" keeps a click on "Publish" or "Save as draft" in Safari while photos are still uploading; it used to get
+  lost. django-cast also lets a process scale only one photo at a time; that changes nothing here, because the database
+  worker already does one after the other. Relocks django-cast to `d2da579f`. No migration.
 - The filter by month begins with the newest month again in the Web Components theme. In the Bootstrap 5 theme it does so
   too in the search window when that was opened on a list of a single month. Relocks cast-webcomponents to `b5476db3` and
   cast-bootstrap5 to `8db43bf8`. No migration.

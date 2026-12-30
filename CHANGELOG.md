@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- A separate service can make the image sizes and convert videos, so that the web server does not compute them. It is off
+  until `CAST_MEDIAHELM_API_BASE` and `CAST_MEDIAHELM_API_KEY` are set (`docs/deploy.rst`, "Conversion Service"); without them
+  nothing changes. If the recording of an episode is replaced, the CMS asks whether its transcript and chapter marks still
+  fit; until somebody decides, they stay public. Relocks django-cast to `001b0e0f`. Migrations `cast.0113` (a table for the
+  jobs, two unused columns go) and `cast.0114` (two empty columns).
 - Staging has the page "Post photos" of the CMS, which makes a post of many photos from a phone. Production keeps it
   switched off (`CAST_POST_PHOTOS`, `docs/deploy.rst`).
 - "Post photos" publishes exactly what the page showed at the tap, once, and only for the account that began. Text and

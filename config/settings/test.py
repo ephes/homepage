@@ -90,3 +90,9 @@ STORAGES = {
 MEDIA_URL = "/media/"
 AWS_ACCESS_KEY_ID = "test-invalid-access-key"
 AWS_SECRET_ACCESS_KEY = "test-invalid-secret-key"
+
+# CONVERSION SERVICE
+# ------------------------------------------------------------------------------
+# Tests must never send a file to the service, whatever the environment or .env says.
+CAST_MEDIAHELM_API_BASE = ""
+CAST_MEDIAHELM_API_KEY = ""

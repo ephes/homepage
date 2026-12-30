@@ -243,6 +243,29 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-30 production: the versions of 2026-12-29 together
+----------------------------------------------------------
+
+``c7cbb98`` brings everything that was tried on staging since ``ac2f401`` to production, see the entries below: django-cast
+``6546bb1e`` to ``c015611e``, the five themes of ``41f80b4`` and the newsletter for the weeknotes only. Migrations ``cast.0108``
+to ``cast.0112`` (help texts, two empty columns, two empty tables). "Post photos", the conversion of videos, Mediahelm and the
+upload of audio to Voxhelm are off.
+
+Deployed ``c7cbb98`` on 2026-12-30 at 11:30 to production with ``just deploy-one homepage production``, after python-podcast
+and a fresh database backup (Echoport run 9761), which was read back completely. The later commit ``b58be8e`` was not deployed
+there.
+Verified on production: the four feeds have the same GUIDs as before; overview, post, page 2, search, a gallery and an episode
+in the five themes at 390 and 1280 px in Chromium and WebKit, without script errors or sideways scrolling. An episode plays in
+every theme; in the four themes with a bar it goes on after a link within the site. The form for the newsletter opens; nothing
+was sent. No errors in the journal, ``just smoke`` passes. All 336 requests during the deploy were answered with 200, the
+slowest after 4.5 seconds. The first view of a list took up to 6 seconds, because it made small covers: 8 new files in the media
+bucket, two of them copies.
+Known: in the Web Components theme the filter lists the oldest month first, since django-cast sorts the months itself. The
+filter works.
+Rollback: deploy ``ac2f401``; no database step. The earlier version was tried on a local copy with ``cast.0112``: public pages,
+feeds, and editing, publishing and deleting in the CMS. Do not migrate back while the newer version serves pages.
+
+
 2026-12-29 repaired page "Post photos" (staging)
 ------------------------------------------------
 
@@ -252,7 +275,7 @@ Migration ``cast.0112`` adds an empty column. The page stays on for staging only
 audio to Voxhelm stay off.
 
 Deployed ``c7cbb98`` on 2026-12-29 at 22:44 to staging with ``just deploy-one homepage staging``, after a dump of the
-database. Not deployed to production yet. Pages of the CMS that were open have to be loaded again.
+database. In production since 2026-12-30. Pages of the CMS that were open have to be loaded again.
 Verified on staging: ``/cms/photos/`` leads to the login, its scripts are those that were tested; the feeds have the same GUIDs as
 before; pages in the five themes at 390 and 1280 px in Chromium and WebKit without script errors or sideways scrolling, an
 episode plays; no new files in the media bucket, no errors in the journal, ``just smoke`` passes. No request failed while the
@@ -289,7 +312,7 @@ only. Migrations ``cast.0108`` (help texts), ``cast.0109`` (one empty column), `
 each). The conversion of videos, the upload of audio to Voxhelm and the page "Post photos" stay off.
 
 Deployed ``41f80b4`` on 2026-12-29 at 21:17 to staging with ``just deploy-one homepage staging``, after a dump of the
-database. Not deployed to production yet.
+database. In production since 2026-12-30.
 Lists and players show covers as WebP files of at most 512 pixels, and the first view of a page creates those that are
 missing. Staging lacked 54 of 72, production has a database of its own and creates its own. The storage never replaces a
 file: a name that is taken gets a suffix. The checks created 11 files with 437 KB; two of them are copies without a row,

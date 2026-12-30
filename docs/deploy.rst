@@ -243,6 +243,27 @@ django-resume renders a resume with JSON Resume themes from a pinned catalog
 
     uv run python manage.py install_json_resume_catalog_themes
 
+2026-12-30 many photos in "Post photos" (staging)
+-------------------------------------------------
+
+A click on "Publish" or "Save as draft" got lost in Safari while photos were still uploading. The page now leaves the text of the
+buttons alone.
+
+Deployed on 2026-12-30 at 15:50 to staging with ``just deploy-one homepage staging``: ``5e52878``, before ``4ae99fc``. django-cast ``001b0e0f``
+to ``d2da579f``, no migration. The conversion service stays on. The web server and the worker there now also run with
+``MALLOC_MMAP_THRESHOLD_=131072``, which gives the memory of large photos back (ops-control,
+``docs/HOMEPAGE_PYTHON_PODCAST_ECHOPORT.md``, "Memory of Photos"). Production was not touched.
+
+Tried in a test VM with the settings of staging and 30 invented photos of 12 megapixels (JPEG and HEIC) in one post, on a phone screen:
+in WebKit 26 of 34 mouse clicks arrived with the old version and all 132 with the new one, and all 20 taps, too. The three
+posts that were checked had their 30 photos once and in the right order.
+
+Verified on staging, without an upload: 144 page views in Chromium and WebKit on phone and desktop width, feeds with the same GUIDs, an episode plays in the five themes,
+``/cms/photos/`` leads to the login, no errors in the journal, no new files in the media bucket, ``just smoke`` passes. All 368
+requests during the deploy were answered with 200, the slowest after 8.7 seconds.
+Rollback: deploy ``4ae99fc`` to staging; no database step.
+
+
 2026-12-30 newest month first in the filter
 -------------------------------------------
 
